@@ -42,7 +42,10 @@ Jorge compartió la guía del proyecto final (PDF del curso), el `OUTCOME.md` y 
 
 **Resultado:**
 
-- Repo inicializado con `main` y `dev`, hook `commit-msg` probado (rechaza el commit de agente sin firma, acepta el humano).
+- Repo privado creado en GitHub (`JorgDll/costeo-restaurante`) con `main` y `dev`, etiquetas del flujo (`feedback`, `conflicto`, `agente:*`, `modelo:*`, `S0`–`S4`) y plantillas. Sin colaboradores por ahora: Jorge lo hará público para la entrega.
+- Página *Homelab* de Notion: filas nuevas en los puertos de srv-fedora para la app (3006, `costeo.home.arpa`) y Stalwart (25/587/993, panel 3007).
+- Verificado que OpenCode carga los skills de `.claude/skills`, el agente `trabajador` y AGENTS.md, y que Claude Code detecta los skills del proyecto.
+- Hook `commit-msg` probado (rechaza el commit de agente sin firma, acepta el humano).
 - Skills instaladas con el CLI `skills` (impeccable, unslop, modern-web-guidance) y `tarea`/`worktree` reescritas para este flujo.
 - 12 documentos de specs más README, AGENTS y CLAUDE. Backlog de 22 tareas en TASKS.md.
 - Decisiones pendientes para Jorge: reglas 🟠 de BUSINESS_RULES (ITBMS 7 %, cargas patronales, consumo por venta, stock negativo, criterio de ranking) y el valor real de la merma.
