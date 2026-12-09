@@ -1,0 +1,217 @@
+# Base de datos
+
+> Modelo de datos, diccionario, reglas de integridad, migraciones y semillas. Motor: **PostgreSQL 18**. Acceso: **Prisma ORM 7** (`apps/api/prisma/schema.prisma`). Las reglas citadas (`BR-xx`) están en [BUSINESS_RULES.md](BUSINESS_RULES.md).
+>
+> Este documento es la fuente de verdad del modelo: si cambia `schema.prisma`, este archivo se actualiza en el mismo commit.
+
+## 1. Convenciones
+
+- Tablas en `snake_case` plural (`@@map`) y modelos de Prisma en `PascalCase` singular.
+- Claves primarias `id` de tipo `uuid` (`@default(uuid())`).
+- Dinero: `numeric(12,2)`. Costos por unidad base: `numeric(14,6)`. Cantidades: `numeric(12,3)`. Porcentajes: `numeric(5,2)`. Nunca `float` (BR-02).
+- Auditoría: `created_at` y `updated_at` en todas las tablas editables.
+- Sin borrado físico de datos con historial: se usa `active boolean` (BR-45).
+- Enums de PostgreSQL vía Prisma.
+
+## 2. Diagrama entidad-relación
+
+```mermaid
+erDiagram
+  USER {
+    uuid id PK
+    string email UK
+    string password_hash
+    string full_name
+    Role role
+    bool active
+  }
+  SETTING {
+    int id PK "fila única = 1"
+    decimal min_margin_pct "30.00"
+    decimal tax_rate_pct "7.00"
+    decimal payroll_burden_pct "0.00"
+    string alert_email_to
+  }
+  INGREDIENT {
+    uuid id PK
+    string name UK
+    string category
+    BaseUnit base_unit
+    PurchaseUnit default_purchase_unit
+    decimal waste_pct "nullable = sin definir"
+    decimal min_stock
+    bool active
+  }
+  PURCHASE {
+    uuid id PK
+    uuid ingredient_id FK
+    date purchased_at
+    decimal quantity
+    PurchaseUnit unit
+    decimal total_price
+    decimal unit_cost_base "derivado al guardar"
+    string supplier
+    uuid created_by FK
+  }
+  INVENTORY_MOVEMENT {
+    uuid id PK
+    uuid ingredient_id FK
+    MovementType type
+    decimal quantity_base "con signo"
+    string reason
+    uuid purchase_id FK "nullable"
+    uuid invoice_line_id FK "nullable"
+    uuid created_by FK
+    timestamp occurred_at
+  }
+  DISH {
+    uuid id PK
+    string name UK
+    string category
+    decimal sale_price "sin impuesto"
+    bool active
+  }
+  RECIPE_ITEM {
+    uuid id PK
+    uuid dish_id FK
+    uuid ingredient_id FK
+    decimal net_quantity_base
+  }
+  ALERT {
+    uuid id PK
+    AlertType type
+    uuid ingredient_id FK "nullable"
+    uuid dish_id FK "nullable"
+    AlertStatus status
+    string message
+    decimal observed_value
+    decimal threshold
+    timestamp triggered_at
+    timestamp resolved_at
+    bool email_sent
+  }
+  EMPLOYEE {
+    uuid id PK
+    string full_name
+    string position
+    PayType pay_type
+    decimal monthly_salary "si FIJO"
+    decimal hourly_rate "si POR_HORA"
+    date hired_at
+    date terminated_at
+    bool active
+  }
+  WORK_LOG {
+    uuid id PK
+    uuid employee_id FK
+    date work_date
+    decimal hours
+  }
+  FIXED_EXPENSE {
+    uuid id PK
+    ExpenseCategory category
+    string description
+    decimal amount
+    Periodicity periodicity
+    date starts_on
+    date ends_on
+    bool active
+  }
+  INVOICE {
+    int number PK "consecutivo"
+    timestamp issued_at
+    decimal subtotal
+    decimal tax_rate_pct
+    decimal tax_amount
+    decimal total
+    InvoiceStatus status
+    string void_reason
+    uuid created_by FK
+  }
+  INVOICE_LINE {
+    uuid id PK
+    int invoice_number FK
+    uuid dish_id FK
+    int portions
+    decimal unit_price "congelado"
+    decimal unit_cost "congelado"
+    decimal line_subtotal
+    decimal line_cost
+  }
+
+  USER ||--o{ PURCHASE : registra
+  USER ||--o{ INVOICE : emite
+  INGREDIENT ||--o{ PURCHASE : tiene
+  INGREDIENT ||--o{ INVENTORY_MOVEMENT : mueve
+  INGREDIENT ||--o{ RECIPE_ITEM : "se usa en"
+  DISH ||--o{ RECIPE_ITEM : compone
+  PURCHASE ||--o| INVENTORY_MOVEMENT : genera
+  INVOICE ||--|{ INVOICE_LINE : contiene
+  DISH ||--o{ INVOICE_LINE : "se vende en"
+  INVOICE_LINE ||--o{ INVENTORY_MOVEMENT : descuenta
+  INGREDIENT ||--o{ ALERT : "alerta de stock"
+  DISH ||--o{ ALERT : "alerta de margen"
+  EMPLOYEE ||--o{ WORK_LOG : registra
+```
+
+## 3. Enums
+
+| Enum | Valores |
+|------|---------|
+| `Role` | `ADMIN`, `INVENTARIO`, `RRHH` (BR-41) |
+| `BaseUnit` | `G`, `ML`, `U` (BR-03) |
+| `PurchaseUnit` | `KG`, `G`, `L`, `ML`, `U` (BR-04) |
+| `MovementType` | `ENTRADA`, `SALIDA_VENTA`, `SALIDA_MERMA`, `AJUSTE`, `REVERSO_ANULACION` (BR-20, BR-37) |
+| `AlertType` | `MARGEN_BAJO`, `STOCK_BAJO`, `STOCK_NEGATIVO` (BR-22, BR-23, BR-21b) |
+| `AlertStatus` | `ACTIVA`, `RESUELTA` |
+| `PayType` | `FIJO`, `POR_HORA` (BR-26) |
+| `ExpenseCategory` | `ALQUILER`, `ELECTRICIDAD`, `GAS`, `AGUA`, `INTERNET`, `OTROS` (BR-30) |
+| `Periodicity` | `MENSUAL`, `ANUAL` (BR-30) |
+| `InvoiceStatus` | `EMITIDA`, `ANULADA` (BR-37) |
+
+## 4. Diccionario de datos (campos con reglas)
+
+| Tabla.campo | Regla |
+|-------------|-------|
+| `ingredients.waste_pct` | `NULL` = "merma sin definir", se calcula como 0 (BR-11). `CHECK (waste_pct >= 0 AND waste_pct < 100)`. |
+| `ingredients.default_purchase_unit` | Debe ser de la misma familia que `base_unit` (BR-04); se valida en Zod y en el servicio. |
+| `purchases.unit_cost_base` | Se guarda al registrar: `total_price / (quantity × factor)` (BR-05). El costo vigente de un ingrediente es el `unit_cost_base` de su compra más reciente (`purchased_at DESC, created_at DESC`, BR-06). |
+| `purchases.*` | Inmutable: no se edita ni se borra (BR-07). Para corregir, se registra un `AJUSTE` y una compra nueva. |
+| `inventory_movements.quantity_base` | Positivo en `ENTRADA` y `REVERSO_ANULACION`; negativo en las salidas; `AJUSTE` con signo libre y `reason` obligatoria. Stock = `SUM(quantity_base)` (BR-20). |
+| `recipe_items` | `UNIQUE (dish_id, ingredient_id)`; `net_quantity_base > 0`. |
+| `dishes.sale_price` | `CHECK (sale_price > 0)` (BR-16). Los campos costo y margen **no existen**: son derivados (BR-14). |
+| `alerts` | Índice único parcial `(type, ingredient_id) WHERE status='ACTIVA'` y `(type, dish_id) WHERE status='ACTIVA'`: una alerta activa por objeto y tipo (BR-24). Se crea con SQL en la migración. |
+| `work_logs` | `UNIQUE (employee_id, work_date)`; `hours > 0 AND hours <= 24`; `work_date <= CURRENT_DATE` (BR-27). |
+| `employees` | `CHECK` coherente: `FIJO` ⇒ `monthly_salary NOT NULL`; `POR_HORA` ⇒ `hourly_rate NOT NULL`. |
+| `invoices.number` | Secuencia (`autoincrement`), sin huecos visibles al usuario. |
+| `invoice_lines.unit_price / unit_cost` | Congelados al emitir (BR-35); no se recalculan nunca. |
+| `settings` | Una sola fila (`id = 1`), creada por la semilla. |
+
+## 5. Consultas importantes
+
+- **Costo vigente por ingrediente:** `DISTINCT ON (ingredient_id) ... ORDER BY ingredient_id, purchased_at DESC, created_at DESC`. Una vista `v_ingredient_current_cost` facilita el uso desde Prisma con `$queryRaw` tipado.
+- **Stock actual:** `SUM(quantity_base) GROUP BY ingredient_id`. Vista `v_ingredient_stock`.
+- **Rentabilidad de un periodo:** agregación sobre `invoice_lines` ⨝ `invoices` con `status='EMITIDA'` y `issued_at` en el rango (BR-38).
+- Índices: `purchases (ingredient_id, purchased_at DESC)`, `inventory_movements (ingredient_id)`, `invoices (issued_at)`, `work_logs (work_date)`.
+
+## 6. Migraciones
+
+- Desarrollo: `pnpm --filter api prisma migrate dev --name <cambio>`. La migración generada **se commitea**.
+- SQL que Prisma no expresa (índices parciales, `CHECK`, vistas) va en la misma migración, editada a mano antes del commit.
+- Producción y contingencia: `prisma migrate deploy` al arrancar el contenedor.
+- Nunca se edita una migración que ya llegó a `dev`; se crea una nueva.
+
+## 7. Semillas (restaurante de ejemplo)
+
+`apps/api/prisma/seed.ts` crea el restaurante ficticio **"Fonda La Tinaja Demo"** (BR-46):
+
+- 3 usuarios, uno por rol (credenciales en `.env.example`, solo para la demo);
+- configuración: margen mínimo 30 %, ITBMS 7 %, cargas 0 %;
+- unos 25 ingredientes con compras de dos fechas (para que haya historial de precios), algunos con merma y otros "sin definir";
+- unos 12 platos panameños típicos con receta (sancocho, arroz con pollo, ropa vieja, patacones…); al menos uno queda **bajo el margen mínimo** y uno **sin precio de ingrediente**;
+- 6 empleados (fijos y por hora) con horas del mes;
+- gastos fijos: alquiler, electricidad, gas, agua e internet, más uno anual;
+- unas 150 facturas simuladas repartidas en el mes en curso, para alimentar el dashboard y los reportes;
+- un ingrediente cerca del stock mínimo, para mostrar la alerta en vivo durante la demo.
+
+La semilla es idempotente (`upsert`) y se ejecuta con `pnpm --filter api db:seed`.

@@ -1,0 +1,48 @@
+# Tareas
+
+> Tablero del proyecto. **Solo lo edita el coordinador** (commits propios en `dev`). Protocolo en la skill `tarea` y en [AGENTS.md](../AGENTS.md#trabajo-multiagente).
+>
+> Estados: 🟡 libre · 🔵 en curso · 🟨 en revisión · 🔁 con feedback (issue abierto) · ✅ en main · ⛔ bloqueada
+>
+> Dificultad → modelo sugerido (ver [AGENTS.md §Elección de modelo](../AGENTS.md#elección-de-modelo-para-trabajadores)): **B** baja (gratis) · **M** media (Go de volumen) · **A** alta (Go de gama alta) · **C** crítica (Claude).
+
+**Fecha límite:** entrega en Teams el 16 dic 2026 a las 5:30 PM · presentación ese día a las 6:30 PM.
+
+## En curso / recientes
+
+| Tarea (rama `wt/…`) | Entrega | Dif. | Estado | Agente / modelo | Issue | Notas |
+|---------------------|---------|:----:|:------:|-----------------|-------|-------|
+| `concepcion` | — | A | ✅* | Claude Code · Opus 5.5 (coordinador) | — | Repo, specs, agentes, skills, hook. *Pasa a ✅ en main cuando Jorge mergee el primer PR. |
+
+## Backlog
+
+| Tarea (rama `wt/…`) | Entrega | Dif. | Modelo sugerido | Depende de | Estado | Notas |
+|---------------------|---------|:----:|-----------------|------------|:------:|-------|
+| `scaffold` | S0 | M | `opencode-go/glm-5.3` | concepcion | 🟡 | Monorepo pnpm (api, web, shared), TS estricto, Biome, Vitest, Prisma 7 + `prisma.config.ts`, Express 5 base + `/health`, validación de variables de entorno, `.env.example` |
+| `ci` | S0 | B | `opencode/deepseek-v4.1-flash-free` | scaffold | 🟡 | GitHub Actions: lint, typecheck, test con Postgres 18 |
+| `contenedor` | S0 | M | `opencode-go/minimax-m3` | scaffold | 🟡 | Dockerfile multi-etapa, `compose.yaml` (app, db, mailpit), migraciones al arrancar |
+| `diseno-base` | S0 | M | `opencode-go/qwen3.7-plus` + skills UI | scaffold | 🟡 | Tokens, tipografía, layout responsivo, navegación por rol, componentes base. Actualiza DESIGN.md |
+| `esquema-bd` | S0 | A | `opencode-go/kimi-k3.1-pro` | scaffold | 🟡 | `schema.prisma` completo según DATABASE.md, SQL extra (índices parciales, CHECK, vistas) |
+| `auth-roles` | Base | A | `opencode-go/deepseek-v4-pro` | esquema-bd | 🟡 | Login JWT, argon2, middleware de rol, CRUD de usuarios, settings, prueba de la matriz |
+| `motor-costos` | S1 | A | `opencode-go/kimi-k3.1-pro` | scaffold | 🟡 | `domain/costing` puro + pruebas UT-COST-* (cobertura ≥ 90 %) |
+| `ingredientes-api` | S1 | M | `opencode-go/glm-5.3` | esquema-bd, motor-costos | 🟡 | CRUD de ingredientes + compras + historial |
+| `platos-api` | S1 | A | `opencode-go/glm-5.4` | ingredientes-api | 🟡 | CRUD de platos, receta, detalle con desglose, recálculo (IT-S1-*) |
+| `s1-ui` | S1 | M | `opencode-go/qwen3.7-plus` | diseno-base, platos-api | 🟡 | Pantallas de ingredientes, compras, platos y receta con costo en vivo |
+| `inventario` | S2 | M | `opencode-go/glm-5.3` | ingredientes-api | 🟡 | Movimientos, stock, kardex, UI |
+| `alertas` | S2 | A | `opencode-go/deepseek-v4-pro` | inventario, platos-api | 🟡 | `domain/alerts`, persistencia, notificador SMTP, centro de alertas y badge |
+| `rrhh` | S3 | M | `opencode-go/minimax-m3` | auth-roles | 🟡 | Empleados, horas, costo de personal (UT-OPX-01) + UI |
+| `gastos-fijos` | S3 | B | `opencode/mimo-v2.6-flash-free` | auth-roles | 🟡 | CRUD + prorrateo (UT-OPX-02) + UI |
+| `facturacion` | S4 | A | `opencode-go/glm-5.4` | platos-api, inventario | 🟡 | Factura simulada, congelado, descuento de inventario, anulación |
+| `reportes` | S4 | A | `opencode-go/kimi-k3.1-pro` | facturacion, rrhh, gastos-fijos | 🟡 | Costo operativo, rentabilidad, dashboard con Chart.js |
+| `exportacion` | S4 | M | `opencode-go/glm-5.3` | reportes | 🟡 | Excel (ExcelJS) y PDF (PDFKit), prueba de totales |
+| `semilla-demo` | S4 | B | `opencode/deepseek-v4.1-flash-free` | esquema-bd | 🟡 | "Fonda La Tinaja Demo" según DATABASE §7 |
+| `deploy-fedora` | Infra | M | Claude Code · Sonnet 5.5 | contenedor | 🟡 | Quadlet, rol/BD en Postgres, NPM, Kuma. Requiere SSH: lo supervisa Jorge |
+| `diagramas-finales` | Entrega | B | coordinador | todas | 🟡 | Exportar los Mermaid a PNG y actualizarlos si hubo cambios |
+| `presentacion` | Entrega | M | coordinador | todas | 🟡 | ≤ 5 láminas: arquitectura original + final, specs, AI log, README, demo |
+| `evidencias` | Entrega | B | coordinador | reportes | 🟡 | Hoja de cálculo manual O3, capturas, cronometraje O1 |
+
+## Hecho
+
+| Tarea | Fecha | Agente / modelo | PR |
+|-------|-------|-----------------|----|
+| — | — | — | — |

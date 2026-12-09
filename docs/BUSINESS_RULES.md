@@ -1,0 +1,163 @@
+# Reglas de negocio
+
+> Cómo opera la cocina y el negocio que la app modela. Son **restricciones**: ningún agente ni desarrollador puede ignorarlas, cambiarlas o "simplificarlas" sin aprobación de Jorge. Si una tarea choca con una regla, se detiene y se avisa al coordinador.
+>
+> Cada regla tiene un ID estable (`BR-xx`) que se cita en código, pruebas ([TESTS.md](TESTS.md)) y criterios ([ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md)).
+>
+> **Estado de cada regla:** ✅ decidida · 🟠 propuesta, validar con Jorge · ⏳ pendiente de investigación.
+
+---
+
+## 1. Dinero y redondeo
+
+| ID | Regla | Estado |
+|----|-------|--------|
+| **BR-01** | La moneda es el **dólar estadounidense (USD)**, formato `es-PA` (`$1,234.56`). | ✅ |
+| **BR-02** | Los cálculos se hacen con **decimales exactos** (`Prisma.Decimal` / `decimal.js`), nunca con `number` de punto flotante. Se redondea **solo al mostrar**: 2 decimales para montos, 4 para costos por unidad base (g, ml, u), 1 decimal para porcentajes. Redondeo *half-up*. | ✅ |
+
+## 2. Unidades de medida
+
+| ID | Regla | Estado |
+|----|-------|--------|
+| **BR-03** | Sistema métrico. Cada ingrediente tiene una **unidad base**: `g` (sólidos), `ml` (líquidos) o `u` (piezas). Las recetas y el inventario siempre se expresan en la unidad base. | ✅ |
+| **BR-04** | Unidades de compra permitidas y su factor a la unidad base: `kg → g ×1000`, `g → g ×1`, `L → ml ×1000`, `ml → ml ×1`, `u → u ×1`. No se permite mezclar familias (no se compra en `L` un ingrediente con base `g`). | ✅ |
+| **BR-05** | **Costo por unidad base** = precio pagado ÷ (cantidad comprada × factor). Ej.: 1 kg de carne a $9.50 → $0.0095/g. | ✅ |
+
+## 3. Precio de los ingredientes
+
+| ID | Regla | Estado |
+|----|-------|--------|
+| **BR-06** | El costo vigente de un ingrediente es el del **último precio de compra registrado** (por fecha de compra; si hay empate, la última registrada). No se usa promedio ponderado. | ✅ |
+| **BR-07** | Los precios anteriores **nunca se borran**: quedan en el historial de compras para auditoría y gráficas de evolución. | ✅ |
+| **BR-08** | Un ingrediente **sin ningún precio registrado** no tiene costo. Los platos que lo usan muestran su costo como **"incompleto"** e indican qué falta; nunca se muestra un número que trate ese ingrediente como $0. | ✅ |
+
+## 4. Merma (rendimiento)
+
+| ID | Regla | Estado |
+|----|-------|--------|
+| **BR-09** | Cada ingrediente tiene un **porcentaje de merma** configurable, `0 ≤ merma < 100`. Representa la parte comprada que no se aprovecha (cáscaras, huesos, recortes, evaporación). | ✅ |
+| **BR-10** | **Costo efectivo por unidad base** = costo por unidad base ÷ (1 − merma/100). Ej.: cebolla $0.0012/g con 10 % de merma → $0.001333/g. | ✅ |
+| **BR-11** | Mientras Jorge no entregue los valores reales, la merma por defecto es **0 %** y el ingrediente se marca **"merma sin definir"** para que sea visible. | ✅ (falta el valor) |
+
+## 5. Recetas y costo del plato
+
+| ID | Regla | Estado |
+|----|-------|--------|
+| **BR-12** | Un **plato** tiene una receta: lista de ingredientes con su **cantidad neta** (lo que va al plato) en unidad base, para **una porción**. Un plato sin ingredientes no puede activarse para la venta. | ✅ |
+| **BR-13** | **Costo de una línea** = cantidad neta × costo efectivo por unidad base (BR-10). **Costo del plato** = suma de sus líneas. | ✅ |
+| **BR-14** | El costo del plato es un **valor derivado**: se calcula con los precios vigentes cada vez que se consulta. No se guarda como dato editable, así que nunca queda desactualizado. | ✅ |
+| **BR-15** | Cuando cambia el precio de un ingrediente, su merma o una receta, **todos los platos afectados** quedan recalculados de inmediato y se reevalúan sus alertas de margen (BR-22). | ✅ |
+
+## 6. Precio de venta y margen
+
+| ID | Regla | Estado |
+|----|-------|--------|
+| **BR-16** | Cada plato tiene un **precio de venta sin impuesto**, mayor que 0. Todos los márgenes se calculan **sin impuesto**. | ✅ |
+| **BR-17** | **Ganancia bruta del plato** = precio de venta − costo del plato. **Margen (%)** = ganancia bruta ÷ precio de venta × 100. (Margen sobre precio, no *markup* sobre costo). Puede ser negativo. | ✅ |
+| **BR-18** | Existe un **margen mínimo** global configurable por el administrador; por defecto **30 %**. | ✅ |
+| **BR-19** | **Precio sugerido** (ayuda, no obligatorio) = costo ÷ (1 − margen mínimo/100). | 🟠 |
+
+## 7. Inventario
+
+| ID | Regla | Estado |
+|----|-------|--------|
+| **BR-20** | El stock se lleva en unidad base y se mueve **solo mediante movimientos**: `ENTRADA` (compra; registra precio, BR-06), `SALIDA_VENTA` (automática al facturar), `SALIDA_MERMA` (desperdicio o daño) y `AJUSTE` (conteo físico, con motivo obligatorio). El stock actual es la suma de movimientos; no se edita a mano. | ✅ |
+| **BR-21** | Al facturar un plato se descuenta del stock, por cada línea de su receta: **cantidad neta ÷ (1 − merma/100) × porciones vendidas** (consumo bruto, coherente con BR-10). | 🟠 |
+| **BR-21b** | Si una venta deja un stock negativo, la venta **se registra igual** (el plato ya se sirvió) y se genera una alerta de inventario inconsistente para que se haga un ajuste. | 🟠 |
+
+## 8. Alertas
+
+| ID | Regla | Estado |
+|----|-------|--------|
+| **BR-22** | **Alerta de margen:** se activa cuando el margen de un plato activo queda por debajo del margen mínimo (BR-18). Se resuelve sola cuando el margen vuelve a estar igual o por encima. | ✅ |
+| **BR-23** | **Alerta de stock:** se activa cuando el stock de un ingrediente queda **igual o por debajo de su stock mínimo**. Se resuelve sola cuando el stock vuelve a superar el mínimo. | ✅ |
+| **BR-24** | Solo puede haber **una alerta activa por objeto y tipo** (no se duplica mientras siga activa). Las alertas resueltas quedan en el historial. | ✅ |
+| **BR-25** | Al activarse una alerta se envía un **correo** al administrador (SMTP: Stalwart en el homelab; Mailpit en contingencia). Si el correo falla, la operación no se bloquea: la alerta queda visible en la app y el fallo se registra. | ✅ |
+
+## 9. Personal
+
+| ID | Regla | Estado |
+|----|-------|--------|
+| **BR-26** | Un empleado es **de salario fijo** (monto mensual) o **por hora** (tarifa × horas registradas en el mes). | ✅ |
+| **BR-27** | Las horas se registran por día trabajado; una jornada no puede superar 24 h ni registrarse en el futuro. | ✅ |
+| **BR-28** | **Costo de personal del mes** = Σ salarios fijos de empleados activos en el mes (prorrateados por días si ingresaron o salieron a mitad de mes) + Σ (horas del mes × tarifa) de empleados por hora. | 🟠 |
+| **BR-29** | Se admite un **porcentaje de cargas patronales** configurable (CSS, seguro educativo, riesgos profesionales) que se suma al costo de personal. Por defecto **0 %** hasta validar los valores. | 🟠 |
+
+## 10. Gastos fijos
+
+| ID | Regla | Estado |
+|----|-------|--------|
+| **BR-30** | Un gasto fijo tiene categoría (alquiler, electricidad, gas, agua, internet, otros), monto, periodicidad **mensual** o **anual** y fecha de inicio (y de fin opcional). Un gasto anual se prorratea en 12 meses. | ✅ |
+
+## 11. Costo operativo
+
+| ID | Regla | Estado |
+|----|-------|--------|
+| **BR-31** | **Costo operativo del mes** = **ingredientes consumidos** + **personal** (BR-28/29) + **gastos fijos** (BR-30), mostrado desglosado. | ✅ |
+| **BR-32** | **Ingredientes consumidos del mes** = Σ, sobre las ventas del mes, de porciones × costo del plato *congelado al momento de la venta* (BR-35). Las compras del mes se muestran aparte como dato informativo, no como costo. | 🟠 |
+| **BR-33** | Los costos indirectos (personal y gastos fijos) **no se reparten por plato** todavía: el costo operativo se muestra a nivel del restaurante. | ⏳ incertidumbre #4 |
+
+## 12. Facturación simulada (ventas)
+
+| ID | Regla | Estado |
+|----|-------|--------|
+| **BR-34** | La factura simulada tiene número consecutivo, fecha, líneas (plato, porciones, precio unitario sin impuesto), subtotal, **impuesto configurable (ITBMS, por defecto 7 %)** y total. Lleva la leyenda **"Documento simulado, sin valor fiscal"**. | 🟠 (tasa) |
+| **BR-35** | Cada línea **congela** el precio y el costo del plato al momento de la venta, para que los reportes históricos no cambien cuando cambian los precios. | ✅ |
+| **BR-36** | Solo se facturan platos **activos con costo completo** (BR-08). | ✅ |
+| **BR-37** | Una factura no se borra ni se edita: se **anula**, con motivo. Anularla revierte sus salidas de inventario y la excluye de los reportes. | ✅ |
+
+## 13. Rentabilidad y reportes
+
+| ID | Regla | Estado |
+|----|-------|--------|
+| **BR-38** | Para un periodo, por plato: porciones vendidas, ingreso (sin impuesto), costo (congelado), **ganancia total** = ingreso − costo, y margen %. Las facturas anuladas no cuentan. | ✅ |
+| **BR-39** | "**Más rentables**" y "**menos rentables**" se ordenan por **ganancia total** del periodo; el margen % se muestra como dato secundario. | 🟠 |
+| **BR-40** | Los reportes se exportan a **Excel (.xlsx)** y **PDF** con los mismos números que muestra la pantalla. | ✅ |
+
+## 14. Usuarios y permisos
+
+| ID | Regla | Estado |
+|----|-------|--------|
+| **BR-41** | Roles: **ADMIN** (dueño/administrador), **INVENTARIO** (cocina e inventario) y **RRHH**. Un usuario tiene un solo rol. | ✅ |
+| **BR-42** | Matriz de permisos (L = leer, E = crear/editar): | ✅ |
+
+| Módulo | ADMIN | INVENTARIO | RRHH |
+|--------|:-----:|:----------:|:----:|
+| Usuarios y configuración (margen mínimo, impuesto, cargas) | E | — | — |
+| Ingredientes, compras, inventario | E | E | — |
+| Recetas y platos (cantidades) | E | E | — |
+| Precio de venta, margen y costo de platos | E | L | — |
+| Empleados, salarios y horas | E | — | E |
+| Gastos fijos | E | — | — |
+| Facturación simulada | E | — | — |
+| Dashboard, rentabilidad y exportación | E | — | — |
+| Alertas | L | L (solo stock) | — |
+
+| ID | Regla | Estado |
+|----|-------|--------|
+| **BR-43** | La autorización se valida **en la API** en cada endpoint; ocultar botones en la interfaz no cuenta como control. | ✅ |
+| **BR-44** | Las contraseñas se guardan con hash (argon2 o bcrypt); nunca en texto plano ni en logs. | ✅ |
+
+## 15. Integridad de datos
+
+| ID | Regla | Estado |
+|----|-------|--------|
+| **BR-45** | Un ingrediente usado en alguna receta o con movimientos no se elimina: se **desactiva**. Lo mismo un plato con ventas y un empleado con horas. | ✅ |
+| **BR-46** | Las demos y semillas usan un **restaurante ficticio**; nunca datos reales de personas ni de negocios. | ✅ |
+
+---
+
+## Incertidumbres
+
+| # | Tema | Decisión | Estado |
+|---|------|----------|--------|
+| 1 | Unidades kg/g, L/ml | BR-03 a BR-05 | ✅ |
+| 2 | Merma | BR-09 a BR-11, configurable por ingrediente | ✅ falta el valor real |
+| 3 | Último precio o promedio | Último precio (BR-06) | ✅ |
+| 4 | Reparto de costos indirectos por plato | Investigación pendiente; mientras tanto nivel restaurante (BR-33) | ⏳ |
+| 5 | Registro de ventas | Facturación simulada (BR-34 a BR-37) | ✅ |
+| 6 | Consumo de inventario por venta y stock negativo | BR-21, BR-21b | 🟠 |
+| 7 | Tasa de ITBMS, cargas patronales, prorrateo de salarios | BR-28, BR-29, BR-34 | 🟠 |
+| 8 | Criterio de ranking de rentabilidad | BR-39 (ganancia total) | 🟠 |
+
+> Cambiar una regla 🟠 a ✅ (o modificar cualquiera) lo decide Jorge; el coordinador actualiza este archivo y deja constancia en [AI_LOG.md](AI_LOG.md).

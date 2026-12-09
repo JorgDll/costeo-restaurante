@@ -1,0 +1,92 @@
+# Costeo de platos y costo operativo para restaurantes
+
+Aplicación web responsiva para que el dueño de un restaurante sepa **cuánto le cuesta cada plato**, **qué margen le deja** y **cuánto le cuesta operar el negocio cada mes**, sin hojas de cálculo.
+
+> Proyecto final de Tópicos Especiales II, UTP, FISC, grupo 1GS-241 (II semestre 2026). Desarrollado con un equipo de agentes de IA: Claude Code como coordinador y OpenCode como trabajadores, bajo la dirección de Jorge.
+
+**Estado:** 🧱 concepción terminada (specs, flujo multiagente). Siguiente: scaffold (S0). Ver [docs/TASKS.md](docs/TASKS.md).
+
+## Qué resuelve
+
+Muchos restaurantes fijan precios por intuición: los precios de los ingredientes cambian, las recetas no tienen cantidades y la planilla y los gastos fijos se llevan aparte. El sistema reúne todo eso y responde en segundos:
+
+- **Costo y margen de cada plato** a partir de su receta, con conversión de unidades y merma (O1).
+- **Recálculo automático** cuando cambia el precio de un ingrediente (O2).
+- **Costo operativo mensual** desglosado en ingredientes, personal y gastos fijos (O3).
+- **Alertas** de margen bajo y stock mínimo, en la app y por correo (O4).
+- **Rentabilidad**: platos que más y menos dejan, exportable a Excel y PDF (O5).
+
+## Arquitectura
+
+![Arquitectura original](docs/diagrams/arquitectura-original.png)
+
+Node 24 + Express 5 + Prisma 7 + PostgreSQL 18 en el backend; React + Vite + Chart.js en el frontend; una sola imagen de contenedor. Producción en el homelab (srv-fedora, Podman/Quadlet) y contingencia con `docker compose` / `podman compose`. Diagramas detallados (la app y la app con el homelab) en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Levantar el proyecto
+
+> Disponible después de la tarea `scaffold`/`contenedor` (S0).
+
+### Opción A: contenedores (recomendada para la demo)
+
+```bash
+cp .env.example .env              # ajusta secretos si quieres
+docker compose up -d --build      # o: podman compose up -d --build
+```
+
+- App: http://localhost:3006 (usuarios de demo en `.env.example`)
+- Bandeja de correo (Mailpit): http://localhost:8025
+
+### Opción B: desarrollo local
+
+Requisitos: Node 24, pnpm 10, PostgreSQL 18 (o `docker compose up -d db`).
+
+```bash
+pnpm install                      # también activa el hook de commits
+pnpm --filter api prisma migrate dev
+pnpm --filter api db:seed
+pnpm dev                          # API :3000 · web :5173
+pnpm test
+```
+
+## Documentación (specs)
+
+| Documento | Contenido |
+|-----------|-----------|
+| [OUTCOME](docs/OUTCOME.md) | Resultado esperado y cómo debe sentirse la app |
+| [PRD](docs/PRD.md) | Requisitos funcionales y no funcionales |
+| [BUSINESS_RULES](docs/BUSINESS_RULES.md) | Reglas del negocio (BR-xx) |
+| [ARCHITECTURE](docs/ARCHITECTURE.md) | Stack, módulos, integraciones, despliegue, diagramas |
+| [DATABASE](docs/DATABASE.md) | Modelo de datos (ER) y diccionario |
+| [API](docs/API.md) | Endpoints con ejemplos |
+| [DESIGN](docs/DESIGN.md) | HCI, UX/UI, accesibilidad |
+| [ACCEPTANCE_CRITERIA](docs/ACCEPTANCE_CRITERIA.md) | Definición de terminado y criterios técnicos |
+| [TESTS](docs/TESTS.md) | Estrategia y matriz de pruebas automatizadas |
+| [TASKS](docs/TASKS.md) | Tablero de tareas |
+| [AI_LOG](docs/AI_LOG.md) | AI Development Log |
+| [CHANGELOG](docs/CHANGELOG.md) | Historial de cambios |
+
+## Cómo se desarrolla (multiagente)
+
+- **Ramas:** `main` (producción) y `dev` (integración).
+- **Coordinador:** Claude Code (Opus 5.5) divide el trabajo, asigna un modelo según la dificultad, revisa lo que llega a `dev`, abre issues de feedback y abre el PR `dev → main`, que aprueba Jorge.
+- **Trabajadores:** OpenCode (OpenCode Go o modelos gratis) en worktrees aislados, con Claude Sonnet/Opus como respaldo.
+- **Commits identificables:** los commits de agentes llevan `Co-Authored-By` (lo obliga un hook); los de Jorge no.
+
+Detalle completo en [AGENTS.md](AGENTS.md).
+
+## Estructura
+
+```
+apps/api        API REST (Express + Prisma)
+apps/web        Frontend (React + Vite)
+packages/shared Esquemas Zod y tipos compartidos
+deploy/         Quadlet para srv-fedora
+docs/           Specs y diagramas
+.claude/        Skills compartidas y configuración de Claude Code
+.opencode/      Agentes de OpenCode
+.githooks/      Hook de firma de commits
+```
+
+## Fuera del alcance
+
+App móvil nativa, reservas, pedidos en línea y delivery, facturación electrónica real y punto de venta real (solo se simulan).

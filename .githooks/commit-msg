@@ -1,0 +1,23 @@
+#!/bin/sh
+# Firma de agentes IA (ver AGENTS.md, sección "Commits y firma").
+# - Commit hecho por un agente (Claude Code, OpenCode u otro con AI_AGENT): exige Co-Authored-By.
+# - Commit humano (sin esas variables): pasa sin firma y cuenta como "humano".
+MSG="$1"
+
+# Merges y reverts automáticos de git no se validan
+if grep -qE '^(Merge|Revert) ' "$MSG"; then exit 0; fi
+
+if [ -n "$CLAUDECODE" ] || [ -n "$OPENCODE" ] || [ -n "$AI_AGENT" ]; then
+  if ! grep -qiE '^Co-Authored-By: .+ <.+@.+>' "$MSG"; then
+    echo "✗ Commit rechazado: lo hizo un agente IA y falta su firma."
+    echo "  Agrega como última línea del mensaje:"
+    echo ""
+    echo "  Co-Authored-By: <Agente> - <Modelo> <correo>"
+    echo ""
+    echo "  Ejemplos:"
+    echo "  Co-Authored-By: OpenCode - GLM 5.3 <219766164+opencode-agent[bot]@users.noreply.github.com>"
+    echo "  Co-Authored-By: Claude Code - Opus 5.5 <noreply@anthropic.com>"
+    exit 1
+  fi
+fi
+exit 0
