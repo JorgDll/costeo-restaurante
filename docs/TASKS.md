@@ -18,9 +18,9 @@
 
 | Tarea (rama `wt/…`) | Entrega | Dif. | Modelo sugerido | Depende de | Estado | Notas |
 |---------------------|---------|:----:|-----------------|------------|:------:|-------|
-| `scaffold` | S0 | M | `opencode-go/glm-5.3` | concepcion | 🟡 | Monorepo pnpm (api, web, shared), TS estricto, Biome, Vitest, Prisma 7 + `prisma.config.ts`, Express 5 base + `/health`, validación de variables de entorno, `.env.example` |
+| `scaffold` | S0 | M | `opencode-go/glm-5.3` | concepcion | 🟡 | Monorepo pnpm (api, web, shared), TS estricto, Biome, Vitest, Prisma 7 + `prisma.config.ts`, Express 5 base + `/health`, validación de variables de entorno (incluye `SMTP_TLS_INSECURE`) |
 | `ci` | S0 | B | `opencode/deepseek-v4.1-flash-free` | scaffold | 🟡 | GitHub Actions: lint, typecheck, test con Postgres 18 |
-| `contenedor` | S0 | M | `opencode-go/minimax-m3` | scaffold | 🟡 | Dockerfile multi-etapa, `compose.yaml` (app, db, mailpit), migraciones al arrancar |
+| `contenedor` | S0 | M | `opencode-go/minimax-m3` | scaffold | 🟡 | Dockerfile multi-etapa, `compose.yaml` (app, db, mailpit solo para la contingencia local), `.env.example` con Mailpit `localhost:1025` y `SMTP_SECURE=false`, migraciones al arrancar |
 | `diseno-base` | S0 | M | `opencode-go/qwen3.7-plus` + skills UI | scaffold | 🟡 | Tokens, tipografía, layout responsivo, navegación por rol, componentes base. Actualiza DESIGN.md |
 | `esquema-bd` | S0 | A | `opencode-go/kimi-k3.1-pro` | scaffold | 🟡 | `schema.prisma` completo según DATABASE.md, SQL extra (índices parciales, CHECK, vistas) |
 | `auth-roles` | Base | A | `opencode-go/deepseek-v4-pro` | esquema-bd | 🟡 | Login JWT, argon2, middleware de rol, CRUD de usuarios, settings, prueba de la matriz |
@@ -36,7 +36,7 @@
 | `reportes` | S4 | A | `opencode-go/kimi-k3.1-pro` | facturacion, rrhh, gastos-fijos | 🟡 | Costo operativo, rentabilidad, dashboard con Chart.js |
 | `exportacion` | S4 | M | `opencode-go/glm-5.3` | reportes | 🟡 | Excel (ExcelJS) y PDF (PDFKit), prueba de totales |
 | `semilla-demo` | S4 | B | `opencode/deepseek-v4.1-flash-free` | esquema-bd | 🟡 | "Fonda La Tinaja Demo" según DATABASE §7 |
-| `deploy-fedora` | Infra | M | Claude Code · Sonnet 5.5 | contenedor | 🟡 | Quadlet, rol/BD en Postgres, NPM, Kuma. Requiere SSH: lo supervisa Jorge |
+| `deploy-fedora` | Infra | M | Claude Code · Sonnet 5.5 | contenedor | 🟡 | Quadlet en red `apps`, rol/BD `costeo` en Postgres, `.env` con SMTP de Stalwart (ver ARCHITECTURE §6), proxy `https://costeo.home.tessdra.com` en NPM con el certificado comodín `*.home.tessdra.com` existente, monitor en Uptime Kuma y tarjeta en Homepage. Stalwart y el webmail ya están instalados. Requiere SSH: lo supervisa Jorge |
 | `diagramas-finales` | Entrega | B | coordinador | todas | 🟡 | Exportar los Mermaid a PNG y actualizarlos si hubo cambios |
 | `presentacion` | Entrega | M | coordinador | todas | 🟡 | ≤ 5 láminas: arquitectura original + final, specs, AI log, README, demo |
 | `evidencias` | Entrega | B | coordinador | reportes | 🟡 | Hoja de cálculo manual O3, capturas, cronometraje O1 |

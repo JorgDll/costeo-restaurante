@@ -45,7 +45,7 @@ flowchart LR
   end
 
   DB[(PostgreSQL 18<br/>Prisma ORM 7)]
-  SMTP[[Servidor SMTP<br/>Stalwart / Mailpit]]
+  SMTP[[Servidor SMTP<br/>Stalwart · 465 TLS<br/>Mailpit solo en contingencia local]]
 
   U -->|HTTPS| SPA
   SPA -->|"REST JSON /api/v1"| MW
@@ -80,16 +80,17 @@ flowchart TB
     PR[PR dev → main]
   end
 
-  subgraph LAN["Homelab · red local home.arpa"]
+  subgraph LAN["Homelab · red local · *.home.tessdra.com (HTTPS)"]
     subgraph DEB["srv-debian · 192.168.87.30"]
-      NPM[Nginx Proxy Manager<br/>costeo.home.arpa]
+      NPM[Nginx Proxy Manager<br/>certificado comodín *.home.tessdra.com<br/>https://costeo.home.tessdra.com]
       KUMA[Uptime Kuma]
       ADG[AdGuard DNS]
     end
     subgraph FED["srv-fedora · 192.168.87.31 · Podman rootless"]
       Q["Quadlet costeo.container<br/>:3006"]
       PG[(PostgreSQL 18<br/>red apps, compartido)]
-      STW[[Stalwart<br/>mail.home.arpa]]
+      STW[[Stalwart · SMTP 465<br/>mail.home.tessdra.com<br/>red apps · host stalwart]]
+      WM[SnappyMail webmail<br/>webmail.home.tessdra.com]
       BK[pg-dump 3:10 + Restic 3:30]
     end
   end
@@ -108,7 +109,9 @@ flowchart TB
   PR --> MAINB
   MAINB -->|git pull + podman build| Q
   Q --> PG
-  Q -->|SMTP| STW
+  Q -->|"SMTPS 465 (alertas@)"| STW
+  WM -->|IMAP| STW
+  USR -.->|"ve la alerta (admin@)"| WM
   PG --> BK
   ADG -.->|DNS| NPM
   NPM -->|proxy| Q
@@ -192,12 +195,14 @@ Las versiones exactas se fijan en el scaffold (S0), usando la última versión e
 | Sistema | Protocolo | Uso | Configuración |
 |---------|-----------|-----|---------------|
 | PostgreSQL | TCP 5432 (red interna) | Persistencia | `DATABASE_URL` |
-| SMTP (Stalwart / Mailpit) | SMTP 587 STARTTLS / 1025 en Mailpit | Correos de alertas | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `ALERT_EMAIL_TO` |
+| SMTP: Stalwart (homelab) | **SMTPS 465, TLS implícito** (`SMTP_SECURE=true`); el 587 no está habilitado. Dentro de la red `apps` el host es `stalwart` | Correos de alertas, remitente `alertas@home.tessdra.com` | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_TLS_INSECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `ALERT_EMAIL_TO` |
+| SMTP: Mailpit (solo contingencia local) | SMTP 1025 sin TLS (`SMTP_SECURE=false`), bandeja web 8025 | Ver los correos de la demo sin homelab | mismas variables |
+| Webmail SnappyMail (homelab) | HTTPS, `https://webmail.home.tessdra.com` | Stalwart solo es servidor; el webmail sirve para abrir el buzón `admin@` y mostrar en la demo que llegó la alerta | ninguna (no lo usa la app) |
 | Navegador | HTTPS / HTTP | SPA + API en el mismo origen | `PUBLIC_URL`, `CORS_ORIGIN` |
 
 ### Variables de entorno (`.env.example`)
 
-`NODE_ENV`, `PORT` (3000 dentro del contenedor), `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN` (p. ej. `8h`), `CORS_ORIGIN`, `PUBLIC_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `ALERT_EMAIL_TO`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`. Se validan con Zod al arrancar: si falta alguna, la app no arranca y dice cuál falta.
+`NODE_ENV`, `PORT` (3000 dentro del contenedor), `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN` (p. ej. `8h`), `CORS_ORIGIN`, `PUBLIC_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_TLS_INSECURE` (`true` solo con `SMTP_HOST=stalwart` o la IP de Fedora: Stalwart presenta un certificado que no coincide con ese nombre; Nodemailer usa entonces `tls.rejectUnauthorized=false`; por defecto `false`), `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `ALERT_EMAIL_TO`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`. Se validan con Zod al arrancar: si falta alguna, la app no arranca y dice cuál falta.
 
 ## 5. Herramientas de IA y MCP en el desarrollo
 
@@ -222,9 +227,25 @@ Las reglas del flujo están en [AGENTS.md](../AGENTS.md#trabajo-multiagente).
 - **Imagen:** se construye en el servidor desde `main` (`git pull && podman build -t localhost/costeo:<versión> .`). El repo es privado, así que no se publica la imagen en ningún registro.
 - **Quadlet** `deploy/fedora/costeo.container`: `Network=apps.network`, `Wants=/After=postgres.service`, `PublishPort=3006:3000`, `EnvironmentFile=%h/stacks/costeo/.env` (con permisos 600), `HealthCmd` sobre `GET /api/v1/health`.
 - **Base de datos:** rol y base `costeo` en el PostgreSQL compartido (mismo patrón que n8n: `CREATE ROLE costeo LOGIN`, `CREATE DATABASE costeo OWNER costeo`, `REVOKE ALL ... FROM PUBLIC`). Las migraciones se aplican con `prisma migrate deploy` al arrancar el contenedor. Entra en el `pg_dumpall` de las 3:10.
-- **Acceso:** el puerto 3006 queda abierto en la LAN, con `costeo.home.arpa` en el Nginx Proxy Manager de Debian. Fuera de casa se entra por **Tailscale** (`srv-fedora:3006`). Uptime Kuma de Debian vigila `/api/v1/health`.
-- **Correo:** Stalwart (`mail.home.arpa`, planificado en Fedora). Mientras no exista, se usa el `SMTP_*` de Mailpit o se dejan los correos desactivados (la alerta sigue visible en la app, BR-25).
-- Los puertos quedan registrados en la página *Homelab* de Notion: app 3006, panel de Stalwart 3007.
+- **Acceso:** **`https://costeo.home.tessdra.com`**, proxy en el Nginx Proxy Manager de Debian con el certificado comodín Let's Encrypt `*.home.tessdra.com` que ya existe (el proxy lo crea la tarea `deploy-fedora`). El puerto 3006 queda abierto en la LAN detrás de ese proxy. Los nombres `*.home.arpa` se están retirando: no se usan. Fuera de casa se entra por **Tailscale** (`srv-fedora:3006`). Uptime Kuma de Debian vigila `/api/v1/health`.
+- **Correo:** **Stalwart** ya funciona en srv-fedora (panel `https://mail.home.tessdra.com`), en la misma red de Podman `apps` que la app y PostgreSQL: el contenedor lo alcanza como `stalwart:465` sin pasar por el firewall. Dominio de correo `home.tessdra.com`; cuentas `alertas@` (remitente), `admin@` (destino de alertas), `cocina@` y `rrhh@`. Las contraseñas están en el Bitwarden de Jorge, nunca en el repo. Stalwart solo ofrece el servidor, así que para **leer** el correo se instaló el webmail **SnappyMail** (`https://webmail.home.tessdra.com`). Probado el 10 dic: `alertas@` → `cocina@` por SMTPS 465 en unos 2 s, visible en el webmail. En el homelab no se usa Mailpit.
+- **`.env` de producción** (`~/stacks/costeo/.env`, permisos 600):
+
+  ```env
+  SMTP_HOST=stalwart
+  SMTP_PORT=465
+  SMTP_SECURE=true
+  SMTP_TLS_INSECURE=true
+  SMTP_USER=alertas@home.tessdra.com
+  SMTP_PASS=<desde Bitwarden>
+  SMTP_FROM="Costeo <alertas@home.tessdra.com>"
+  ALERT_EMAIL_TO=admin@home.tessdra.com
+  PUBLIC_URL=https://costeo.home.tessdra.com
+  CORS_ORIGIN=https://costeo.home.tessdra.com
+  ```
+
+  Fuera de la red `apps` (por ejemplo, desde la PC en desarrollo): `SMTP_HOST=192.168.87.31`, puerto 465, mismo ajuste de TLS.
+- Los puertos quedan registrados en la página *Homelab* de Notion: app 3006 (comprobado libre el 10 dic). La base `costeo` todavía no existe en el PostgreSQL compartido: la crea `deploy-fedora`.
 
 ### Contingencia: PC de la presentación
 
@@ -234,7 +255,7 @@ Las reglas del flujo están en [AGENTS.md](../AGENTS.md#trabajo-multiagente).
 |----------|--------|--------------|
 | `app` | build del `Dockerfile` | 3006 → 3000 |
 | `db` | `postgres:18` | sin publicar (o 5433 para depurar) |
-| `mail` | `axllent/mailpit` | 8025 (bandeja web) |
+| `mail` | `axllent/mailpit` (solo contingencia local; en el homelab se usa Stalwart) | 8025 (bandeja web) |
 
 `docker compose up -d --build` → migraciones + semilla del restaurante de ejemplo → `http://localhost:3006`. Objetivo: menos de 5 minutos (RNF-12). Llevar la imagen precargada (`docker save`) por si no hay internet.
 

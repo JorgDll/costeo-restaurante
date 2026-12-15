@@ -1,3 +1,5 @@
+> ✅ **Hecho el 15 dic 2026** (coordinador, Claude Code · Opus 5.5). Las correcciones están aplicadas en las specs; se conserva como registro. Pendiente para cuando exista: `.env.example` (tarea `contenedor`).
+
 # Actualizar la documentación al homelab actual (10 dic 2026)
 
 > **Para el agente que retome el proyecto.** El homelab cambió después de escribir las specs. Esta lista

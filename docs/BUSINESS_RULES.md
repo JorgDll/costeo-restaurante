@@ -72,7 +72,7 @@
 | **BR-22** | **Alerta de margen:** se activa cuando el margen de un plato activo queda por debajo del margen mínimo (BR-18). Se resuelve sola cuando el margen vuelve a estar igual o por encima. | ✅ |
 | **BR-23** | **Alerta de stock:** se activa cuando el stock de un ingrediente queda **igual o por debajo de su stock mínimo**. Se resuelve sola cuando el stock vuelve a superar el mínimo. | ✅ |
 | **BR-24** | Solo puede haber **una alerta activa por objeto y tipo** (no se duplica mientras siga activa). Las alertas resueltas quedan en el historial. | ✅ |
-| **BR-25** | Al activarse una alerta se envía un **correo** al administrador (SMTP: Stalwart en el homelab; Mailpit en contingencia). Si el correo falla, la operación no se bloquea: la alerta queda visible en la app y el fallo se registra. | ✅ |
+| **BR-25** | Al activarse una alerta se envía un **correo** al administrador (SMTP: Stalwart en el homelab, remitente `alertas@home.tessdra.com`, destino configurable, por defecto `admin@home.tessdra.com`; Mailpit solo en la contingencia local con `docker compose`). Si el correo falla, la operación no se bloquea: la alerta queda visible en la app y el fallo se registra. | ✅ |
 
 ## 9. Personal
 

@@ -8,7 +8,7 @@
 
 | Tema | Convención |
 |------|------------|
-| URL | `http://localhost:3006/api/v1` (contingencia), `http://costeo.home.arpa/api/v1` (homelab) |
+| URL | `http://localhost:3006/api/v1` (contingencia), `https://costeo.home.tessdra.com/api/v1` (homelab, HTTPS con certificado válido) |
 | Autenticación | `Authorization: Bearer <token>` en todo, salvo `POST /auth/login` y `GET /health` |
 | Roles | Se indican en cada endpoint: **A** = ADMIN, **I** = INVENTARIO, **R** = RRHH (BR-42) |
 | Dinero y decimales | Se envían como **string** decimal (`"9.50"`) para no perder precisión (BR-02). Las cantidades también (`"1.250"`). |

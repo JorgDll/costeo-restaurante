@@ -15,6 +15,26 @@
 
 ---
 
+## 2026-12-15 · actualizar-infra · Claude Code – Opus 5.5 · coordinador
+
+**Mensaje recibido del usuario:**
+Jorge pidió un primer cambio solo de documentación. Stalwart sigue siendo el servidor de correo, pero en la configuración se vio que solo ofrece el servidor y no una forma de abrir los buzones, así que instaló el webmail SnappyMail. Los cambios del homelab que afectan la infraestructura decidida los dejó listados en `docs/ACTUALIZAR-INFRA.md`.
+
+**Respuesta del agente / plan propuesto:**
+Aplicar la lista en un solo commit, sin tocar reglas de negocio:
+- dominio `*.home.arpa` → `*.home.tessdra.com` con HTTPS y certificado comodín;
+- Stalwart pasa de "planificado" a instalado, en la red `apps`, SMTP 465 con TLS implícito (no 587);
+- webmail SnappyMail para la demo;
+- variable configurable `SMTP_TLS_INSECURE` en lugar de desactivar TLS en el código;
+- Mailpit solo para la contingencia local.
+El diagrama original no se toca.
+
+**Resultado:**
+- Actualizados ARCHITECTURE (diagramas, integraciones, variables, despliegue con el `.env` de producción), API, BUSINESS_RULES (BR-25, sin cambiar la regla), ACCEPTANCE_CRITERIA (AC-INF-03 y nuevo AC-INF-06), PRD (RNF-08), TASKS (`deploy-fedora`, `contenedor`, `scaffold`), TESTS (MV-INF-02), README y CHANGELOG.
+- `docs/ACTUALIZAR-INFRA.md` marcado como hecho.
+
+---
+
 ## 2026-12-08 · concepcion · Claude Code – Opus 5.5 · coordinador
 
 **Mensaje recibido del usuario:**

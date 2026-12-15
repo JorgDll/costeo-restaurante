@@ -28,7 +28,7 @@ Una **entrega** (S0 a S4) está terminada cuando todas sus tareas cumplen la DoD
 | **O1** | **Dado** un plato con receta registrada y precios completos, **cuando** el dueño lo consulta, **entonces** ve su costo, precio de venta, ganancia bruta y margen; la API responde en < 300 ms y la UI llega al dato en ≤ 2 interacciones desde el inicio. | Prueba unitaria del cálculo + integración `GET /dishes/:id` + demo cronometrada (< 1 min) |
 | **O2** | **Dado** un ingrediente usado en varios platos, **cuando** se registra una compra con un precio distinto, **entonces** el costo de todos esos platos refleja el nuevo precio en la siguiente consulta, sin ninguna acción adicional, y se reevalúan sus alertas de margen. | Prueba de integración |
 | **O3** | **Dado** el mes en curso con ventas, empleados y gastos, **cuando** el dueño abre el dashboard, **entonces** ve el costo operativo total y su desglose (ingredientes, personal, gastos fijos), que coincide al centavo con un cálculo manual sobre la semilla. | Prueba de integración con datos controlados + hoja de cálculo manual en `docs/evidencias/` |
-| **O4** | **Dado** un margen mínimo de 30 %, **cuando** un plato queda por debajo, **entonces** se crea una alerta `MARGEN_BAJO` visible y se envía un correo. **Dado** un stock mínimo, **cuando** el stock llega a ese valor o lo baja, **entonces** se crea una alerta `STOCK_BAJO` y se envía un correo. | Pruebas unitarias y de integración (correo verificado con un transporte de prueba) + demo con Mailpit/Stalwart |
+| **O4** | **Dado** un margen mínimo de 30 %, **cuando** un plato queda por debajo, **entonces** se crea una alerta `MARGEN_BAJO` visible y se envía un correo. **Dado** un stock mínimo, **cuando** el stock llega a ese valor o lo baja, **entonces** se crea una alerta `STOCK_BAJO` y se envía un correo. | Pruebas unitarias y de integración (correo verificado con un transporte de prueba) + demo: la alerta llega al buzón `admin@home.tessdra.com` (webmail) o a Mailpit en contingencia |
 | **O5** | **Dadas** las ventas del mes, **cuando** el dueño consulta el reporte, **entonces** ve los platos ordenados por ganancia total (más y menos rentables) y puede exportar a Excel y PDF con las mismas cifras. | Prueba de integración del reporte + verificación de que el xlsx exportado contiene los mismos totales |
 
 ## 2. Criterios por módulo
@@ -98,9 +98,10 @@ Una **entrega** (S0 a S4) está terminada cuando todas sus tareas cumplen la DoD
 |----|----------|
 | AC-INF-01 | `docker compose up -d --build` en una máquina limpia deja la app con la semilla en `http://localhost:3006` en < 5 min (RNF-12). Lo mismo con `podman compose`. |
 | AC-INF-02 | El CI corre lint, typecheck y tests con un servicio Postgres en cada push a `dev` y en cada PR. |
-| AC-INF-03 | En srv-fedora, el Quadlet arranca tras `postgres.service`, aplica las migraciones y `GET /api/v1/health` responde `ok`; Uptime Kuma lo vigila. |
+| AC-INF-03 | En srv-fedora, el Quadlet arranca tras `postgres.service`, aplica las migraciones y `GET /api/v1/health` responde `ok`; `https://costeo.home.tessdra.com` responde 200 con certificado válido (comodín `*.home.tessdra.com`); Uptime Kuma lo vigila. |
 | AC-INF-04 | Si falta una variable de entorno requerida, el arranque falla con un mensaje claro. |
 | AC-INF-05 | El hook rechaza un commit de agente sin `Co-Authored-By` y acepta uno humano sin él. |
+| AC-INF-06 | En el homelab, una alerta activada envía un correo desde `alertas@home.tessdra.com` (Stalwart, SMTPS 465) que llega al buzón de `admin@home.tessdra.com` y se ve en el webmail `https://webmail.home.tessdra.com`. Con `SMTP_TLS_INSECURE` sin definir, la verificación TLS está activa. |
 
 ### Diseño y accesibilidad
 

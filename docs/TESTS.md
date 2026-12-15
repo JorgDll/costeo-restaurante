@@ -85,5 +85,6 @@ Estado: ⬜ por escribir · ✅ pasando · ❌ fallando.
 |----|-----|------|----------|--------|
 | MV-HOOK-01 | Hook de firma | Commit de prueba con y sin `CLAUDECODE` | AC-INF-05 | ✅ (2026-12-08) |
 | MV-INF-01 | Contingencia con compose | Levantar en una máquina limpia con Docker y con Podman, cronometrado | AC-INF-01 | ⬜ |
+| MV-INF-02 | Correo real en el homelab | Disparar una alerta en producción y verla en el webmail de `admin@` | AC-INF-06 | ⬜ |
 | MV-UX-01 | Responsivo y accesibilidad | Checklist de DESIGN §10, capturas a 375 y 1280 px | AC-UX-01 a 04 | ⬜ |
 | MV-DEMO-01 | Demo O1 y O3 | Cronometrar O1; comparar O3 con la hoja manual | O1, O3 | ⬜ |

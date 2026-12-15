@@ -34,7 +34,13 @@ docker compose up -d --build      # o: podman compose up -d --build
 ```
 
 - App: http://localhost:3006 (usuarios de demo en `.env.example`)
-- Bandeja de correo (Mailpit): http://localhost:8025
+- Bandeja de correo (Mailpit, solo en esta contingencia local): http://localhost:8025
+
+### Producción (homelab)
+
+- App: **https://costeo.home.tessdra.com** (red de casa o Tailscale).
+- Correo: las alertas salen de `alertas@home.tessdra.com` por el servidor Stalwart del homelab y se leen en el webmail **https://webmail.home.tessdra.com** (buzón `admin@home.tessdra.com`).
+- Despliegue y variables de entorno: [docs/ARCHITECTURE.md §6](docs/ARCHITECTURE.md#6-despliegue).
 
 ### Opción B: desarrollo local
 

@@ -97,7 +97,7 @@ Cada entrega funciona de punta a punta (interfaz, API, datos y pruebas).
 | RNF-05 | Seguridad | JWT firmado con secreto de entorno, contraseñas con hash, validación de toda entrada (Zod), autorización por rol en la API, CORS restringido, cabeceras de seguridad (helmet), sin secretos en el repo. |
 | RNF-06 | Exactitud | Cálculos con decimal exacto (BR-02); pruebas automatizadas del motor de costos con cobertura ≥ 90 % de líneas. |
 | RNF-07 | Portabilidad | Una sola imagen de contenedor (API + frontend). Se levanta con `docker compose up` o `podman compose up` sin cambios. |
-| RNF-08 | Despliegue | Producción en srv-fedora con Quadlet de Podman, usando el PostgreSQL 18 compartido de la red `apps`. |
+| RNF-08 | Despliegue | Producción en srv-fedora con Quadlet de Podman, usando el PostgreSQL 18 compartido y Stalwart (SMTPS 465) en la red `apps`. Acceso por HTTPS en `https://costeo.home.tessdra.com` (certificado comodín `*.home.tessdra.com`); fuera de casa, por Tailscale. |
 | RNF-09 | Mantenibilidad | TypeScript estricto, monorepo pnpm, lint y format automáticos, CI en GitHub Actions (lint + tests). |
 | RNF-10 | Trazabilidad | Commits identificables (humano o agente con `Co-Authored-By`), issues, PRs y [AI_LOG.md](AI_LOG.md) al día. |
 | RNF-11 | Idioma | Interfaz, mensajes de error y documentación en español (Panamá). |
