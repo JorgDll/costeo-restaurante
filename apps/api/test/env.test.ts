@@ -28,6 +28,23 @@ describe("validación de variables de entorno (AC-INF-04)", () => {
     expect(parseEnv(fakeEnv({ SMTP_TLS_INSECURE: "true" })).smtp.tlsInsecure).toBe(true);
   });
 
+  it("SMTP_SECURE=true activa el TLS implícito (AC-INF-06, refs #1)", () => {
+    expect(parseEnv(fakeEnv({ SMTP_SECURE: "true" })).smtp.secure).toBe(true);
+  });
+
+  it("un booleano con cadena vacía cuenta como variable ausente (refs #1)", () => {
+    expect(() => parseEnv(fakeEnv({ SMTP_SECURE: "" }))).toThrow(
+      /SMTP_SECURE: falta esta variable requerida/,
+    );
+    expect(parseEnv(fakeEnv({ SMTP_TLS_INSECURE: "" })).smtp.tlsInsecure).toBe(false);
+  });
+
+  it("SMTP_USER y SMTP_PASS son opcionales: vacío = sin autenticación (refs #1)", () => {
+    const env = parseEnv(fakeEnv({ SMTP_USER: undefined, SMTP_PASS: undefined }));
+    expect(env.smtp.user).toBe("");
+    expect(env.smtp.pass).toBe("");
+  });
+
   it("una DATABASE_URL que no es de PostgreSQL falla nombrando la variable", () => {
     expect(() => parseEnv(fakeEnv({ DATABASE_URL: "mysql://usuario:clave@host/db" }))).toThrow(
       /DATABASE_URL/,

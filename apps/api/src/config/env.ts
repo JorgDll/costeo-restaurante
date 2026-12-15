@@ -8,6 +8,26 @@ import { z } from "zod";
  * requerida, el arranque falla con un mensaje claro que la nombra.
  * La lista completa está en docs/ARCHITECTURE.md §4 y .env.example.
  */
+
+/**
+ * Booleano de entorno requerido: la cadena vacía (típica de compose con
+ * `${X:-}`) cuenta como variable ausente (refs #1); lo demás lo decide
+ * z.stringbool ("true"/"false", insensible a mayúsculas).
+ */
+const requiredEnvBoolean = z.preprocess(
+  (value) => (value === "" ? undefined : value),
+  z.stringbool(),
+);
+
+/**
+ * Booleano de entorno opcional: la cadena vacía o ausente cae en el valor
+ * por defecto (false), igual que las variables no definidas (refs #1).
+ */
+const optionalEnvBoolean = z.preprocess(
+  (value) => (value === "" ? undefined : value),
+  z.stringbool().default(false),
+);
+
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65_535).default(3_000),
@@ -21,10 +41,11 @@ const envSchema = z.object({
   PUBLIC_URL: z.string().min(1),
   SMTP_HOST: z.string().min(1),
   SMTP_PORT: z.coerce.number().int().min(1).max(65_535),
-  SMTP_SECURE: z.stringbool(),
-  SMTP_TLS_INSECURE: z.stringbool().default(false),
-  SMTP_USER: z.string(),
-  SMTP_PASS: z.string(),
+  SMTP_SECURE: requiredEnvBoolean,
+  SMTP_TLS_INSECURE: optionalEnvBoolean,
+  // Opcionales: vacías o ausentes = SMTP sin autenticación (refs #1).
+  SMTP_USER: z.string().default(""),
+  SMTP_PASS: z.string().default(""),
   SMTP_FROM: z.string().min(1),
   ALERT_EMAIL_TO: z.string().min(1),
   SEED_ADMIN_EMAIL: z.email(),
