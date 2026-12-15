@@ -35,6 +35,24 @@ function clientErrorStatus(err: unknown): number | undefined {
     : undefined;
 }
 
+/** Resumen seguro para el log: sin `message` ni `meta` (BR-44). */
+export function describeErrorForLog(err: unknown): { name: string; code?: string; stack?: string } {
+  if (typeof err !== "object" || err === null) return { name: typeof err };
+  const { name, code, stack } = err as { name?: unknown; code?: unknown; stack?: unknown };
+  return {
+    name: typeof name === "string" ? name : "Error",
+    ...(typeof code === "string" ? { code } : {}),
+    ...(typeof stack === "string"
+      ? {
+          stack: stack
+            .split("\n")
+            .filter((line) => /^\s+at /.test(line))
+            .join("\n"),
+        }
+      : {}),
+  };
+}
+
 /** Manejador central: traduce todo error al formato estándar de la API. */
 export function errorHandler(
   err: unknown,
@@ -79,6 +97,8 @@ export function errorHandler(
   }
 
   // Error inesperado: se registra, pero la respuesta no filtra trazas.
-  console.error("[api] error no controlado:", err);
+  // Solo nombre, código y traza: el mensaje y el `meta` de Prisma pueden traer
+  // datos de la consulta (p. ej. passwordHash), y BR-44 prohíbe contraseñas en logs.
+  console.error("[api] error no controlado:", describeErrorForLog(err));
   res.status(500).json({ error: { code: "INTERNAL", message: "Error inesperado." } });
 }
