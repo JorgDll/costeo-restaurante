@@ -46,7 +46,7 @@ Estado: ⬜ por escribir · ✅ pasando · ❌ fallando.
 | ID prueba | Archivo | Verifica | Criterio | Regla | Estado |
 |-----------|---------|----------|----------|-------|--------|
 | UT-COST-01 | `domain/costing/units.test.ts` | Factores de conversión y rechazo entre familias | AC-S1-01 | BR-04 | ✅ |
-| UT-COST-02 | `domain/costing/unit-cost.test.ts` | Costo por unidad base desde la compra | AC-S1-02 | BR-05 | ✅ |
+| UT-COST-02 | `domain/costing/unit-cost.test.ts` | Costo por unidad base desde la compra; rechaza cantidad o precio pagado en 0 | AC-S1-02 | BR-05 | ✅ |
 | UT-COST-03 | `domain/costing/current-price.test.ts` | Selección del último precio con desempate | AC-S1-03 | BR-06 | ✅ |
 | UT-COST-04 | `domain/costing/waste.test.ts` | Costo efectivo con merma | AC-S1-04 | BR-10 | ✅ |
 | UT-COST-08 | `domain/costing/waste-reference.test.ts` · `packages/shared/src/waste-reference.test.ts` | Catálogo válido (0 ≤ % < 100, claves únicas, coincide con MERMA.md), validación Zod del % explícito, errores tipados BR-11 y reglas de origen REFERENCIA / PERSONALIZADA / SIN_DEFINIR | AC-S1-04 | BR-09, BR-11, BR-11b | ✅ |
@@ -82,6 +82,7 @@ Estado: ⬜ por escribir · ✅ pasando · ❌ fallando.
 | IT-S4-03 | `test/profitability.int.test.ts` | Ranking por ganancia total | O5, AC-S4-06 | BR-38, BR-39 | ⬜ |
 | IT-S4-04 | `test/export.int.test.ts` | Los totales del xlsx y del PDF coinciden con el JSON | O5, AC-S4-07 | BR-40 | ⬜ |
 | IT-INF-01 | `test/health.int.test.ts` · `test/env.test.ts` | `/health`, formato de errores (ApiError, ZodError, JSON mal formado, payload grande), cabeceras de helmet, CORS solo para `CORS_ORIGIN`, roles en runtime y validación de variables de entorno (sin BD) | AC-INF-03, 04 | — | ✅ |
+| IT-DB-01 | `test/schema.test.ts` | Modelo de datos sin BD: 15 tablas en snake_case, enums (sin `REVERSO_ANULACION`, `SALIDA_VENTA` ni `STOCK_NEGATIVO`), precisión Decimal, ids, `onDelete: Restrict` y los `CHECK`, índices parciales y vistas de la migración inicial (compra con precio y cantidad > 0, margen mínimo 0 ≤ x < 100, merma, signo de movimientos, línea PERDIDA, fila única de settings) | AC-INF-02 | BR-02, BR-05, BR-09, BR-18, BR-20, BR-21a, BR-24, BR-45 | ✅ |
 
 ### Otras verificaciones
 

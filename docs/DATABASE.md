@@ -14,7 +14,7 @@
 - Enums de PostgreSQL vía Prisma.
 - El CLI de Prisma 7 se configura en `apps/api/prisma.config.ts` (schema, migraciones, semilla y URL del datasource); la URL ya no vive en `schema.prisma`.
 - El cliente se genera con `pnpm --filter api prisma generate` en `apps/api/generated/prisma`, cuya ruta se importa desde `src/lib/prisma.ts` y queda fuera de git.
-- El esquema de S0 no tiene modelos: llegan con la tarea `esquema-bd`.
+- Las claves foráneas usan `ON DELETE RESTRICT`: nada con historial se borra (BR-45). `orders.number` e `invoices.number` son consecutivos (`autoincrement`); `settings.id` es la fila única (`id = 1`).
 
 ## 2. Diagrama entidad-relación
 
@@ -216,19 +216,22 @@ erDiagram
 | `ingredients.waste_reference_key` | Clave del catálogo `packages/shared/src/waste-reference.ts` ([MERMA.md](MERMA.md)); `NULL` si no se eligió. El valor se copia, no se enlaza (BR-11b). |
 | `ingredients.default_purchase_unit` | Debe ser de la misma familia que `base_unit` (BR-04); se valida en Zod y en el servicio. |
 | `purchases.unit_cost_base` | Se guarda al registrar: `total_price / (quantity × factor)` (BR-05). El costo vigente de un ingrediente es el `unit_cost_base` de su compra más reciente (`purchased_at DESC, created_at DESC`, BR-06). |
+| `purchases.quantity`, `purchases.total_price` | `CHECK (quantity > 0)` y `CHECK (total_price > 0)` (BR-05): una compra a $0 no existe; lo recibido sin costo entra como `AJUSTE` con motivo. `unit_cost_base >= 0`. |
 | `purchases.*` | Inmutable: no se edita ni se borra (BR-07). Para corregir, se registra un `AJUSTE` y una compra nueva. |
 | `inventory_movements.quantity_base` | Positivo en `ENTRADA`; negativo en las salidas (`SALIDA_PREPARACION` se crea en la misma transacción que el paso de la línea a `EN_COCINA`); `AJUSTE` con signo libre y `reason` obligatoria. Stock = `SUM(quantity_base)` (BR-20) y **nunca < 0** (BR-21b): el servicio bloquea las filas del ingrediente (`SELECT … FOR UPDATE`), verifica el saldo y rechaza el movimiento dentro de la misma transacción. |
 | `recipe_items` | `UNIQUE (dish_id, ingredient_id)`; `net_quantity_base > 0`. |
 | `dishes.sale_price` | `CHECK (sale_price > 0)` (BR-16). Los campos costo y margen **no existen**: son derivados (BR-14). |
-| `alerts` | Índice único parcial `(type, ingredient_id) WHERE status='ACTIVA'` y `(type, dish_id) WHERE status='ACTIVA'`: una alerta activa por objeto y tipo (BR-24). Se crea con SQL en la migración. |
+| `alerts` | Índice único parcial `(type, ingredient_id) WHERE status='ACTIVA'` y `(type, dish_id) WHERE status='ACTIVA'`: una alerta activa por objeto y tipo (BR-24). Se crea con SQL en la migración. `CHECK` de coherencia: `MARGEN_BAJO` exige `dish_id` e `ingredient_id` nulo, y `STOCK_BAJO` al revés. |
 | `work_logs` | `UNIQUE (employee_id, work_date)`; `hours > 0 AND hours <= 24`; `work_date <= CURRENT_DATE` (BR-27). |
 | `employees` | `CHECK` coherente: `FIJO` ⇒ `monthly_salary NOT NULL`; `POR_HORA` ⇒ `hourly_rate NOT NULL`. |
 | `order_lines.status` | Solo las transiciones de BR-21a; se validan en el dominio y con `CHECK` (`loss_reason NOT NULL` si `status='PERDIDA'`; `unit_price`/`unit_cost NOT NULL` si `status IN ('EN_COCINA','FACTURADA','PERDIDA')`). |
 | `orders` | Se cierra (`CERRADA`) cuando todas sus líneas están `FACTURADA`, `CANCELADA` o `PERDIDA`. |
+| `inventory_movements` (CHECK) | Signo según el tipo (`ENTRADA` > 0, salidas < 0, `AJUSTE` ≠ 0 con motivo no vacío); toda `ENTRADA` tiene `purchase_id` y toda `SALIDA_PREPARACION` tiene `order_line_id`. El stock no negativo **no** es un `CHECK` (es una suma): lo garantiza el servicio (BR-21b). |
+| `invoices` (índice parcial) | `UNIQUE (order_number) WHERE status = 'EMITIDA'`: a lo sumo una factura emitida por orden; `ANULADA` exige `void_reason`. |
 | `invoices.number` | Secuencia (`autoincrement`), sin huecos visibles al usuario. Una orden tiene a lo sumo una factura emitida. |
 | `invoice_lines.unit_price / unit_cost` | Se copian de la línea de orden, congelados al pasar a `EN_COCINA` (BR-35); no se recalculan nunca. |
 | `settings.tax_rate_pct` | Se aplica solo si `sells_alcohol = true`; si no, la factura guarda 0 % (BR-34). |
-| `settings` | Una sola fila (`id = 1`), creada por la semilla. |
+| `settings` | Una sola fila (`CHECK (id = 1)`), creada por la semilla. `CHECK (min_margin_pct >= 0 AND min_margin_pct < 100)` (BR-18). |
 
 ## 5. Consultas importantes
 

@@ -382,15 +382,18 @@ ALTER TABLE "invoice_lines" ADD CONSTRAINT "invoice_lines_dish_id_fkey" FOREIGN 
 
 -- Configuración: una sola fila, con id = 1. La fila la crea la semilla.
 ALTER TABLE "settings" ADD CONSTRAINT "settings_single_row" CHECK ("id" = 1);
+-- BR-18: margen mínimo 0 <= x < 100; con 100 % o más el precio sugerido (BR-19) no tiene solución.
+ALTER TABLE "settings" ADD CONSTRAINT "settings_min_margin_pct_range" CHECK ("min_margin_pct" >= 0 AND "min_margin_pct" < 100);
 
 -- BR-09: la merma es un porcentaje, 0 <= merma < 100.
 ALTER TABLE "ingredients" ADD CONSTRAINT "ingredients_waste_pct_range" CHECK ("waste_pct" >= 0 AND "waste_pct" < 100);
 -- El stock mínimo no puede ser negativo.
 ALTER TABLE "ingredients" ADD CONSTRAINT "ingredients_min_stock_nonnegative" CHECK ("min_stock" >= 0);
 
--- BR-05: una compra tiene cantidad positiva, y ni el precio ni el costo por unidad base son negativos.
+-- BR-05: una compra tiene cantidad y precio pagado mayores que 0 (lo recibido sin costo entra como AJUSTE);
+-- el costo por unidad base derivado nunca es negativo.
 ALTER TABLE "purchases" ADD CONSTRAINT "purchases_quantity_positive" CHECK ("quantity" > 0);
-ALTER TABLE "purchases" ADD CONSTRAINT "purchases_total_price_nonnegative" CHECK ("total_price" >= 0);
+ALTER TABLE "purchases" ADD CONSTRAINT "purchases_total_price_positive" CHECK ("total_price" > 0);
 ALTER TABLE "purchases" ADD CONSTRAINT "purchases_unit_cost_base_nonnegative" CHECK ("unit_cost_base" >= 0);
 
 -- BR-20: signo de la cantidad según el tipo de movimiento.

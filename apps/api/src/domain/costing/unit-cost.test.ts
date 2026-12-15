@@ -27,6 +27,14 @@ describe("UT-COST-02 costo por unidad base", () => {
     ).toThrow(expect.objectContaining({ rule: "BR-05" }));
   });
 
+  it("BR-05 exige un precio pagado mayor que cero: lo recibido sin costo es un ajuste", () => {
+    for (const totalPrice of ["0", "0.00", "-1"]) {
+      expect(() =>
+        calculateUnitCostBase({ quantity: "1", unit: "KG", totalPrice, baseUnit: "G" }),
+      ).toThrow(expect.objectContaining({ rule: "BR-05" }));
+    }
+  });
+
   it("BR-05 rechaza valores decimales no válidos o infinitos", () => {
     expect(() =>
       calculateUnitCostBase({
