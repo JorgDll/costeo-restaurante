@@ -3,6 +3,20 @@ description: Trabajador del proyecto costeo de restaurantes — desarrolla una t
 mode: primary
 color: "#3FA37A"
 permissions:
+  # Base: todo permitido (editar archivos incluido; en `opencode run` no hay a quién preguntar).
+  # Las reglas siguientes restringen: gana la última que coincide.
+  - action: "*"
+    resource: "*"
+    effect: allow
+  - action: read
+    resource: "*.env"
+    effect: ask
+  - action: read
+    resource: "*.env.*"
+    effect: ask
+  - action: read
+    resource: "*.env.example"
+    effect: allow
   # Nunca: main, merges, worktrees ni borrar ramas
   - action: shell
     resource: "git merge*"
