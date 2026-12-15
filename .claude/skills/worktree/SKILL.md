@@ -31,6 +31,10 @@ cd ../proyecto-final-wt/<tarea>
 opencode run --agent trabajador --model <id-del-modelo> "Tarea <tarea>: <instrucciones>. Lee AGENTS.md y la skill tarea."
 ```
 
+Si lo lanzas en segundo plano o desde un script, cierra la entrada estándar (`< /dev/null`): sin terminal, `opencode run` espera leer de stdin y se queda colgado sin crear sesión.
+
+El trabajador tiene context7 (MCP remoto configurado en `opencode.jsonc`) para consultar la documentación vigente de las librerías.
+
 Respaldo con Claude Code: `claude --model claude-sonnet-5-5` dentro del worktree, usando el subagente `trabajador`.
 
 ## Puertos sin choques
