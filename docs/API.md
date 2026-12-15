@@ -33,13 +33,16 @@ Todas las respuestas de error tienen la misma forma:
 
 | HTTP | `code` | Cuándo |
 |------|--------|--------|
-| 400 | `VALIDATION_ERROR` | Falla Zod |
+| 400 | `VALIDATION_ERROR` | Falla Zod o JSON mal formado (body-parser) |
 | 401 | `UNAUTHENTICATED` | Falta el token o es inválido |
 | 403 | `FORBIDDEN` | El rol no tiene permiso (BR-43) |
 | 404 | `NOT_FOUND` | No existe el recurso |
 | 409 | `CONFLICT` | Duplicado o violación de una regla de integridad (BR-45) |
+| 413 | `VALIDATION_ERROR` | Payload demasiado grande (body-parser) |
 | 422 | `BUSINESS_RULE` | Viola una regla de negocio; `details[0].rule` = `"BR-36"`. Ej. stock insuficiente: `{ "rule": "BR-21b", "ingredient": "Cebolla", "required": "120.000", "available": "80.000", "unit": "G" }` |
 | 500 | `INTERNAL` | Error inesperado (sin trazas en la respuesta) |
+
+Otros errores 4xx de los middlewares de Express (p. ej. charset no soportado → 415) responden con ese mismo estado y `VALIDATION_ERROR`, sin exponer el detalle interno.
 
 ## 2. Endpoints
 

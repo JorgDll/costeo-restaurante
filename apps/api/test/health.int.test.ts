@@ -1,6 +1,8 @@
+import { roleSchema } from "@costeo/shared";
 import express, { type Express } from "express";
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { createApp } from "../src/app";
 import { parseEnv } from "../src/config/env";
 import { ApiError, errorHandler } from "../src/middleware/errors";
@@ -47,5 +49,48 @@ describe("formato de errores de docs/API.md", () => {
     const response = await request(appConError).get("/api/v1/boom").expect(500);
     expect(response.body.error).toMatchObject({ code: "INTERNAL", message: "Error inesperado." });
     expect(JSON.stringify(response.body)).not.toContain("explotó");
+  });
+
+  it("un JSON mal formado responde 400 VALIDATION_ERROR, no 500 (refs #1)", async () => {
+    const espiado = vi.spyOn(console, "error").mockImplementation(() => {});
+    const response = await request(app)
+      .post("/api/v1/health")
+      .set("Content-Type", "application/json")
+      .send("{malo");
+    expect(response.status).toBe(400);
+    expect(response.body.error).toMatchObject({
+      code: "VALIDATION_ERROR",
+      message: "Hay datos inválidos en la solicitud.",
+    });
+    expect(espiado).not.toHaveBeenCalled(); // No se registra como "no controlado".
+    espiado.mockRestore();
+  });
+
+  it("un payload demasiado grande responde 413 VALIDATION_ERROR (refs #1)", async () => {
+    const response = await request(app)
+      .post("/api/v1/health")
+      .set("Content-Type", "application/json")
+      .send(`{"dato":"${"x".repeat(200_000)}"}`);
+    expect(response.status).toBe(413);
+    expect(response.body.error).toMatchObject({ code: "VALIDATION_ERROR" });
+  });
+
+  it("una falla de validación Zod responde 400 con detalles por campo (docs/API.md)", async () => {
+    const appConZod: Express = express();
+    appConZod.use(express.json());
+    appConZod.post("/api/v1/rol", () => {
+      const parsed = z.object({ rol: roleSchema }).safeParse({ rol: "NO_EXISTE" });
+      if (!parsed.success) {
+        throw parsed.error;
+      }
+    });
+    appConZod.use(errorHandler);
+    const response = await request(appConZod).post("/api/v1/rol").send({ rol: "NO_EXISTE" });
+    expect(response.status).toBe(400);
+    expect(response.body.error).toMatchObject({
+      code: "VALIDATION_ERROR",
+      message: "Hay datos inválidos en la solicitud.",
+    });
+    expect(response.body.error.details[0]).toMatchObject({ path: "rol" });
   });
 });
