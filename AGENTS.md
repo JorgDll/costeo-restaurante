@@ -100,6 +100,8 @@ El coordinador elige según la dificultad. Prioridad: **los modelos de OpenCode 
 | **A · alta** | Motor de costos, auth/roles, esquema de BD, alertas, facturación, reportes | `opencode-go/kimi-k3.1-pro`, `opencode-go/deepseek-v4-pro`, `opencode-go/glm-5.4` |
 | **C · respaldo/crítica** | Cupo de Go agotado o la tarea falló dos veces con Go | Claude Code `claude-sonnet-5-5`; `claude-opus-5-5` si es crítica |
 
+**Disponibilidad (verificado el 2026-12-15):** `opencode-go/deepseek-v4-pro` falla con "This OpenCode Go model is hosted outside Europe and the United States", porque la cuenta tiene apagado *Allow models hosted in China*. Ese ajuste de privacidad lo decide Jorge; mientras siga apagado, sáltate ese modelo y usa el siguiente de su fila. `glm-5.3`, `glm-5.4` y `kimi-k3.1-pro` funcionan.
+
 Sobre los límites de OpenCode Go ($10/mes): los modelos de pago comparten un cupo. El límite de 5 h equivale al 20 % del cupo mensual y el semanal al 50 % (reinicia los lunes a las 00:00 UTC). Las solicitudes estimadas por cada 5 h varían mucho entre modelos (p. ej. ~2 640 en `glm-5.3` frente a ~590 en `kimi-k3.1-pro`). Antes de una tarea larga de dificultad A, el coordinador revisa el consumo en la consola de OpenCode. Los modelos gratis tienen un límite diario y algunos usan las solicitudes para entrenar: nunca les pases secretos.
 
 Lanzar un trabajador:
