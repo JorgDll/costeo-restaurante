@@ -129,7 +129,8 @@
 | Usuarios y configuración (margen mínimo, venta de alcohol e impuesto, cargas) | E | — | — |
 | Ingredientes, compras, inventario | E | E | — |
 | Recetas y platos (cantidades) | E | E | — |
-| Precio de venta, margen y costo de platos | E | L | — |
+| Costo de platos (costo por plato y estado del costeo) | E | L | — |
+| Precio de venta, margen y ganancia bruta de platos | E | — | — |
 | Empleados, salarios y horas | E | — | E |
 | Gastos fijos | E | — | — |
 | Órdenes: tomar y cancelar (`TOMADA`) | E | — | — |
@@ -147,7 +148,7 @@
 
 | ID | Regla | Estado |
 |----|-------|--------|
-| **BR-45** | Un ingrediente usado en alguna receta o con movimientos no se elimina: se **desactiva**. Lo mismo un plato con ventas y un empleado con horas. | ✅ |
+| **BR-45** | Un ingrediente usado en alguna receta o con movimientos no se elimina: se **desactiva**. Lo mismo un plato con ventas y un empleado con horas. Los usuarios tampoco se borran: se desactivan; un ADMIN **no puede desactivarse ni quitarse el rol ADMIN a sí mismo** (`409`), para que el sistema nunca quede sin administrador por accidente. | ✅ |
 | **BR-46** | Las demos y semillas usan un **restaurante ficticio**; nunca datos reales de personas ni de negocios. | ✅ |
 
 ---

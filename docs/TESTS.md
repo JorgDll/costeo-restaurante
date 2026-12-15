@@ -56,7 +56,7 @@ Estado: ⬜ por escribir · ✅ pasando · ❌ fallando.
 | UT-COST-03 | `domain/costing/current-price.test.ts` | Selección del último precio con desempate | AC-S1-03 | BR-06 | ✅ |
 | UT-COST-04 | `domain/costing/waste.test.ts` | Costo efectivo con merma | AC-S1-04 | BR-10 | ✅ |
 | UT-COST-08 | `domain/costing/waste-reference.test.ts` · `packages/shared/src/waste-reference.test.ts` | Catálogo válido (0 ≤ % < 100, claves únicas, coincide con MERMA.md), validación Zod del % explícito, errores tipados BR-11 y reglas de origen REFERENCIA / PERSONALIZADA / SIN_DEFINIR | AC-S1-04 | BR-09, BR-11, BR-11b | ✅ |
-| UT-AUTH-01 | `packages/shared/src/permissions.test.ts` | Matriz BR-42 completa (11 filas × 3 roles, leer y escribir) y helper `redactSalePricing`: INVENTARIO no recibe `salePrice`, `margin` ni `grossProfit` (se aplicará en los endpoints de platos) | AC-AUTH-03, 04 | BR-41, BR-42 | ✅ |
+| UT-AUTH-01 | `packages/shared/src/permissions.test.ts` | Matriz BR-42 completa (12 filas × 3 roles, leer y escribir) y helper `redactSalePricing`: INVENTARIO no recibe `salePrice`, `margin` ni `grossProfit` (se aplicará en los endpoints de platos) | AC-AUTH-03, 04 | BR-41, BR-42 | ✅ |
 | UT-AUTH-02 | `packages/shared/src/settings.test.ts` | Esquemas Zod de configuración y usuarios: margen 0 ≤ x < 100, porcentajes como string, correo normalizado | AC-AUTH-05 | BR-02, BR-18, BR-29, BR-34 | ✅ |
 | UT-COST-09 | `domain/costing/decimal.test.ts` | Constructor Decimal aislado de cambios globales y redondeo half-up de dinero y porcentajes negativos al serializar | AC-S1-06 | BR-02 | ✅ |
 | UT-COST-05 | `domain/costing/dish-cost.test.ts` | Suma de líneas, caso de referencia $2.64 | AC-S1-05, O1 | BR-13 | ✅ |

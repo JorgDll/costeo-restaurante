@@ -17,14 +17,15 @@
 | `motor-costos` | S1 | A | 🟨 | OpenCode · `opencode-go/kimi-k3.1-pro` | [#2](https://github.com/JorgDll/costeo-restaurante/issues/2) (cerrado) | Worktree `../proyecto-final-wt/motor-costos`, API :3002 · web :5175. `domain/costing` puro + catálogo `waste-reference.ts` + UT-COST-01 a 08 |
 | `esquema-bd` | S0 | A | 🟨 | OpenCode · `opencode-go/glm-5.4` → Claude Code · Sonnet 5.5 (cupo de Go agotado) | — | 15 tablas, 14 enums, migración init con CHECK por regla (incluye BR-05 y BR-18), vistas e índices; costos congelados en `numeric(14,6)`. Aplicación real contra Postgres pendiente de `ci`/`contenedor` |
 | `ci` | S0 | B | 🟨 | OpenCode · `opencode/deepseek-v4.1-flash-free` | — | `.github/workflows/ci.yml`: lint, typecheck, `prisma migrate deploy` en Postgres 18, pruebas, cobertura y build. Primera corrida en verde (1 min) |
-| `auth-roles` | Base | A | 🟨 | Claude Code · Sonnet 5.5 (cupo de Go agotado) | [#3](https://github.com/JorgDll/costeo-restaurante/issues/3) (cerrado) | Login JWT (HS256, `exp`/`sub` obligatorios), argon2id, límite de intentos, middleware de rol, usuarios, settings, matriz BR-42 en `shared`. Pendiente de Jorge: dividir `dish_pricing` y la regla de auto-desactivación del ADMIN |
+| `auth-roles` | Base | A | 🟨 | Claude Code · Sonnet 5.5 (cupo de Go agotado) | [#3](https://github.com/JorgDll/costeo-restaurante/issues/3) (cerrado) | Login JWT (HS256, `exp`/`sub` obligatorios), argon2id, límite de intentos, middleware de rol, usuarios, settings, matriz BR-42 en `shared`. Jorge aprobó dividir `dish_pricing` (ver `matriz-platos`) y la regla de auto-desactivación del ADMIN (BR-45) |
+| `matriz-platos` | Base | B | 🔵 | OpenCode · `opencode/deepseek-v4.1-flash-free` | — | Worktree `../proyecto-final-wt/matriz-platos`. Divide `dish_pricing` en `dish_cost` (INVENTARIO lee) y `sale_pricing` (INVENTARIO sin acceso) según BR-42; `canSeeSalePricing` usa `sale_pricing` |
+| `contenedor` | S0 | M | 🔵 | OpenCode · `opencode-go/minimax-m3` | — | Worktree `../proyecto-final-wt/contenedor`, API :3001. Dockerfile multi-etapa, `compose.yaml` (app, db, mailpit solo para la contingencia local), migraciones al arrancar, `TRUST_PROXY` (Express `trust proxy`) para que el límite de login cuente la IP real detrás de NPM. argon2 es un módulo nativo: comprobar que carga en la imagen final |
+| `diseno-base` | S0 | M | 🔵 | OpenCode · `opencode-go/qwen3.7-plus` + skills UI | — | Worktree `../proyecto-final-wt/diseno-base`, web :5175. Tokens, tipografía, layout responsivo, navegación por rol, login, componentes base. Actualiza DESIGN.md |
 
 ## Backlog
 
 | Tarea (rama `wt/…`) | Entrega | Dif. | Modelo sugerido | Depende de | Estado | Notas |
 |---------------------|---------|:----:|-----------------|------------|:------:|-------|
-| `contenedor` | S0 | M | `opencode-go/minimax-m3` | scaffold | 🟡 | Dockerfile multi-etapa, `compose.yaml` (app, db, mailpit solo para la contingencia local), `.env.example` con Mailpit `localhost:1025` y `SMTP_SECURE=false`, migraciones al arrancar. Variable `TRUST_PROXY` (Express `trust proxy`) para que el límite de login cuente la IP real detrás de NPM |
-| `diseno-base` | S0 | M | `opencode-go/qwen3.7-plus` + skills UI | scaffold | 🟡 | Tokens, tipografía, layout responsivo, navegación por rol, componentes base. Actualiza DESIGN.md |
 | `ingredientes-api` | S1 | M | `opencode-go/glm-5.3` | esquema-bd, motor-costos | 🟡 | CRUD de ingredientes + compras + historial |
 | `platos-api` | S1 | A | `opencode-go/glm-5.4` | ingredientes-api | 🟡 | CRUD de platos, receta, detalle con desglose, recálculo (IT-S1-*) |
 | `s1-ui` | S1 | M | `opencode-go/qwen3.7-plus` | diseno-base, platos-api | 🟡 | Pantallas de ingredientes, compras, platos y receta con costo en vivo |
