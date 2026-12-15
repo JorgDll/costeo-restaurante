@@ -61,3 +61,14 @@ describe("esquemas de usuarios", () => {
     expect(userUpdateSchema.safeParse({ active: false }).success).toBe(true);
   });
 });
+
+describe("correo de alertas", () => {
+  it("recorta espacios y rechaza más de 254 caracteres", () => {
+    expect(settingsUpdateSchema.parse({ alertEmailTo: " dueno@demo.local " }).alertEmailTo).toBe(
+      "dueno@demo.local",
+    );
+    expect(
+      settingsUpdateSchema.safeParse({ alertEmailTo: `${"a".repeat(250)}@demo.local` }).success,
+    ).toBe(false);
+  });
+});

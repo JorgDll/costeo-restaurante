@@ -13,7 +13,10 @@ export const settingsUpdateSchema = z
     cssPct: percentSchema,
     eduInsurancePct: percentSchema,
     occupationalRiskPct: percentSchema,
-    alertEmailTo: z.email({ error: "Debe ser un correo válido." }),
+    alertEmailTo: z
+      .string({ error: "Debe ser texto." })
+      .trim()
+      .pipe(z.email({ error: "Debe ser un correo válido." }).max(254)),
   })
   .partial()
   .refine((value) => Object.keys(value).length > 0, {

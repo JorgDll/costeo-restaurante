@@ -18,7 +18,7 @@ const fullNameSchema = z
   .string({ error: "Debe ser texto." })
   .trim()
   .min(1, { error: "No puede estar vacío." })
-  .max(120);
+  .max(120, { error: "Debe tener como máximo 120 caracteres." });
 
 export const loginSchema = z.strictObject({
   email: emailSchema,
