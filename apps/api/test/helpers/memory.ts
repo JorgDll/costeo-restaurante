@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Role, SettingsDto } from "@costeo/shared";
-import { createApp } from "../../src/app";
+import { type AppOptions, createApp } from "../../src/app";
 import { parseEnv } from "../../src/config/env";
 import type { AppDeps } from "../../src/deps";
 import { hashPassword } from "../../src/modules/auth/password";
@@ -94,7 +94,7 @@ export interface TestUsers {
   inactivo: UserRecord;
 }
 
-export async function buildTestApp() {
+export async function buildTestApp(options: AppOptions = {}) {
   const env = parseEnv(fakeEnv());
   const passwordHash = await hashPassword(TEST_PASSWORD);
   const mk = (email: string, role: Role, active = true): UserRecord => ({
@@ -116,7 +116,7 @@ export async function buildTestApp() {
   const users = createMemoryUserRepository(Object.values(seeded));
   const settings = createMemorySettingsRepository();
   const deps: AppDeps = { users, settings };
-  const app = createApp(env, deps);
+  const app = createApp(env, deps, { loginRateLimit: false, ...options });
 
   /** Token válido firmado como lo hace el login (sin pasar por argon2 en cada prueba). */
   const tokenFor = (user: UserRecord) =>

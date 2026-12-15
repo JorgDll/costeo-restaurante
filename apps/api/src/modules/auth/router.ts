@@ -14,11 +14,12 @@ export function createAuthRouter(deps: {
   users: UserRepository;
   env: Env;
   requireAuth: RequestHandler;
+  loginLimiter: RequestHandler;
 }): Router {
   const router = Router();
 
   /** POST /auth/login — público. */
-  router.post("/login", async (req, res) => {
+  router.post("/login", deps.loginLimiter, async (req, res) => {
     const { email, password } = loginSchema.parse(req.body);
     const user = await deps.users.findByEmail(email);
     // Siempre se verifica un hash (el de relleno si no hay usuario) para no revelar el correo por tiempo.

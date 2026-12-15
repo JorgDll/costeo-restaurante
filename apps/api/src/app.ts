@@ -6,6 +6,7 @@ import type { Env } from "./config/env";
 import { type AppDeps, createPrismaDeps } from "./deps";
 import { requireAuth } from "./middleware/auth";
 import { errorHandler } from "./middleware/errors";
+import { createLoginRateLimiter, type LoginRateLimitOptions } from "./middleware/rate-limit";
 import { createAuthRouter } from "./modules/auth/router";
 import { healthRouter } from "./modules/health/router";
 import { createSettingsRouter } from "./modules/settings/router";
@@ -16,7 +17,16 @@ import { createUsersRouter } from "./modules/users/router";
  * `deps` son los repositorios de datos; si no se pasan se usa Prisma. Las
  * pruebas inyectan repositorios en memoria y no necesitan PostgreSQL.
  */
-export function createApp(env: Env, deps: AppDeps = createPrismaDeps(env)): Express {
+export interface AppOptions {
+  /** Límite de intentos de login; `false` lo desactiva (pruebas). */
+  loginRateLimit?: LoginRateLimitOptions | false;
+}
+
+export function createApp(
+  env: Env,
+  deps: AppDeps = createPrismaDeps(env),
+  options: AppOptions = {},
+): Express {
   const app = express();
 
   // Roles compartidos con la web (BR-41), usados en runtime: así el bundle
@@ -32,7 +42,15 @@ export function createApp(env: Env, deps: AppDeps = createPrismaDeps(env)): Expr
   // `authenticate` y luego `requirePermission(<módulo BR-42>, ...)` por endpoint.
   const authenticate = requireAuth(deps.users, env.jwtSecret);
   app.use("/api/v1", healthRouter);
-  app.use("/api/v1/auth", createAuthRouter({ users: deps.users, env, requireAuth: authenticate }));
+  app.use(
+    "/api/v1/auth",
+    createAuthRouter({
+      users: deps.users,
+      env,
+      requireAuth: authenticate,
+      loginLimiter: createLoginRateLimiter(options.loginRateLimit),
+    }),
+  );
   app.use("/api/v1/users", createUsersRouter({ users: deps.users, requireAuth: authenticate }));
   app.use(
     "/api/v1/settings",
