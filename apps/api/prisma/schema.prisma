@@ -1,0 +1,16 @@
+// Modelo de datos: la fuente de verdad es docs/DATABASE.md.
+// Los modelos llegan con la tarea `esquema-bd` (S0); aquí solo va la base
+// del generador y el datasource. El cliente se genera en generated/prisma
+// (ignorado en git) con: pnpm --filter api prisma generate
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../generated/prisma"
+  runtime             = "nodejs"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
