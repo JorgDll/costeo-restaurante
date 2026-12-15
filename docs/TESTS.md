@@ -45,15 +45,15 @@ Estado: ⬜ por escribir · ✅ pasando · ❌ fallando.
 
 | ID prueba | Archivo | Verifica | Criterio | Regla | Estado |
 |-----------|---------|----------|----------|-------|--------|
-| UT-COST-01 | `domain/costing/units.test.ts` | Factores de conversión y rechazo entre familias | AC-S1-01 | BR-04 | ⬜ |
-| UT-COST-02 | `domain/costing/unit-cost.test.ts` | Costo por unidad base desde la compra | AC-S1-02 | BR-05 | ⬜ |
-| UT-COST-03 | `domain/costing/current-price.test.ts` | Selección del último precio con desempate | AC-S1-03 | BR-06 | ⬜ |
-| UT-COST-04 | `domain/costing/waste.test.ts` | Costo efectivo con merma | AC-S1-04 | BR-10 | ⬜ |
-| UT-COST-08 | `domain/costing/waste-reference.test.ts` | Catálogo válido (0 ≤ % < 100, claves únicas, coincide con MERMA.md) y reglas de origen REFERENCIA / PERSONALIZADA / SIN_DEFINIR | AC-S1-04 | BR-11, BR-11b | ⬜ |
-| UT-COST-05 | `domain/costing/dish-cost.test.ts` | Suma de líneas, caso de referencia $2.64 | AC-S1-05, O1 | BR-13 | ⬜ |
-| UT-COST-06 | `domain/costing/margin.test.ts` | Margen, margen negativo, precio sugerido | AC-S1-06 | BR-17, BR-19 | ⬜ |
-| UT-COST-07 | `domain/costing/dish-cost.test.ts` | Costo incompleto cuando falta un precio | AC-S1-07 | BR-08 | ⬜ |
-| UT-INV-01 | `domain/costing/consumption.test.ts` | Consumo bruto por porciones al pasar a cocina | AC-S4-03 | BR-21 | ⬜ |
+| UT-COST-01 | `domain/costing/units.test.ts` | Factores de conversión y rechazo entre familias | AC-S1-01 | BR-04 | ✅ |
+| UT-COST-02 | `domain/costing/unit-cost.test.ts` | Costo por unidad base desde la compra | AC-S1-02 | BR-05 | ✅ |
+| UT-COST-03 | `domain/costing/current-price.test.ts` | Selección del último precio con desempate | AC-S1-03 | BR-06 | ✅ |
+| UT-COST-04 | `domain/costing/waste.test.ts` | Costo efectivo con merma | AC-S1-04 | BR-10 | ✅ |
+| UT-COST-08 | `domain/costing/waste-reference.test.ts` | Catálogo válido (0 ≤ % < 100, claves únicas, coincide con MERMA.md) y reglas de origen REFERENCIA / PERSONALIZADA / SIN_DEFINIR | AC-S1-04 | BR-11, BR-11b | ✅ |
+| UT-COST-05 | `domain/costing/dish-cost.test.ts` | Suma de líneas, caso de referencia $2.64 | AC-S1-05, O1 | BR-13 | ✅ |
+| UT-COST-06 | `domain/costing/margin.test.ts` | Margen, margen negativo, precio sugerido | AC-S1-06 | BR-17, BR-19 | ✅ |
+| UT-COST-07 | `domain/costing/dish-cost.test.ts` | Costo incompleto cuando falta un precio | AC-S1-07 | BR-08 | ✅ |
+| UT-INV-01 | `domain/costing/consumption.test.ts` | Consumo bruto por porciones al pasar a cocina | AC-S4-03 | BR-21 | ✅ |
 | UT-ORD-01 | `domain/orders/transitions.test.ts` | Máquina de estados de la línea de orden: transiciones válidas e inválidas, motivo obligatorio en pérdida | AC-S4-09 | BR-21a | ⬜ |
 | UT-ORD-02 | `domain/orders/losses.test.ts` | Suma de pérdidas por motivo y plato | AC-S4-10 | BR-38b | ⬜ |
 | UT-ALR-01 | `domain/alerts/evaluate.test.ts` | Activar y resolver la alerta de margen | AC-S2-04, O4 | BR-22 | ⬜ |

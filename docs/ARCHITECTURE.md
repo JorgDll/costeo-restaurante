@@ -180,6 +180,8 @@ Las versiones exactas se fijan en el scaffold (S0), usando la última versión e
 2. **Service**: orquesta. Lee y escribe con Prisma dentro de transacciones y llama al dominio.
 3. **Dominio** (`src/domain`): **funciones puras sin E/S**. Es el núcleo de alto riesgo y lleva cobertura ≥ 90 %.
    - `costing`: conversión de unidades (BR-04/05), costo efectivo con merma (BR-10), costo de línea y de plato (BR-13), margen y precio sugerido (BR-17/19), consumo bruto por venta (BR-21).
+   - API pública de `domain/costing/index.ts`: `convertToBaseUnit`, `calculateUnitCostBase`, `findCurrentPurchase`, `getCurrentUnitCost`, `calculateEffectiveUnitCost`, `calculateRecipeLineCost`, `calculateDishCost`, `calculateMargin`, `calculateSuggestedPrice` y `calculateGrossConsumption`. Las entradas monetarias y de cantidad usan `DecimalInput` (`string | Decimal`) y los resultados se mantienen como `Decimal`; `serializeMoney`, `serializeBaseUnitCost` y `serializePercentage` aplican *half-up* solo al presentar (BR-02). `calculateDishCost` devuelve `costStatus`, `cost`, `lines` y `missing`; un precio ausente produce `INCOMPLETO` y `cost: null` (BR-08). Los errores `CostingError` exponen `rule` para su traducción HTTP.
+   - `packages/shared/src/waste-reference.ts`: catálogo documentado en MERMA.md y `resolveWaste`, que copia el porcentaje y determina `REFERENCIA` / `PERSONALIZADA` / `SIN_DEFINIR` sin enlazar ingredientes al catálogo (BR-11/11b).
    - `opex`: costo de personal (BR-28/29), gastos fijos prorrateados (BR-30), costo operativo (BR-31/32).
    - `alerts`: decide si una alerta debe activarse o resolverse (BR-22 a BR-24).
    - `orders`: transiciones válidas de una línea de orden (BR-21a) y cálculo de pérdidas (BR-38b).
