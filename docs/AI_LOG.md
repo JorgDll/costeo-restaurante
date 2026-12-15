@@ -15,6 +15,16 @@
 
 ---
 
+## 2026-12-15 · br-05-br-18 · Claude Code – Opus 5.5 · coordinador
+
+**Mensaje recibido del usuario:** Jorge aprobó que el margen mínimo esté entre 0 y menos de 100 % y que el precio de una compra sea mayor que 0. Además activó en OpenCode los modelos alojados en China.
+
+**Respuesta del agente / plan propuesto:** La revisión de `motor-costos` dejó dos dudas de reglas. La primera era que con un margen mínimo de 100 % o más el precio sugerido no tiene solución. La segunda, que una compra a $0 aparentaba un costo completo. Se propuso acotar BR-18 y BR-05 y registrar lo recibido gratis como ajuste de inventario.
+
+**Resultado:** BR-05 y BR-18 actualizadas y AC-S1-02 ampliado con los casos `400`. En AGENTS.md, `deepseek-v4-pro` vuelve a estar disponible.
+
+---
+
 ## 2026-12-15 · scaffold · OpenCode – GLM 5.3 · trabajador (revisó Claude Code – Opus 5.5)
 
 **Mensaje recibido del usuario:** "Iniciemos con el scaffold". Más tarde preguntó cómo dar context7 a OpenCode sin abrirlo a mano.

@@ -48,7 +48,7 @@ Una **entrega** (S0 a S4) está terminada cuando todas sus tareas cumplen la DoD
 | ID | Criterio |
 |----|----------|
 | AC-S1-01 | Conversión de unidades según BR-04; una unidad incompatible se rechaza con `400`. |
-| AC-S1-02 | El `unitCostBase` de una compra es igual a `totalPrice / (quantity × factor)` (BR-05). |
+| AC-S1-02 | El `unitCostBase` de una compra es igual a `totalPrice / (quantity × factor)` (BR-05). Una compra con `totalPrice` o `quantity` ≤ 0 → `400` (BR-05); un margen mínimo fuera de 0 ≤ x < 100 → `400` (BR-18). |
 | AC-S1-03 | El costo vigente es el de la compra más reciente por fecha, con desempate por registro (BR-06). |
 | AC-S1-04 | El costo efectivo aplica la merma (BR-10). Crear un ingrediente con `wasteReferenceKey` copia el % de [MERMA.md](MERMA.md) con origen `REFERENCIA`; editar la merma la deja `PERSONALIZADA`; sin referencia ni valor queda 0 % y `SIN_DEFINIR`; cambiar el catálogo no altera ingredientes existentes (BR-11, BR-11b). |
 | AC-S1-05 | Costo del plato = Σ líneas, con decimal exacto. Caso de referencia: carne 250 g a $0.0095/g con 10 % de merma → $2.64 (BR-13). |

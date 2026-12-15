@@ -21,7 +21,7 @@
 |----|-------|--------|
 | **BR-03** | Sistema métrico. Cada ingrediente tiene una **unidad base**: `g` (sólidos), `ml` (líquidos) o `u` (piezas). Las recetas y el inventario siempre se expresan en la unidad base. | ✅ |
 | **BR-04** | Unidades de compra permitidas y su factor a la unidad base: `kg → g ×1000`, `g → g ×1`, `L → ml ×1000`, `ml → ml ×1`, `u → u ×1`. No se permite mezclar familias (no se compra en `L` un ingrediente con base `g`). | ✅ |
-| **BR-05** | **Costo por unidad base** = precio pagado ÷ (cantidad comprada × factor). Ej.: 1 kg de carne a $9.50 → $0.0095/g. | ✅ |
+| **BR-05** | **Costo por unidad base** = precio pagado ÷ (cantidad comprada × factor). Ej.: 1 kg de carne a $9.50 → $0.0095/g. El **precio pagado debe ser mayor que 0** y la cantidad también: una compra a $0 haría pasar un ingrediente por "costo completo" sin serlo (BR-08). Lo recibido sin costo (regalo, muestra) entra como `AJUSTE` de inventario con motivo, no como compra. | ✅ |
 
 ## 3. Precio de los ingredientes
 
@@ -55,7 +55,7 @@
 |----|-------|--------|
 | **BR-16** | Cada plato tiene un **precio de venta sin impuesto**, mayor que 0. Todos los márgenes se calculan **sin impuesto**. | ✅ |
 | **BR-17** | **Ganancia bruta del plato** = precio de venta − costo del plato. **Margen (%)** = ganancia bruta ÷ precio de venta × 100. (Margen sobre precio, no *markup* sobre costo). Puede ser negativo. | ✅ |
-| **BR-18** | Existe un **margen mínimo** global configurable por el administrador; por defecto **30 %**. | ✅ |
+| **BR-18** | Existe un **margen mínimo** global configurable por el administrador; por defecto **30 %**. Debe estar en el rango **0 ≤ margen mínimo < 100 %**: con 100 % o más el precio sugerido (BR-19) no tiene solución. | ✅ |
 | **BR-19** | **Precio sugerido** (ayuda, no obligatorio) = costo ÷ (1 − margen mínimo/100). | ✅ |
 
 ## 7. Inventario
