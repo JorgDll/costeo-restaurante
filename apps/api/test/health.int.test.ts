@@ -1,4 +1,4 @@
-import { roleSchema } from "@costeo/shared";
+import { ROLES, roleSchema } from "@costeo/shared";
 import express, { type Express } from "express";
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
@@ -16,6 +16,31 @@ describe("GET /api/v1/health", () => {
     const response = await request(app).get("/api/v1/health").expect(200);
     expect(response.body).toEqual({ status: "ok" });
     expect(response.headers["content-type"]).toMatch(/json/);
+  });
+});
+
+describe("middleware de la app (helmet y CORS)", () => {
+  it("helmet pone las cabeceras de seguridad por defecto (refs #1)", async () => {
+    const response = await request(app).get("/api/v1/health").expect(200);
+    expect(response.headers["x-content-type-options"]).toBe("nosniff");
+    expect(response.headers["x-frame-options"]).toBe("SAMEORIGIN");
+    expect(response.headers["strict-transport-security"]).toContain("max-age=");
+  });
+
+  it("CORS solo refleja los orígenes de CORS_ORIGIN (refs #1)", async () => {
+    const permitida = await request(app)
+      .get("/api/v1/health")
+      .set("Origin", "http://localhost:5173");
+    expect(permitida.headers["access-control-allow-origin"]).toBe("http://localhost:5173");
+
+    const ajena = await request(app).get("/api/v1/health").set("Origin", "http://malo.example");
+    expect(ajena.headers["access-control-allow-origin"]).toBeUndefined();
+  });
+});
+
+describe("paquete compartido @costeo/shared en runtime (refs #1)", () => {
+  it("expone los roles montados en app.locals (BR-41)", () => {
+    expect(app.locals.roles).toEqual(ROLES);
   });
 });
 
