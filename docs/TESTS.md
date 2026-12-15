@@ -33,6 +33,8 @@ Postgres para las pruebas de integración en local:
 docker compose up -d db      # o: podman compose up -d db
 ```
 
+Desde la tarea `esquema-bd`, las pruebas de integración requieren además el cliente Prisma generado: los scripts `dev`, `test`, `test:coverage`, `db:seed` y `typecheck` de la API ya corren `prisma generate` antes de arrancar.
+
 En el CI (GitHub Actions) se usa un `services: postgres:18`.
 
 ## 3. Matriz de trazabilidad

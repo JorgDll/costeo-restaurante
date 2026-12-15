@@ -35,7 +35,7 @@ Node 24 + TypeScript, Express 5, Prisma ORM 7, PostgreSQL 18, React 19 + Vite + 
 | Desarrollo | `pnpm dev` (API :3000, web :5173) |
 | Pruebas | `pnpm test` · `pnpm test:coverage` |
 | Calidad | `pnpm lint` · `pnpm typecheck` · `pnpm format` (aplica las correcciones de Biome) |
-| Cliente Prisma | `pnpm --filter api prisma generate` (también lo ejecutan `dev` y `typecheck` de la API) |
+| Cliente Prisma | `pnpm --filter api prisma generate` (lo corren antes `dev`, `test`, `test:coverage`, `db:seed` y `typecheck` de la API) |
 | Migración | `pnpm --filter api prisma migrate dev --name <cambio>` (requiere Postgres y los modelos de `esquema-bd`) |
 | Semilla | `pnpm --filter api db:seed` |
 | Contenedor | `docker compose up -d --build` o `podman compose up -d --build` → http://localhost:3006 |
