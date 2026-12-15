@@ -16,15 +16,15 @@
 | `scaffold` | S0 | M | 🟨 | OpenCode · `opencode-go/glm-5.3` | [#1](https://github.com/JorgDll/costeo-restaurante/issues/1) (cerrado) | Monorepo pnpm, TS estricto, Biome, Vitest, Prisma 7, Express 5 + `/health`, env validado. Pasa a ✅ con el PR a main |
 | `motor-costos` | S1 | A | 🟨 | OpenCode · `opencode-go/kimi-k3.1-pro` | [#2](https://github.com/JorgDll/costeo-restaurante/issues/2) (cerrado) | Worktree `../proyecto-final-wt/motor-costos`, API :3002 · web :5175. `domain/costing` puro + catálogo `waste-reference.ts` + UT-COST-01 a 08 |
 | `esquema-bd` | S0 | A | 🟨 | OpenCode · `opencode-go/glm-5.4` → Claude Code · Sonnet 5.5 (cupo de Go agotado) | — | 15 tablas, 14 enums, migración init con CHECK por regla (incluye BR-05 y BR-18), vistas e índices; costos congelados en `numeric(14,6)`. Aplicación real contra Postgres pendiente de `ci`/`contenedor` |
+| `ci` | S0 | B | 🔵 | OpenCode · `opencode/deepseek-v4.1-flash-free` | — | Worktree `../proyecto-final-wt/ci`. GitHub Actions: lint, typecheck, test y `prisma migrate deploy` contra Postgres 18 |
+| `auth-roles` | Base | A | 🔵 | Claude Code · Sonnet 5.5 (cupo de Go agotado) | — | Worktree `../proyecto-final-wt/auth-roles`, API :3001. Login JWT, argon2, middleware de rol, usuarios, settings, matriz de permisos |
 
 ## Backlog
 
 | Tarea (rama `wt/…`) | Entrega | Dif. | Modelo sugerido | Depende de | Estado | Notas |
 |---------------------|---------|:----:|-----------------|------------|:------:|-------|
-| `ci` | S0 | B | `opencode/deepseek-v4.1-flash-free` | scaffold | 🟡 | GitHub Actions: lint, typecheck, test con Postgres 18 |
 | `contenedor` | S0 | M | `opencode-go/minimax-m3` | scaffold | 🟡 | Dockerfile multi-etapa, `compose.yaml` (app, db, mailpit solo para la contingencia local), `.env.example` con Mailpit `localhost:1025` y `SMTP_SECURE=false`, migraciones al arrancar |
 | `diseno-base` | S0 | M | `opencode-go/qwen3.7-plus` + skills UI | scaffold | 🟡 | Tokens, tipografía, layout responsivo, navegación por rol, componentes base. Actualiza DESIGN.md |
-| `auth-roles` | Base | A | `opencode-go/deepseek-v4-pro` | esquema-bd | 🟡 | Login JWT, argon2, middleware de rol, CRUD de usuarios, settings, prueba de la matriz |
 | `ingredientes-api` | S1 | M | `opencode-go/glm-5.3` | esquema-bd, motor-costos | 🟡 | CRUD de ingredientes + compras + historial |
 | `platos-api` | S1 | A | `opencode-go/glm-5.4` | ingredientes-api | 🟡 | CRUD de platos, receta, detalle con desglose, recálculo (IT-S1-*) |
 | `s1-ui` | S1 | M | `opencode-go/qwen3.7-plus` | diseno-base, platos-api | 🟡 | Pantallas de ingredientes, compras, platos y receta con costo en vivo |
