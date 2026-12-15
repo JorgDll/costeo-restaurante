@@ -115,3 +115,63 @@ describe("IT-AUTH-01: token en endpoints protegidos", () => {
     await request(app).get("/api/v1/users").set("Authorization", `Bearer ${token}`).expect(403);
   });
 });
+
+describe("IT-AUTH-01: endurecimiento del token (AC-AUTH-02)", () => {
+  const sign = (secret: string, alg: "HS256" | "HS512", build: (jwt: SignJWT) => SignJWT) =>
+    build(new SignJWT({ role: "ADMIN" }).setProtectedHeader({ alg })).sign(
+      new TextEncoder().encode(secret),
+    );
+
+  it("un token sin exp se rechaza con 401", async () => {
+    const { app, env, seeded } = await buildTestApp();
+    const token = await sign(env.jwtSecret, "HS256", (jwt) => jwt.setSubject(seeded.admin.id));
+    await request(app).get("/api/v1/auth/me").set("Authorization", `Bearer ${token}`).expect(401);
+  });
+
+  it("un token sin sub se rechaza con 401", async () => {
+    const { app, env } = await buildTestApp();
+    const token = await sign(env.jwtSecret, "HS256", (jwt) => jwt.setExpirationTime("1h"));
+    await request(app).get("/api/v1/auth/me").set("Authorization", `Bearer ${token}`).expect(401);
+  });
+
+  it("un token firmado con HS512 se rechaza con 401 (solo HS256)", async () => {
+    const { app, env, seeded } = await buildTestApp();
+    const token = await sign(env.jwtSecret, "HS512", (jwt) =>
+      jwt.setSubject(seeded.admin.id).setExpirationTime("1h"),
+    );
+    await request(app).get("/api/v1/auth/me").set("Authorization", `Bearer ${token}`).expect(401);
+  });
+
+  it("un token con alg none se rechaza con 401", async () => {
+    const { app, seeded } = await buildTestApp();
+    const b64 = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+    const token = `${b64({ alg: "none", typ: "JWT" })}.${b64({
+      sub: seeded.admin.id,
+      role: "ADMIN",
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    })}.`;
+    await request(app).get("/api/v1/auth/me").set("Authorization", `Bearer ${token}`).expect(401);
+  });
+});
+
+describe("POST /auth/login: límite de intentos (BR-44)", () => {
+  it("responde 429 RATE_LIMITED con el formato de errores tras superar el límite", async () => {
+    const { app } = await buildTestApp({ loginRateLimit: { limit: 3, windowMs: 60_000 } });
+    const intento = () =>
+      request(app).post("/api/v1/auth/login").send({ email: "admin@demo.local", password: "mala" });
+    for (let i = 0; i < 3; i++) await intento().expect(401);
+    const res = await intento().expect(429);
+    expect(res.body.error.code).toBe("RATE_LIMITED");
+    expect(res.headers["retry-after"]).toBeDefined();
+  });
+
+  it("el límite solo aplica al login, no a otros endpoints", async () => {
+    const { app, tokenFor, seeded } = await buildTestApp({
+      loginRateLimit: { limit: 1, windowMs: 60_000 },
+    });
+    const token = await tokenFor(seeded.admin);
+    for (let i = 0; i < 3; i++) {
+      await request(app).get("/api/v1/auth/me").set("Authorization", `Bearer ${token}`).expect(200);
+    }
+  });
+});
