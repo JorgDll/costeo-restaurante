@@ -3,16 +3,24 @@ import cors from "cors";
 import express, { type Express } from "express";
 import helmet from "helmet";
 import type { Env } from "./config/env";
+import { type AppDeps, createPrismaDeps } from "./deps";
+import { requireAuth } from "./middleware/auth";
 import { errorHandler } from "./middleware/errors";
+import { createAuthRouter } from "./modules/auth/router";
 import { healthRouter } from "./modules/health/router";
+import { createSettingsRouter } from "./modules/settings/router";
+import { createUsersRouter } from "./modules/users/router";
 
-/** Arma la app Express pura, sin arrancar el servidor: testeable con Supertest. */
-export function createApp(env: Env): Express {
+/**
+ * Arma la app Express pura, sin arrancar el servidor: testeable con Supertest.
+ * `deps` son los repositorios de datos; si no se pasan se usa Prisma. Las
+ * pruebas inyectan repositorios en memoria y no necesitan PostgreSQL.
+ */
+export function createApp(env: Env, deps: AppDeps = createPrismaDeps(env)): Express {
   const app = express();
 
   // Roles compartidos con la web (BR-41), usados en runtime: así el bundle
-  // empaqueta @costeo/shared y dist/server.js no importa el TS del paquete
-  // (refs #1). La autorización por rol llega con la tarea `auth-roles`.
+  // empaqueta @costeo/shared y dist/server.js no importa el TS del paquete (refs #1).
   app.locals.roles = ROLES;
 
   app.use(helmet());
@@ -20,7 +28,16 @@ export function createApp(env: Env): Express {
   app.use(express.json());
 
   // Rutas de los módulos (cada módulo aporta su router en modules/<modulo>/).
+  // Todo es protegido salvo /health y /auth/login: cada router privado aplica
+  // `authenticate` y luego `requirePermission(<módulo BR-42>, ...)` por endpoint.
+  const authenticate = requireAuth(deps.users, env.jwtSecret);
   app.use("/api/v1", healthRouter);
+  app.use("/api/v1/auth", createAuthRouter({ users: deps.users, env, requireAuth: authenticate }));
+  app.use("/api/v1/users", createUsersRouter({ users: deps.users, requireAuth: authenticate }));
+  app.use(
+    "/api/v1/settings",
+    createSettingsRouter({ settings: deps.settings, requireAuth: authenticate }),
+  );
 
   // 404 con el formato de errores de docs/API.md.
   app.use((req, res) => {
