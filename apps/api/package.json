@@ -19,6 +19,7 @@
     "@costeo/shared": "workspace:*",
     "@prisma/adapter-pg": "^7.10.1",
     "cors": "^2.8.6",
+    "decimal.js": "^10.6.0",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "helmet": "^9.0.0",
