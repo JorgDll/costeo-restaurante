@@ -37,6 +37,7 @@ Todas las respuestas de error tienen la misma forma:
 | 401 | `UNAUTHENTICATED` | Falta el token o es inválido |
 | 403 | `FORBIDDEN` | El rol no tiene permiso (BR-43) |
 | 404 | `NOT_FOUND` | No existe el recurso |
+| 429 | `RATE_LIMITED` | Demasiados intentos en `POST /auth/login` (10 por IP cada 15 minutos); la respuesta lleva `Retry-After` |
 | 409 | `CONFLICT` | Duplicado o violación de una regla de integridad (BR-45) |
 | 413 | `VALIDATION_ERROR` | Payload demasiado grande (body-parser) |
 | 422 | `BUSINESS_RULE` | Viola una regla de negocio; `details[0].rule` = `"BR-36"`. Ej. stock insuficiente: `{ "rule": "BR-21b", "ingredient": "Cebolla", "required": "120.000", "available": "80.000", "unit": "G" }` |
@@ -66,7 +67,8 @@ Otros errores 4xx de los middlewares de Express (p. ej. charset no soportado →
 
 Notas:
 
-- El token es un JWT HS256 firmado con `JWT_SECRET` que vence según `JWT_EXPIRES_IN` (por defecto `8h`). En cada petición la API vuelve a leer al usuario: si fue desactivado responde `401` y un cambio de rol aplica de inmediato.
+- `GET /users` responde con la paginación estándar: `?page=1&pageSize=20` (por defecto 1 y 20; `pageSize` máximo 100, más allá responde `400`) y `{ "data": [...], "page": 1, "pageSize": 20, "total": 4 }`, ordenado por fecha de alta.
+- `POST /auth/login` limita los intentos a 10 por IP cada 15 minutos y responde `429 RATE_LIMITED`. El token es un JWT HS256 firmado con `JWT_SECRET` que vence según `JWT_EXPIRES_IN` (por defecto `8h`); la API exige `exp` y `sub` y rechaza otros algoritmos. En cada petición la API vuelve a leer al usuario: si fue desactivado responde `401` y un cambio de rol aplica de inmediato.
 - Ninguna respuesta incluye el hash de la contraseña (AC-AUTH-05). Los correos se normalizan a minúsculas.
 - Los errores de rol usan `403 FORBIDDEN`; la matriz BR-42 vive en `packages/shared/src/permissions.ts` y los routers la aplican con `requirePermission(<módulo>, "read" | "write")`.
 

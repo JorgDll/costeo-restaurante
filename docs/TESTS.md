@@ -77,7 +77,7 @@ Estado: ⬜ por escribir · ✅ pasando · ❌ fallando.
 | ID prueba | Archivo | Verifica | Criterio | Regla | Estado |
 |-----------|---------|----------|----------|-------|--------|
 | IT-AUTH-01 | `test/auth.int.test.ts` | Login válido e inválido (401 genérico idéntico para correo inexistente, contraseña errónea e inactivo), `/auth/me`, token ausente, manipulado, vencido o de otro secreto, usuario desactivado | AC-AUTH-01, 02 | BR-44, BR-45 | ✅ |
-| IT-AUTH-02 | `test/permissions.int.test.ts` | Matriz de roles parametrizada (403) sobre `test/helpers/endpoints.ts`; sin token → 401 | AC-AUTH-02, 03 | BR-42, BR-43 | ✅ |
+| IT-AUTH-02 | `test/permissions.int.test.ts` | Matriz de roles parametrizada (403) sobre `test/helpers/endpoints.ts`; sin token → 401. Esperados en la tabla literal `test/helpers/expected-permissions.ts` (independiente de `hasPermission`), con `/auth/me` para los 3 roles | AC-AUTH-02, 03 | BR-42, BR-43 | ✅ |
 | IT-AUTH-03 | `test/users.int.test.ts`, `test/settings.int.test.ts`, `test/bootstrap.test.ts` | CRUD de usuarios (hash argon2, 409 por correo repetido, desactivar sin borrar), validación de `/settings` (margen < 100, porcentajes como string) | AC-AUTH-05 | BR-02, BR-18, BR-29, BR-34, BR-41, BR-44, BR-45 | ✅ |
 | IT-S1-01 | `test/dishes.int.test.ts` | `GET /dishes/:id` con desglose, tiempo < 300 ms | O1 | BR-13, BR-17 | ⬜ |
 | IT-S1-02 | `test/recalc.int.test.ts` | Una compra nueva cambia el costo de N platos y reevalúa las alertas | O2, AC-S1-08 | BR-14, BR-15 | ⬜ |
