@@ -15,6 +15,16 @@
 
 ---
 
+## 2026-12-15 · br-21b · Claude Code – Opus 5.5 · coordinador
+
+**Mensaje recibido del usuario:** BR-21b: el stock nunca puede ser negativo; de un ingrediente se tiene o no se tiene. Por eso importan las notificaciones de stock bajo; quedarse corto es un tema de planificación que no nos compete por ahora. Las pérdidas se mantienen aparte.
+
+**Respuesta del agente / plan propuesto:** Rechazar con `422 BR-21b` cualquier paso a cocina, merma o ajuste que deje un stock negativo, sin cambios parciales y con bloqueo de filas para solicitudes simultáneas. Quitar la alerta `STOCK_NEGATIVO` y dejar las pérdidas fuera del costo operativo.
+
+**Resultado:** BR-21b ✅ y todas las reglas de negocio decididas, salvo la merma real de cada cocina, que se afina con la prueba de rendimiento. Ajustados DATABASE, API, ACCEPTANCE_CRITERIA (AC-S2-08), TESTS, DESIGN y CHANGELOG.
+
+---
+
 ## 2026-12-15 · reglas-pendientes · Claude Code – Opus 5.5 · coordinador
 
 **Mensaje recibido del usuario:**

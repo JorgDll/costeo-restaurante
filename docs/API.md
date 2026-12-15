@@ -38,7 +38,7 @@ Todas las respuestas de error tienen la misma forma:
 | 403 | `FORBIDDEN` | El rol no tiene permiso (BR-43) |
 | 404 | `NOT_FOUND` | No existe el recurso |
 | 409 | `CONFLICT` | Duplicado o violación de una regla de integridad (BR-45) |
-| 422 | `BUSINESS_RULE` | Viola una regla de negocio; `details[0].rule` = `"BR-36"` |
+| 422 | `BUSINESS_RULE` | Viola una regla de negocio; `details[0].rule` = `"BR-36"`. Ej. stock insuficiente: `{ "rule": "BR-21b", "ingredient": "Cebolla", "required": "120.000", "available": "80.000", "unit": "G" }` |
 | 500 | `INTERNAL` | Error inesperado (sin trazas en la respuesta) |
 
 ## 2. Endpoints
@@ -142,7 +142,7 @@ curl http://localhost:3006/api/v1/dishes/1a… -H "Authorization: Bearer $TOKEN"
 |--------|------|-----|-------------|--------|
 | GET | `/inventory` | A I | Stock actual por ingrediente y estado frente al mínimo | 📝 |
 | GET | `/inventory/:ingredientId/movements` | A I | Kardex | 📝 |
-| POST | `/inventory/movements` | A I | Registrar `SALIDA_MERMA` o `AJUSTE` (con `reason`). Las entradas van por las compras y las salidas por preparación son automáticas al pasar a "En cocina" (BR-21). | 📝 |
+| POST | `/inventory/movements` | A I | Registrar `SALIDA_MERMA` o `AJUSTE` (con `reason`). Las entradas van por las compras y las salidas por preparación son automáticas al pasar a "En cocina" (BR-21). Si dejaría el stock en negativo → `422` `BR-21b` | 📝 |
 
 ```json
 // POST /inventory/movements
@@ -183,7 +183,7 @@ Ciclo de cada línea (BR-21a): `TOMADA` → `EN_COCINA` → `FACTURADA`; `TOMADA
 | GET | `/orders?status=ABIERTA` | A I | Órdenes con sus líneas y estados (vista de cocina) | 📝 |
 | POST | `/orders` | A | Tomar una orden: `{ "tableLabel": "Mesa 4", "lines": [ { "dishId": "1a…", "portions": 2 } ] }`. Líneas en `TOMADA` (BR-36) | 📝 |
 | POST | `/orders/:number/lines` | A | Agregar líneas a una orden abierta | 📝 |
-| POST | `/orders/:number/send-to-kitchen` | A I | Pasa a `EN_COCINA` las líneas indicadas (o todas las `TOMADA`): congela precio y costo (BR-35), crea `SALIDA_PREPARACION` (BR-21) y evalúa las alertas de stock | 📝 |
+| POST | `/orders/:number/send-to-kitchen` | A I | Pasa a `EN_COCINA` las líneas indicadas (o todas las `TOMADA`): congela precio y costo (BR-35), crea `SALIDA_PREPARACION` (BR-21) y evalúa las alertas de stock Si algún ingrediente no alcanza → `422` `BR-21b` con `details` = ingrediente, requerido y disponible, y ninguna línea cambia | 📝 |
 | POST | `/orders/:number/lines/:lineId/cancel` | A | Solo desde `TOMADA` → `CANCELADA`; sin movimiento. Desde otro estado → `422` `BR-21a` | 📝 |
 | POST | `/orders/:number/lines/:lineId/loss` | A I | Solo desde `EN_COCINA` → `PERDIDA` con `{ "reason": "CLIENTE_SE_FUE", "note": "…" }` | 📝 |
 

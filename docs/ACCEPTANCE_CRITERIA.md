@@ -64,6 +64,7 @@ Una **entrega** (S0 a S4) está terminada cuando todas sus tareas cumplen la DoD
 |----|----------|
 | AC-S2-01 | Stock = Σ movimientos; una compra genera `ENTRADA` en la misma transacción. |
 | AC-S2-02 | `AJUSTE` sin `reason` → `400`. |
+| AC-S2-08 | Ningún movimiento deja el stock por debajo de 0: pasar a cocina sin stock suficiente, o una merma o ajuste que lo dejaría negativo → `422` con `rule: "BR-21b"`, sin cambios parciales (ninguna línea ni movimiento se guarda). También con dos solicitudes simultáneas sobre el mismo ingrediente (BR-21b). |
 | AC-S2-03 | Una alerta de stock se activa cuando stock ≤ mínimo y se resuelve sola cuando stock > mínimo (BR-23). |
 | AC-S2-04 | Una alerta de margen se activa cuando margen < mínimo y se resuelve cuando margen ≥ mínimo (BR-22). |
 | AC-S2-05 | No se crean alertas duplicadas mientras haya una activa del mismo objeto y tipo (BR-24); lo garantiza también el índice único parcial. |

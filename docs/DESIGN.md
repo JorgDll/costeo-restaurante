@@ -141,6 +141,7 @@ Los valores se validan para contraste AA en `diseno-base` y se documentan aquí 
 | `MoneyCell` / `PercentCell` | Alineados a la derecha, con numerales tabulares; el porcentaje lleva el chip de estado. |
 | `MarginBadge` | Bien / Cerca del mínimo (≤ mínimo + 5 pp) / Bajo el mínimo, con icono y texto. |
 | `StockMeter` | Barra frente al mínimo, con el texto "Quedan 1.2 kg (mín. 2 kg)". |
+| Stock insuficiente | En la vista de cocina, si un plato no alcanza, "Pasar a cocina" se bloquea con el mensaje "No alcanza: Cebolla, faltan 40 g" y un enlace para registrar la compra. Nunca se muestra un stock negativo (BR-21b). |
 | `IngredientPicker` | Combobox accesible con autocompletado. |
 | `EmptyState` | Explica qué va aquí y ofrece la acción para empezar ("Registra tu primer ingrediente"). |
 | `InlineError` | Junto al campo; resumen arriba del formulario si hay varios errores. |

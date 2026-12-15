@@ -196,7 +196,7 @@ erDiagram
 | `OrderStatus` | `ABIERTA`, `CERRADA` |
 | `OrderLineStatus` | `TOMADA`, `EN_COCINA`, `FACTURADA`, `CANCELADA`, `PERDIDA` (BR-21a) |
 | `LossReason` | `CLIENTE_SE_FUE`, `CAMBIO_DE_PLATO`, `NO_PAGO`, `DEVOLUCION`, `FACTURA_ANULADA`, `OTRO` (BR-21a, BR-37) |
-| `AlertType` | `MARGEN_BAJO`, `STOCK_BAJO`, `STOCK_NEGATIVO` (BR-22, BR-23, BR-21b) |
+| `AlertType` | `MARGEN_BAJO`, `STOCK_BAJO` (BR-22, BR-23) |
 | `AlertStatus` | `ACTIVA`, `RESUELTA` |
 | `WasteOrigin` | `REFERENCIA`, `PERSONALIZADA`, `SIN_DEFINIR` (BR-11) |
 | `PayType` | `FIJO`, `POR_HORA` (BR-26) |
@@ -214,7 +214,7 @@ erDiagram
 | `ingredients.default_purchase_unit` | Debe ser de la misma familia que `base_unit` (BR-04); se valida en Zod y en el servicio. |
 | `purchases.unit_cost_base` | Se guarda al registrar: `total_price / (quantity × factor)` (BR-05). El costo vigente de un ingrediente es el `unit_cost_base` de su compra más reciente (`purchased_at DESC, created_at DESC`, BR-06). |
 | `purchases.*` | Inmutable: no se edita ni se borra (BR-07). Para corregir, se registra un `AJUSTE` y una compra nueva. |
-| `inventory_movements.quantity_base` | Positivo en `ENTRADA`; negativo en las salidas (`SALIDA_PREPARACION` se crea en la misma transacción que el paso de la línea a `EN_COCINA`); `AJUSTE` con signo libre y `reason` obligatoria. Stock = `SUM(quantity_base)` (BR-20). |
+| `inventory_movements.quantity_base` | Positivo en `ENTRADA`; negativo en las salidas (`SALIDA_PREPARACION` se crea en la misma transacción que el paso de la línea a `EN_COCINA`); `AJUSTE` con signo libre y `reason` obligatoria. Stock = `SUM(quantity_base)` (BR-20) y **nunca < 0** (BR-21b): el servicio bloquea las filas del ingrediente (`SELECT … FOR UPDATE`), verifica el saldo y rechaza el movimiento dentro de la misma transacción. |
 | `recipe_items` | `UNIQUE (dish_id, ingredient_id)`; `net_quantity_base > 0`. |
 | `dishes.sale_price` | `CHECK (sale_price > 0)` (BR-16). Los campos costo y margen **no existen**: son derivados (BR-14). |
 | `alerts` | Índice único parcial `(type, ingredient_id) WHERE status='ACTIVA'` y `(type, dish_id) WHERE status='ACTIVA'`: una alerta activa por objeto y tipo (BR-24). Se crea con SQL en la migración. |

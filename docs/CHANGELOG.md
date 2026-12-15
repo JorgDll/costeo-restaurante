@@ -13,6 +13,7 @@
 - Plantillas de GitHub: issue de feedback para agentes y PR.
 
 ### Cambiado
+- BR-21b: el stock nunca puede ser negativo; pasar a cocina, la merma o el ajuste se rechazan si no alcanza. Se elimina la alerta `STOCK_NEGATIVO`; las pérdidas se mantienen aparte del costo operativo.
 - Reglas decididas por Jorge: BR-19 (precio sugerido), BR-28 (prorrateo por días), BR-29 (CSS 13.25 %, seguro educativo 1.50 %, riesgo profesional 2.10 %), BR-32, BR-34 (comida exenta salvo que se venda alcohol: 7 %), BR-39.
 - Inventario: la salida se registra al pasar una línea de orden a "En cocina" (BR-21) con el ciclo TOMADA → EN_COCINA → FACTURADA / CANCELADA / PERDIDA (BR-21a). Nuevas tablas `orders` y `order_lines`, endpoints `/orders`, reporte de pérdidas (BR-38b); anular una factura ya no devuelve inventario (BR-37).
 - BR-33 decidida: los costos indirectos no se reparten por plato (incertidumbre #4 cerrada).

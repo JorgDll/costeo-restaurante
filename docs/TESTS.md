@@ -72,11 +72,11 @@ Estado: ⬜ por escribir · ✅ pasando · ❌ fallando.
 | IT-S1-01 | `test/dishes.int.test.ts` | `GET /dishes/:id` con desglose, tiempo < 300 ms | O1 | BR-13, BR-17 | ⬜ |
 | IT-S1-02 | `test/recalc.int.test.ts` | Una compra nueva cambia el costo de N platos y reevalúa las alertas | O2, AC-S1-08 | BR-14, BR-15 | ⬜ |
 | IT-S1-03 | `test/ingredients.int.test.ts` | Borrar un ingrediente en uso → 409 | AC-S1-09 | BR-45 | ⬜ |
-| IT-S2-01 | `test/inventory.int.test.ts` | Compra → ENTRADA en la misma transacción; ajuste sin motivo | AC-S2-01, 02 | BR-20 | ⬜ |
+| IT-S2-01 | `test/inventory.int.test.ts` | Compra → ENTRADA en la misma transacción; ajuste sin motivo; merma o ajuste que dejaría stock negativo → 422 | AC-S2-01, 02, 08 | BR-20, BR-21b | ⬜ |
 | IT-S2-02 | `test/alerts.int.test.ts` | Sin duplicados; correo enviado una vez; SMTP caído no bloquea | AC-S2-05, 06, O4 | BR-24, BR-25 | ⬜ |
 | IT-S3-01 | `test/worklogs.int.test.ts` | Validaciones de horas | AC-S3-01 | BR-27 | ⬜ |
 | IT-S3-02 | `test/operating-cost.int.test.ts` | Costo operativo contra el cálculo manual | O3, AC-S3-04 | BR-31 | ⬜ |
-| IT-S4-01 | `test/orders.int.test.ts` | Tomar (sin movimiento), cancelar `TOMADA` (sin movimiento), pasar a cocina (congela + `SALIDA_PREPARACION`), pérdida (sin devolver inventario); plato incompleto → 422 | AC-S4-02 a 04, AC-S4-09 | BR-21, BR-21a, BR-35, BR-36 | ⬜ |
+| IT-S4-01 | `test/orders.int.test.ts` | Tomar (sin movimiento), cancelar `TOMADA` (sin movimiento), pasar a cocina (congela + `SALIDA_PREPARACION`), pérdida (sin devolver inventario); plato incompleto → 422; stock insuficiente al pasar a cocina → 422 sin cambios parciales, incluso con dos solicitudes simultáneas | AC-S4-02 a 04, AC-S4-09, AC-S2-08 | BR-21, BR-21a, BR-35, BR-36, BR-21b | ⬜ |
 | IT-S4-02 | `test/invoices.int.test.ts` | Facturar desde la orden sin mover inventario; impuesto según `sellsAlcohol`; anular → líneas `PERDIDA` y fuera de los reportes | AC-S4-01, AC-S4-05 | BR-34, BR-37 | ⬜ |
 | IT-S4-03 | `test/profitability.int.test.ts` | Ranking por ganancia total | O5, AC-S4-06 | BR-38, BR-39 | ⬜ |
 | IT-S4-04 | `test/export.int.test.ts` | Los totales del xlsx y del PDF coinciden con el JSON | O5, AC-S4-07 | BR-40 | ⬜ |

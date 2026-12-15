@@ -65,7 +65,7 @@
 | **BR-20** | El stock se lleva en unidad base y se mueve **solo mediante movimientos**: `ENTRADA` (compra; registra precio, BR-06), `SALIDA_PREPARACION` (automática cuando una línea de orden pasa a **En cocina**, BR-21), `SALIDA_MERMA` (desperdicio o daño) y `AJUSTE` (conteo físico, con motivo obligatorio). El stock actual es la suma de movimientos; no se edita a mano. | ✅ |
 | **BR-21** | **Momento de la salida: al pasar a "En cocina".** Los ingredientes de un plato salen del inventario cuando su línea de orden pasa a **En cocina**, es decir, cuando la comanda entra a preparación. Es el punto sin retorno: una vez que se empieza a preparar, la comida no puede volver al inventario, y al salir de cocina no puede venderse legalmente a otro cliente aunque pida el mismo plato. Antes de ese momento (orden solo tomada) no hay salida. Facturar **no** mueve inventario. Cantidad que sale por cada línea de la receta: **cantidad neta ÷ (1 − merma/100) × porciones** (consumo bruto, coherente con BR-10). | ✅ |
 | **BR-21a** | **Ciclo de una línea de orden:** `TOMADA` → `EN_COCINA` → `FACTURADA`. Desde `TOMADA` puede pasar a `CANCELADA` (el cliente se fue o cambió de plato antes de prepararlo): no hay movimiento de inventario y los ingredientes siguen disponibles. Desde `EN_COCINA` solo puede pasar a `FACTURADA` o a `PERDIDA`, con motivo obligatorio (el cliente se fue, cambió de plato, no pagó o *dine and dash*, devolución). Una línea `PERDIDA` **no** devuelve inventario. No hay otras transiciones. | ✅ |
-| **BR-21b** | Si pasar un plato a "En cocina" deja un stock negativo, el paso **se registra igual** (el plato ya se está preparando) y se genera una alerta de inventario inconsistente para que se haga un ajuste. | 🟠 |
+| **BR-21b** | **El stock nunca puede ser negativo:** de un ingrediente se tiene o no se tiene. Si al pasar una línea a "En cocina" algún ingrediente no alcanza para el consumo bruto (BR-21), el paso **se rechaza** completo (ninguna línea de esa solicitud cambia de estado) y se informa qué ingrediente falta y cuánto. Lo mismo vale para `SALIDA_MERMA` y `AJUSTE`: ningún movimiento puede dejar el stock por debajo de 0. Evitar quedarse corto es tarea de la planificación de compras, que está fuera del alcance; la app ayuda con las alertas de stock bajo (BR-23). | ✅ |
 
 ## 8. Alertas
 
@@ -161,7 +161,7 @@
 | 3 | Último precio o promedio | Último precio (BR-06) | ✅ |
 | 4 | Reparto de costos indirectos por plato | No se reparten, por simplicidad: el costo operativo queda a nivel del restaurante (BR-33) | ✅ |
 | 5 | Registro de ventas | Órdenes con ciclo de vida y facturación simulada (BR-21a, BR-34 a BR-37) | ✅ |
-| 6 | Momento de la salida de inventario y stock negativo | La salida ocurre al pasar a "En cocina" (BR-21, BR-21a) ✅; stock negativo (BR-21b) 🟠 | 🟠 (solo BR-21b) |
+| 6 | Momento de la salida de inventario y stock negativo | La salida ocurre al pasar a "En cocina" (BR-21, BR-21a); el stock nunca queda negativo: el paso se rechaza si no alcanza (BR-21b). Las pérdidas se reportan aparte del costo operativo (BR-38b) | ✅ |
 | 7 | Impuesto, cargas patronales, prorrateo de salarios | Exento salvo que se venda alcohol (7 %); CSS 13.25 % + seguro educativo 1.50 % + riesgo profesional 2.10 %; prorrateo por días (BR-28, BR-29, BR-34) | ✅ |
 | 8 | Criterio de ranking de rentabilidad | BR-39 (ganancia total) | ✅ |
 
