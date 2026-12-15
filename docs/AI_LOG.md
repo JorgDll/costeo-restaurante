@@ -15,6 +15,31 @@
 
 ---
 
+## 2026-12-15 · scaffold · OpenCode – GLM 5.3 · trabajador (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** "Iniciemos con el scaffold". Más tarde preguntó cómo dar context7 a OpenCode sin abrirlo a mano.
+
+**Respuesta del agente / plan propuesto:**
+- El coordinador creó el worktree `wt/scaffold` y lanzó a OpenCode con `glm-5.3` (dificultad M).
+- Alcance: monorepo pnpm, TS estricto, Biome, Vitest, Express 5 con `/health`, entorno validado con Zod y Prisma 7 sin modelos.
+- Problemas de herramientas resueltos en el camino:
+  - `opencode run` en segundo plano necesita stdin cerrado;
+  - el agente `trabajador` no podía editar archivos en modo no interactivo; se le dio un permiso base y las prohibiciones siguen encima;
+  - context7 se agregó como MCP remoto en `opencode.jsonc`.
+
+**Resultado:**
+- 6 commits firmados en `dev`.
+- El subagente `revisor` y las pruebas del coordinador encontraron 3 problemas importantes:
+  - el bundle dejaba `@costeo/shared` sin compilar;
+  - un JSON mal formado respondía 500;
+  - faltaba `prisma generate` antes de `dev` y de las pruebas.
+- También hubo 4 hallazgos menores.
+- Se abrió el issue #1 y el mismo modelo lo corrigió en 5 commits `refs #1`.
+- El coordinador lo verificó: 20 pruebas, build y arranque real.
+- Issue cerrado; tarea 🟨.
+
+---
+
 ## 2026-12-15 · br-21b · Claude Code – Opus 5.5 · coordinador
 
 **Mensaje recibido del usuario:** BR-21b: el stock nunca puede ser negativo; de un ingrediente se tiene o no se tiene. Por eso importan las notificaciones de stock bajo; quedarse corto es un tema de planificación que no nos compete por ahora. Las pérdidas se mantienen aparte.

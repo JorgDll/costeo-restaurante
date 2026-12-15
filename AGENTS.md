@@ -51,6 +51,7 @@ Antes de escribir código que use una librería, consulta su documentación vige
 - Las pruebas de reglas citan su ID: `it("BR-13 …")`.
 - UI: usa las skills `impeccable`, `unslop` y `modern-web-guidance` y respeta DESIGN.md (nada de estética genérica de IA).
 - Datos de ejemplo siempre ficticios (BR-46). Nunca subas secretos ni `.env`.
+- Edita archivos con la herramienta de edición del agente, no con scripts. Si de verdad necesitas Python auxiliar, usa solo `D:\coding\python\py-for-claude\.venv\Scripts\python.exe`; nunca `python`, `python3` ni `py` globales, y nunca instales paquetes globales.
 
 ## Commits y firma
 
