@@ -1,3 +1,4 @@
+import { ROLES } from "@costeo/shared";
 import cors from "cors";
 import express, { type Express } from "express";
 import helmet from "helmet";
@@ -8,6 +9,11 @@ import { healthRouter } from "./modules/health/router";
 /** Arma la app Express pura, sin arrancar el servidor: testeable con Supertest. */
 export function createApp(env: Env): Express {
   const app = express();
+
+  // Roles compartidos con la web (BR-41), usados en runtime: así el bundle
+  // empaqueta @costeo/shared y dist/server.js no importa el TS del paquete
+  // (refs #1). La autorización por rol llega con la tarea `auth-roles`.
+  app.locals.roles = ROLES;
 
   app.use(helmet());
   app.use(cors({ origin: env.corsOrigins }));

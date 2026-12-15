@@ -1,7 +1,14 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    // Remapea el paquete del workspace a su fuente TypeScript. esbuild aplica
+    // este `paths` ANTES de --packages=external, así @costeo/shared queda
+    // empaquetado dentro de dist/server.js y `node dist/server.js` arranca
+    // sin depender del TS que exporta el paquete (refs #1).
+    "paths": {
+      "@costeo/shared": ["../../packages/shared/src/index.ts"]
+    }
   },
   "include": ["src", "test", "prisma/seed.ts", "prisma.config.ts", "vitest.config.ts"]
 }
