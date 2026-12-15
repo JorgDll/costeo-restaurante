@@ -106,7 +106,7 @@ Cada entrega funciona de punta a punta (interfaz, API, datos y pruebas).
 
 ## 5. Fuera del alcance
 
-App móvil nativa, reservas, pedidos en línea y delivery, facturación electrónica real (DGI) y punto de venta real, múltiples sucursales, multimoneda, reparto de costos indirectos por plato (pendiente de investigación, BR-33).
+App móvil nativa, reservas, pedidos en línea y delivery, facturación electrónica real (DGI) y punto de venta real, múltiples sucursales, multimoneda, reparto de costos indirectos por plato (decidido no hacerlo, BR-33).
 
 ## 6. Trazabilidad con los outcomes
 

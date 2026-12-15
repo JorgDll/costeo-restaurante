@@ -15,6 +15,16 @@
 
 ---
 
+## 2026-12-15 · br-33 · Claude Code – Opus 5.5 · coordinador
+
+**Mensaje recibido del usuario:** Por simplicidad, BR-33 queda como que no se reparten los costos indirectos.
+
+**Respuesta del agente / plan propuesto:** Marcar BR-33 como decidida, aclarar que el costo y el margen del plato solo incluyen ingredientes y cerrar la incertidumbre #4.
+
+**Resultado:** BR-33 ✅ en BUSINESS_RULES, incertidumbre #4 cerrada, PRD (fuera de alcance) y CHANGELOG actualizados.
+
+---
+
 ## 2026-12-15 · merma-referencia · Claude Code – Opus 5.5 · coordinador
 
 **Mensaje recibido del usuario:**

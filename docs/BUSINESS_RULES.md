@@ -96,7 +96,7 @@
 |----|-------|--------|
 | **BR-31** | **Costo operativo del mes** = **ingredientes consumidos** + **personal** (BR-28/29) + **gastos fijos** (BR-30), mostrado desglosado. | ✅ |
 | **BR-32** | **Ingredientes consumidos del mes** = Σ, sobre las ventas del mes, de porciones × costo del plato *congelado al momento de la venta* (BR-35). Las compras del mes se muestran aparte como dato informativo, no como costo. | 🟠 |
-| **BR-33** | Los costos indirectos (personal y gastos fijos) **no se reparten por plato** todavía: el costo operativo se muestra a nivel del restaurante. | ⏳ incertidumbre #4 |
+| **BR-33** | Los costos indirectos (personal y gastos fijos) **no se reparten por plato**. El costo del plato y su margen solo incluyen ingredientes (BR-13, BR-17); el costo operativo se muestra a nivel del restaurante (BR-31). Decisión tomada por simplicidad. | ✅ |
 
 ## 12. Facturación simulada (ventas)
 
@@ -155,7 +155,7 @@
 | 1 | Unidades kg/g, L/ml | BR-03 a BR-05 | ✅ |
 | 2 | Merma | BR-09 a BR-11b: configurable por ingrediente, con valores por defecto de una tabla de referencia ([MERMA.md](MERMA.md)); solo merma en crudo, sin pérdida por cocción | ✅ (valores aproximados; cada cocina los afina con su prueba de rendimiento) |
 | 3 | Último precio o promedio | Último precio (BR-06) | ✅ |
-| 4 | Reparto de costos indirectos por plato | Investigación pendiente; mientras tanto nivel restaurante (BR-33) | ⏳ |
+| 4 | Reparto de costos indirectos por plato | No se reparten, por simplicidad: el costo operativo queda a nivel del restaurante (BR-33) | ✅ |
 | 5 | Registro de ventas | Facturación simulada (BR-34 a BR-37) | ✅ |
 | 6 | Consumo de inventario por venta y stock negativo | BR-21, BR-21b | 🟠 |
 | 7 | Tasa de ITBMS, cargas patronales, prorrateo de salarios | BR-28, BR-29, BR-34 | 🟠 |
