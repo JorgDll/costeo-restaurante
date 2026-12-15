@@ -32,7 +32,7 @@
 | `alertas` | S2 | A | `opencode-go/deepseek-v4-pro` | inventario, platos-api | 🟡 | `domain/alerts`, persistencia, notificador SMTP, centro de alertas y badge |
 | `rrhh` | S3 | M | `opencode-go/minimax-m3` | auth-roles | 🟡 | Empleados, horas, costo de personal (UT-OPX-01) + UI |
 | `gastos-fijos` | S3 | B | `opencode/mimo-v2.6-flash-free` | auth-roles | 🟡 | CRUD + prorrateo (UT-OPX-02) + UI |
-| `facturacion` | S4 | A | `opencode-go/glm-5.4` | platos-api, inventario | 🟡 | Factura simulada, congelado, descuento de inventario, anulación |
+| `facturacion` | S4 | A | `opencode-go/glm-5.4` | platos-api, inventario | 🟡 | Órdenes con ciclo de vida (BR-21a): tomar, cancelar, pasar a cocina (salida de inventario + congelado), pérdidas; factura desde la orden con impuesto según alcohol; anulación → pérdida; vista de cocina; reporte de pérdidas |
 | `reportes` | S4 | A | `opencode-go/kimi-k3.1-pro` | facturacion, rrhh, gastos-fijos | 🟡 | Costo operativo, rentabilidad, dashboard con Chart.js |
 | `exportacion` | S4 | M | `opencode-go/glm-5.3` | reportes | 🟡 | Excel (ExcelJS) y PDF (PDFKit), prueba de totales |
 | `semilla-demo` | S4 | B | `opencode/deepseek-v4.1-flash-free` | esquema-bd | 🟡 | "Fonda La Tinaja Demo" según DATABASE §7 |

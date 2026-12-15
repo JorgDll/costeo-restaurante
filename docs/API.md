@@ -15,7 +15,7 @@
 | Fechas | ISO 8601: `"2026-12-08"` (fecha) y `"2026-12-08T14:30:00Z"` (instante). Mes: `"2026-12"`. |
 | Paginación | `?page=1&pageSize=20`. Respuesta: `{ "data": [...], "page": 1, "pageSize": 20, "total": 57 }`. |
 | Orden y filtros | `?sort=margin:asc&q=pollo&active=true` |
-| IDs | UUID, salvo `invoices` (número consecutivo). |
+| IDs | UUID, salvo `orders` e `invoices` (número consecutivo). |
 
 ### Errores
 
@@ -59,7 +59,7 @@ Todas las respuestas de error tienen la misma forma:
 | POST | `/users` | A | Crear un usuario | 📝 |
 | PATCH | `/users/:id` | A | Editar, cambiar el rol o desactivar | 📝 |
 | GET | `/settings` | A | Configuración | 📝 |
-| PUT | `/settings` | A | Actualizar el margen mínimo, el impuesto, las cargas y el correo de alertas | 📝 |
+| PUT | `/settings` | A | Actualizar el margen mínimo, `sellsAlcohol` y `taxRatePct` (BR-34), las cargas `cssPct`, `eduInsurancePct` y `occupationalRiskPct` (BR-29) y el correo de alertas | 📝 |
 
 ```bash
 curl -X POST http://localhost:3006/api/v1/auth/login \
@@ -142,7 +142,7 @@ curl http://localhost:3006/api/v1/dishes/1a… -H "Authorization: Bearer $TOKEN"
 |--------|------|-----|-------------|--------|
 | GET | `/inventory` | A I | Stock actual por ingrediente y estado frente al mínimo | 📝 |
 | GET | `/inventory/:ingredientId/movements` | A I | Kardex | 📝 |
-| POST | `/inventory/movements` | A I | Registrar `SALIDA_MERMA` o `AJUSTE` (con `reason`). Las entradas van por las compras y las ventas son automáticas. | 📝 |
+| POST | `/inventory/movements` | A I | Registrar `SALIDA_MERMA` o `AJUSTE` (con `reason`). Las entradas van por las compras y las salidas por preparación son automáticas al pasar a "En cocina" (BR-21). | 📝 |
 
 ```json
 // POST /inventory/movements
@@ -174,33 +174,55 @@ curl http://localhost:3006/api/v1/dishes/1a… -H "Authorization: Bearer $TOKEN"
 | GET / POST | `/fixed-expenses` | A | Listar y crear | 📝 |
 | PATCH | `/fixed-expenses/:id` | A | Editar o desactivar | 📝 |
 
+### Órdenes (S4)
+
+Ciclo de cada línea (BR-21a): `TOMADA` → `EN_COCINA` → `FACTURADA`; `TOMADA` → `CANCELADA` (sin movimiento de inventario); `EN_COCINA` → `PERDIDA` (con motivo; el inventario no vuelve). **El inventario sale al pasar a `EN_COCINA`** (BR-21).
+
+| Método | Ruta | Rol | Descripción | Estado |
+|--------|------|-----|-------------|--------|
+| GET | `/orders?status=ABIERTA` | A I | Órdenes con sus líneas y estados (vista de cocina) | 📝 |
+| POST | `/orders` | A | Tomar una orden: `{ "tableLabel": "Mesa 4", "lines": [ { "dishId": "1a…", "portions": 2 } ] }`. Líneas en `TOMADA` (BR-36) | 📝 |
+| POST | `/orders/:number/lines` | A | Agregar líneas a una orden abierta | 📝 |
+| POST | `/orders/:number/send-to-kitchen` | A I | Pasa a `EN_COCINA` las líneas indicadas (o todas las `TOMADA`): congela precio y costo (BR-35), crea `SALIDA_PREPARACION` (BR-21) y evalúa las alertas de stock | 📝 |
+| POST | `/orders/:number/lines/:lineId/cancel` | A | Solo desde `TOMADA` → `CANCELADA`; sin movimiento. Desde otro estado → `422` `BR-21a` | 📝 |
+| POST | `/orders/:number/lines/:lineId/loss` | A I | Solo desde `EN_COCINA` → `PERDIDA` con `{ "reason": "CLIENTE_SE_FUE", "note": "…" }` | 📝 |
+
+```json
+// POST /orders/1043/send-to-kitchen   { "lineIds": ["l1…"] }  → 200
+{
+  "number": 1043, "status": "ABIERTA",
+  "lines": [
+    { "id": "l1…", "dishId": "1a…", "name": "Ropa vieja", "portions": 2, "status": "EN_COCINA",
+      "unitPrice": "7.50", "unitCost": "3.42", "sentToKitchenAt": "2026-12-08T19:01:40Z" },
+    { "id": "l2…", "dishId": "3c…", "name": "Sancocho", "portions": 1, "status": "TOMADA" }
+  ],
+  "alertsTriggered": [{ "id": "a9…", "type": "STOCK_BAJO", "ingredientId": "9f2e…" }]
+}
+```
+
 ### Facturación simulada (S4)
 
 | Método | Ruta | Rol | Descripción | Estado |
 |--------|------|-----|-------------|--------|
+| POST | `/orders/:number/invoice` | A | Emitir la factura con las líneas `EN_COCINA` de la orden (pasan a `FACTURADA`). No mueve inventario. Impuesto según BR-34 | 📝 |
 | GET | `/invoices?from=&to=&status=` | A | Lista paginada | 📝 |
-| POST | `/invoices` | A | Emitir: congela el precio y el costo y descuenta el inventario (BR-34 a BR-36) | 📝 |
 | GET | `/invoices/:number` | A | Detalle | 📝 |
-| POST | `/invoices/:number/void` | A | Anular con `{ "reason": "..." }` (BR-37) | 📝 |
+| POST | `/invoices/:number/void` | A | Anular con `{ "reason": "..." }`: no devuelve inventario; las líneas pasan a `PERDIDA` (`FACTURA_ANULADA`) (BR-37) | 📝 |
 
 ```json
-// POST /invoices
-{ "lines": [ { "dishId": "1a…", "portions": 2 }, { "dishId": "3c…", "portions": 1 } ] }
-```
-
-```json
-// 201
+// POST /orders/1043/invoice → 201
 {
-  "number": 1043, "issuedAt": "2026-12-08T19:05:12Z", "status": "EMITIDA",
+  "number": 877, "orderNumber": 1043, "issuedAt": "2026-12-08T19:25:12Z", "status": "EMITIDA",
   "lines": [
     { "dishId": "1a…", "name": "Ropa vieja", "portions": 2, "unitPrice": "7.50", "unitCost": "3.42", "lineSubtotal": "15.00" },
     { "dishId": "3c…", "name": "Sancocho", "portions": 1, "unitPrice": "5.00", "unitCost": "1.85", "lineSubtotal": "5.00" }
   ],
-  "subtotal": "20.00", "taxRatePct": "7.00", "taxAmount": "1.40", "total": "21.40",
+  "subtotal": "20.00", "sellsAlcohol": false, "taxRatePct": "0.00", "taxAmount": "0.00", "total": "20.00",
   "legend": "Documento simulado, sin valor fiscal",
-  "alertsTriggered": []
 }
 ```
+
+> Con `sellsAlcohol: true` y la tasa por defecto, el mismo ejemplo daría `taxRatePct` "7.00", `taxAmount` "1.40" y `total` "21.40".
 
 ### Dashboard y reportes (S3/S4)
 
@@ -208,7 +230,8 @@ curl http://localhost:3006/api/v1/dishes/1a… -H "Authorization: Bearer $TOKEN"
 |--------|------|-----|-------------|--------|
 | GET | `/reports/operating-cost?month=2026-12` | A | Costo operativo desglosado (O3, BR-31/32) | 📝 |
 | GET | `/reports/profitability?from=2026-12-01&to=2026-12-31&limit=5` | A | Platos más y menos rentables (O5, BR-38/39) | 📝 |
-| GET | `/reports/dashboard?month=2026-12` | A | Resumen: costo operativo, ventas, ganancia, alertas activas, series para las gráficas | 📝 |
+| GET | `/reports/dashboard?month=2026-12` | A | Resumen: costo operativo, ventas, ganancia, pérdidas, alertas activas, series para las gráficas | 📝 |
+| GET | `/reports/losses?from=&to=` | A | Pérdidas por motivo y por plato (BR-38b) | 📝 |
 | GET | `/reports/profitability/export?format=xlsx\|pdf&from=&to=` | A | Archivo descargable (BR-40) | 📝 |
 | GET | `/reports/operating-cost/export?format=xlsx\|pdf&month=` | A | Archivo descargable | 📝 |
 
@@ -217,11 +240,15 @@ curl http://localhost:3006/api/v1/dishes/1a… -H "Authorization: Bearer $TOKEN"
 {
   "month": "2026-12",
   "ingredients": "4820.35",
-  "payroll": { "base": "5600.00", "burdenPct": "0.00", "burden": "0.00", "total": "5600.00" },
+  "payroll": {
+    "base": "5600.00",
+    "burden": { "cssPct": "13.25", "eduInsurancePct": "1.50", "occupationalRiskPct": "2.10", "totalPct": "16.85", "amount": "943.60" },
+    "total": "6543.60"
+  },
   "fixedExpenses": "2150.00",
-  "total": "12570.35",
-  "breakdownPct": { "ingredients": "38.3", "payroll": "44.5", "fixedExpenses": "17.1" },
-  "info": { "purchasesInMonth": "5310.80", "salesWithoutTax": "15890.00" }
+  "total": "13513.95",
+  "breakdownPct": { "ingredients": "35.7", "payroll": "48.4", "fixedExpenses": "15.9" },
+  "info": { "purchasesInMonth": "5310.80", "salesWithoutTax": "15890.00", "losses": "86.40" }
 }
 ```
 

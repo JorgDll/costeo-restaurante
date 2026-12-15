@@ -7,7 +7,7 @@
 | Riesgo | Qué cubre | Tipo de prueba | Herramienta |
 |--------|-----------|----------------|-------------|
 | **Alto** | Motor de costos, merma, margen, conversión de unidades, costo operativo, consumo de inventario, evaluación de alertas | **Unitarias** sobre `apps/api/src/domain` (funciones puras, sin BD). Casos de referencia calculados a mano + casos borde. Cobertura ≥ 90 %. | Vitest |
-| **Medio** | Endpoints, autorización por rol, transacciones (compra + movimiento, factura + inventario), alertas + correo, reportes y exportación | **Integración** de la API contra un PostgreSQL de pruebas real | Vitest + Supertest |
+| **Medio** | Endpoints, autorización por rol, transacciones (compra + movimiento, paso a cocina + inventario), alertas + correo, reportes y exportación | **Integración** de la API contra un PostgreSQL de pruebas real | Vitest + Supertest |
 | **Bajo** | Pantallas y formularios | Revisión manual con el checklist de [DESIGN.md](DESIGN.md) + humo opcional | Playwright (opcional) |
 
 **Reglas:**
@@ -53,13 +53,15 @@ Estado: ⬜ por escribir · ✅ pasando · ❌ fallando.
 | UT-COST-05 | `domain/costing/dish-cost.test.ts` | Suma de líneas, caso de referencia $2.64 | AC-S1-05, O1 | BR-13 | ⬜ |
 | UT-COST-06 | `domain/costing/margin.test.ts` | Margen, margen negativo, precio sugerido | AC-S1-06 | BR-17, BR-19 | ⬜ |
 | UT-COST-07 | `domain/costing/dish-cost.test.ts` | Costo incompleto cuando falta un precio | AC-S1-07 | BR-08 | ⬜ |
-| UT-INV-01 | `domain/costing/consumption.test.ts` | Consumo bruto por porciones vendidas | AC-S4-03 | BR-21 | ⬜ |
+| UT-INV-01 | `domain/costing/consumption.test.ts` | Consumo bruto por porciones al pasar a cocina | AC-S4-03 | BR-21 | ⬜ |
+| UT-ORD-01 | `domain/orders/transitions.test.ts` | Máquina de estados de la línea de orden: transiciones válidas e inválidas, motivo obligatorio en pérdida | AC-S4-09 | BR-21a | ⬜ |
+| UT-ORD-02 | `domain/orders/losses.test.ts` | Suma de pérdidas por motivo y plato | AC-S4-10 | BR-38b | ⬜ |
 | UT-ALR-01 | `domain/alerts/evaluate.test.ts` | Activar y resolver la alerta de margen | AC-S2-04, O4 | BR-22 | ⬜ |
 | UT-ALR-02 | `domain/alerts/evaluate.test.ts` | Activar y resolver la alerta de stock (≤ mínimo) | AC-S2-03, O4 | BR-23 | ⬜ |
-| UT-OPX-01 | `domain/opex/payroll.test.ts` | Salario fijo prorrateado, por hora, cargas | AC-S3-02 | BR-28, BR-29 | ⬜ |
+| UT-OPX-01 | `domain/opex/payroll.test.ts` | Salario fijo prorrateado por días, por hora, cargas 13.25 + 1.50 + 2.10 % | AC-S3-02 | BR-28, BR-29 | ⬜ |
 | UT-OPX-02 | `domain/opex/fixed-expenses.test.ts` | Mensual, anual/12, fuera de vigencia | AC-S3-03 | BR-30 | ⬜ |
 | UT-OPX-03 | `domain/opex/operating-cost.test.ts` | Suma y desglose porcentual | AC-S3-04, O3 | BR-31, BR-32 | ⬜ |
-| UT-FAC-01 | `domain/invoicing/totals.test.ts` | Subtotal, impuesto, total | AC-S4-01 | BR-34 | ⬜ |
+| UT-FAC-01 | `domain/invoicing/totals.test.ts` | Subtotal, impuesto (exento sin alcohol, 7 % con alcohol), total | AC-S4-01 | BR-34 | ⬜ |
 
 ### Integración (API)
 
@@ -74,8 +76,8 @@ Estado: ⬜ por escribir · ✅ pasando · ❌ fallando.
 | IT-S2-02 | `test/alerts.int.test.ts` | Sin duplicados; correo enviado una vez; SMTP caído no bloquea | AC-S2-05, 06, O4 | BR-24, BR-25 | ⬜ |
 | IT-S3-01 | `test/worklogs.int.test.ts` | Validaciones de horas | AC-S3-01 | BR-27 | ⬜ |
 | IT-S3-02 | `test/operating-cost.int.test.ts` | Costo operativo contra el cálculo manual | O3, AC-S3-04 | BR-31 | ⬜ |
-| IT-S4-01 | `test/invoices.int.test.ts` | Emitir, congelar y descontar inventario; plato incompleto → 422 | AC-S4-01 a 04 | BR-21, BR-35, BR-36 | ⬜ |
-| IT-S4-02 | `test/invoices.int.test.ts` | Anular revierte el inventario y sale de los reportes | AC-S4-05 | BR-37 | ⬜ |
+| IT-S4-01 | `test/orders.int.test.ts` | Tomar (sin movimiento), cancelar `TOMADA` (sin movimiento), pasar a cocina (congela + `SALIDA_PREPARACION`), pérdida (sin devolver inventario); plato incompleto → 422 | AC-S4-02 a 04, AC-S4-09 | BR-21, BR-21a, BR-35, BR-36 | ⬜ |
+| IT-S4-02 | `test/invoices.int.test.ts` | Facturar desde la orden sin mover inventario; impuesto según `sellsAlcohol`; anular → líneas `PERDIDA` y fuera de los reportes | AC-S4-01, AC-S4-05 | BR-34, BR-37 | ⬜ |
 | IT-S4-03 | `test/profitability.int.test.ts` | Ranking por ganancia total | O5, AC-S4-06 | BR-38, BR-39 | ⬜ |
 | IT-S4-04 | `test/export.int.test.ts` | Los totales del xlsx y del PDF coinciden con el JSON | O5, AC-S4-07 | BR-40 | ⬜ |
 | IT-INF-01 | `test/health.int.test.ts` | `/health` y validación de variables de entorno | AC-INF-03, 04 | — | ⬜ |

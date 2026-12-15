@@ -20,9 +20,9 @@
 |------------|----------------|
 | Visibilidad del estado | Contador de alertas en la navegación; el recálculo se nota ("3 platos actualizados"). |
 | Coincidencia con el mundo real | Unidades de cocina (g, ml, kg, L, unidades); recetas por porción. |
-| Control y libertad | Deshacer en eliminaciones suaves; anular facturas en lugar de borrarlas. |
+| Control y libertad | Deshacer en eliminaciones suaves; cancelar líneas de orden mientras no entren a cocina; anular facturas en lugar de borrarlas. |
 | Consistencia | Mismo patrón de lista → detalle → editar en todos los módulos. |
-| Prevención de errores | Solo se ofrecen las unidades compatibles con el ingrediente (BR-04); se confirma antes de anular una factura. |
+| Prevención de errores | Solo se ofrecen las unidades compatibles con el ingrediente (BR-04); se confirma antes de anular una factura y antes de pasar a "En cocina" (avisa que el inventario se descuenta y ya no se puede cancelar). |
 | Reconocer antes que recordar | Buscador con autocompletado de ingredientes al armar una receta. |
 | Flexibilidad | Atajos de teclado en escritorio (`/` para buscar, `N` para nuevo). |
 | Diseño minimalista | Sin decoración que no informe. |
@@ -56,7 +56,10 @@ flowchart TD
   PD --> PE[Editar receta y precio]
   D --> AL[Alertas]
   D --> REP[Rentabilidad<br/>exportar Excel/PDF]
-  D --> FAC[Facturación simulada] --> FN[Nueva factura]
+  D --> ORD[Órdenes] --> ON[Nueva orden]
+  ORD --> COC[Vista de cocina<br/>En cocina · pérdida]
+  ORD --> FN[Facturar orden]
+  INV --> COC
   D --> GF[Gastos fijos]
   D --> CFG[Configuración y usuarios]
 
@@ -75,7 +78,7 @@ flowchart TD
 2. **Registrar una compra con un precio nuevo (O2):** Ingrediente → "Registrar compra" → cantidad, unidad y total pagado → Guardar → aviso: "Precio actualizado. 4 platos recalculados, 1 quedó bajo el margen mínimo" con un enlace a esos platos.
 3. **Revisar una alerta (O4):** Badge en la navegación → lista de alertas → acción directa (ir al plato para ajustar el precio o registrar una compra).
 4. **Cierre del mes (O3/O5):** Dashboard → selector de mes → desglose de costos → rentabilidad → Exportar.
-5. **Registrar una venta (S4):** Facturación → "Nueva factura" → tocar los platos (cuadrícula con buscador) → porciones con +/− → Emitir → vista imprimible.
+5. **Registrar una venta (S4):** Órdenes → "Nueva orden" → mesa → tocar los platos (cuadrícula con buscador) → porciones con +/− → Guardar (líneas *Tomada*, se pueden cancelar sin costo). En la **vista de cocina**, "Pasar a cocina" descuenta el inventario; si el cliente se va o cambia de plato después de eso, "Marcar pérdida" con motivo. Al final, "Facturar" → vista imprimible. Cada línea muestra su estado con texto y color: Tomada, En cocina, Facturada, Cancelada, Pérdida.
 
 ## 5. Layout y diseño responsivo
 

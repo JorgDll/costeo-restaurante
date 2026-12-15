@@ -33,7 +33,7 @@ flowchart LR
       INV[Inventario]
       RH[RRHH]
       GF[Gastos fijos]
-      FAC[Facturación simulada]
+      FAC[Órdenes y facturación simulada]
       REP[Dashboard y reportes<br/>Excel / PDF]
       subgraph DOM["Dominio puro (sin E/S)"]
         COST[Motor de costos<br/>unidades · merma · margen]
@@ -158,7 +158,7 @@ Las versiones exactas se fijan en el scaffold (S0), usando la última versión e
 │   │       ├── server.ts     # arranque + estáticos del frontend
 │   │       ├── config/       # variables de entorno validadas con Zod
 │   │       ├── middleware/   # auth, roles, errores, validación
-│   │       ├── domain/       # lógica pura: costing/, opex/, alerts/
+│   │       ├── domain/       # lógica pura: costing/, opex/, alerts/, orders/, invoicing/
 │   │       ├── modules/      # <modulo>/{router,service}.ts por módulo
 │   │       └── lib/          # prisma, mailer, exportadores
 │   └── web/                  # React + Vite
@@ -182,12 +182,14 @@ Las versiones exactas se fijan en el scaffold (S0), usando la última versión e
    - `costing`: conversión de unidades (BR-04/05), costo efectivo con merma (BR-10), costo de línea y de plato (BR-13), margen y precio sugerido (BR-17/19), consumo bruto por venta (BR-21).
    - `opex`: costo de personal (BR-28/29), gastos fijos prorrateados (BR-30), costo operativo (BR-31/32).
    - `alerts`: decide si una alerta debe activarse o resolverse (BR-22 a BR-24).
+   - `orders`: transiciones válidas de una línea de orden (BR-21a) y cálculo de pérdidas (BR-38b).
+   - `invoicing`: subtotal, impuesto según la venta de alcohol y total (BR-34).
 4. **Errores**: un middleware central traduce los errores de dominio, validación y Prisma al formato estándar de [API.md](API.md#errores).
 
 ### Flujos clave entre módulos
 
 - **Cambio de precio (O2):** `POST /ingredients/:id/purchases` → el servicio de compras registra la compra y el movimiento `ENTRADA` en una sola transacción → el evaluador de alertas recorre los platos que usan el ingrediente, recalcula su margen (el costo es derivado, BR-14) y activa o resuelve alertas → el notificador envía correo por las alertas nuevas, fuera de la transacción. En la web, TanStack Query invalida las consultas de platos y alertas.
-- **Venta (S4):** `POST /invoices` → transacción: crear la factura con las líneas congeladas (BR-35) + movimientos `SALIDA_VENTA` (BR-21) → se evalúan las alertas de stock → correo.
+- **Orden y venta (S4):** `POST /orders` toma la orden (líneas `TOMADA`, sin inventario) → `POST /orders/:n/send-to-kitchen`, en una transacción: congela precio y costo (BR-35) + movimientos `SALIDA_PREPARACION` (BR-21) → se evalúan las alertas de stock → correo. Luego `POST /orders/:n/invoice` emite la factura sin mover inventario. Si el cliente se va antes de la cocina, la línea se cancela sin movimiento; si se va después, se marca `PERDIDA` (BR-21a). La máquina de estados de la línea vive en `domain/orders`.
 - **Dashboard (O3/O5):** `GET /reports/operating-cost?month=` y `GET /reports/profitability?from=&to=` usan `opex` y agregaciones SQL sobre las líneas de factura. Los exportadores reciben exactamente el mismo DTO.
 
 ### Integraciones externas
@@ -264,8 +266,9 @@ Las reglas del flujo están en [AGENTS.md](../AGENTS.md#trabajo-multiagente).
 | # | Decisión | Alternativa descartada | Motivo |
 |---|----------|------------------------|--------|
 | 1 | El costo del plato es derivado (se calcula al leer) | Guardar el costo y recalcularlo con disparadores | Nunca queda desactualizado (O2); el volumen es pequeño. |
-| 2 | Las líneas de factura guardan precio y costo congelados | Recalcular el histórico | Los reportes históricos no cambian (BR-35). |
+| 2 | Las líneas de orden congelan precio y costo al pasar a cocina, y la factura los copia | Recalcular el histórico | Los reportes históricos no cambian (BR-35). |
 | 3 | Una sola imagen (la API sirve la SPA) | Dos contenedores (nginx + api) | Despliegue y contingencia más simples. |
 | 4 | Dominio puro separado de Express y Prisma | Lógica dentro de los controladores | El riesgo alto se prueba sin base de datos. |
 | 5 | PostgreSQL compartido en Fedora | Un Postgres propio en el Quadlet | Reutiliza los backups y el monitoreo; ahorra RAM (12 GB). |
 | 6 | Correo fuera de la transacción | Enviar dentro de la transacción | Si el SMTP falla, la operación no se cae (BR-25). |
+| 7 | El inventario sale al pasar a "En cocina", no al facturar | Descontar al facturar | Replica el punto sin retorno de una cocina real: lo preparado no vuelve al inventario aunque no se cobre (BR-21); las pérdidas quedan visibles. |

@@ -75,19 +75,21 @@ Una **entrega** (S0 a S4) está terminada cuando todas sus tareas cumplen la DoD
 | ID | Criterio |
 |----|----------|
 | AC-S3-01 | Horas > 24, ≤ 0 o en fecha futura → `400`; un día duplicado para el mismo empleado → `409` (BR-27). |
-| AC-S3-02 | Costo de personal del mes con salarios fijos prorrateados por días de alta y horas × tarifa, más cargas (BR-28, BR-29). Hay casos de referencia en las pruebas. |
+| AC-S3-02 | Costo de personal del mes con salarios fijos prorrateados por días activos ÷ días del mes y horas × tarifa, más cargas CSS 13.25 % + seguro educativo 1.50 % + riesgo profesional 2.10 % (configurables) sobre esa planilla (BR-28, BR-29). Caso de referencia: planilla $5,600.00 → cargas $943.60 → total $6,543.60. |
 | AC-S3-03 | Gasto anual = monto/12 por mes de vigencia; los gastos fuera de vigencia no cuentan (BR-30). |
 | AC-S3-04 | Costo operativo = ingredientes consumidos + personal + gastos fijos, y cada componente coincide con su endpoint (BR-31, BR-32). |
 
-### S4: facturación, dashboard y reportes
+### S4: órdenes, facturación, dashboard y reportes
 
 | ID | Criterio |
 |----|----------|
-| AC-S4-01 | Emitir una factura calcula subtotal, impuesto (tasa de la configuración) y total exactos (BR-34). |
-| AC-S4-02 | Las líneas guardan `unitPrice` y `unitCost` vigentes; cambiar después un precio no altera las facturas emitidas (BR-35). |
-| AC-S4-03 | Facturar descuenta el inventario por consumo bruto (BR-21) y puede activar alertas de stock. |
-| AC-S4-04 | Un plato inactivo o con costo incompleto → `422` con `rule: "BR-36"`. |
-| AC-S4-05 | Anular revierte los movimientos (`REVERSO_ANULACION`) y excluye la factura de los reportes; una factura anulada no se puede volver a anular (BR-37). |
+| AC-S4-01 | Emitir una factura calcula subtotal, impuesto y total exactos: 0 % si `sellsAlcohol = false`, la tasa configurada (7 % por defecto) si es `true`; la factura guarda la tasa aplicada (BR-34). |
+| AC-S4-02 | Al pasar a `EN_COCINA`, la línea guarda `unitPrice` y `unitCost` vigentes y la factura los copia; cambiar después un precio no altera ni la orden ni la factura (BR-35). |
+| AC-S4-03 | Pasar una línea a `EN_COCINA` crea `SALIDA_PREPARACION` por consumo bruto en la misma transacción (BR-21) y puede activar alertas de stock. Tomar, cancelar o facturar **no** crean movimientos. |
+| AC-S4-04 | Un plato inactivo o con costo incompleto no se puede ordenar → `422` con `rule: "BR-36"`. |
+| AC-S4-05 | Anular una factura no crea movimientos de inventario, pasa sus líneas a `PERDIDA` (`FACTURA_ANULADA`) y la excluye de los reportes de ventas; una factura anulada no se puede volver a anular (BR-37). |
+| AC-S4-09 | Solo se permiten las transiciones de BR-21a: cancelar una línea `EN_COCINA` o marcar como pérdida una `TOMADA` → `422` con `rule: "BR-21a"`; `PERDIDA` exige motivo. Hay una prueba de cada transición válida e inválida. |
+| AC-S4-10 | El reporte de pérdidas suma porciones × costo congelado de las líneas `PERDIDA` del periodo, por motivo y por plato, y no altera el costo operativo (BR-38b, BR-32). |
 | AC-S4-06 | El reporte de rentabilidad ordena por ganancia total y excluye las anuladas (BR-38, BR-39). |
 | AC-S4-07 | El xlsx y el PDF exportados contienen los mismos totales que el JSON del reporte (BR-40). |
 | AC-S4-08 | El dashboard carga en < 2 s con la semilla completa. |

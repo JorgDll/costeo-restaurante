@@ -15,6 +15,34 @@
 
 ---
 
+## 2026-12-15 · reglas-pendientes · Claude Code – Opus 5.5 · coordinador
+
+**Mensaje recibido del usuario:**
+Jorge decidió las reglas que estaban como propuesta:
+- **BR-19** (precio sugerido) se queda.
+- **BR-28:** sí se prorratea.
+- **BR-29:** sí hay cargas patronales: CSS 13.25 %, seguro educativo 1.50 % y riesgo profesional 2.10 %, como valores de referencia del rubro.
+- **BR-32** se queda igual.
+- **BR-34:** el impuesto es configurable; la comida está exenta salvo que el establecimiento venda bebidas alcohólicas, y entonces aplica el 7 %.
+- **BR-39:** de acuerdo, ranking por ganancia total.
+- **BR-21:** explicó los tres puntos donde puede estar la comida:
+  - *toma de la orden*: los ingredientes pueden volver al inventario si no se prepararon;
+  - *en preparación o al salir de cocina*: ya son una salida, se cobren o no, porque legalmente no se pueden revender;
+  - *al facturar*: es lo más fácil, pero oculta el *dine and dash* y los platos no consumidos.
+  Pidió replicar ese punto óptimo para registrar la salida.
+
+**Respuesta del agente / plan propuesto:**
+- Modelar la orden (comanda) con un ciclo por línea: TOMADA → EN_COCINA → FACTURADA, con salidas a CANCELADA (solo desde TOMADA, sin movimiento) y PERDIDA (solo desde EN_COCINA, con motivo, sin devolver inventario).
+- El inventario sale y el precio y el costo se congelan **al pasar a "En cocina"**, que es el punto sin retorno. Facturar no mueve inventario.
+- Anular una factura deja sus líneas como pérdida.
+- Las pérdidas se reportan aparte, sin entrar al costo operativo, para respetar BR-32 tal como está.
+
+**Resultado:**
+- BR-19, BR-21, BR-21a (nueva), BR-28, BR-29, BR-32, BR-34, BR-35, BR-36, BR-37, BR-38b (nueva) y BR-39 actualizadas; incertidumbres 7 y 8 cerradas. Solo queda pendiente BR-21b (stock negativo).
+- DATABASE (orders, order_lines, enums, settings de impuesto y cargas, semilla), API (`/orders`, factura desde la orden, `/reports/losses`, ejemplos con exento y cargas), ACCEPTANCE_CRITERIA (AC-S3-02, AC-S4-01 a 05, 09 y 10), TESTS (UT-ORD-01/02, IT-S4-01/02), PRD (RF-29 a RF-31b), ARCHITECTURE (flujo y ADR 7), DESIGN (vista de cocina) y TASKS (`facturacion`).
+
+---
+
 ## 2026-12-15 · br-33 · Claude Code – Opus 5.5 · coordinador
 
 **Mensaje recibido del usuario:** Por simplicidad, BR-33 queda como que no se reparten los costos indirectos.
