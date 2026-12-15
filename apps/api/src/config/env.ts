@@ -28,29 +28,47 @@ const optionalEnvBoolean = z.preprocess(
   z.stringbool().default(false),
 );
 
-const envSchema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  PORT: z.coerce.number().int().min(1).max(65_535).default(3_000),
-  DATABASE_URL: z
-    .string()
-    .min(1)
-    .startsWith("postgresql://", { error: "debe ser una URL de PostgreSQL" }),
-  JWT_SECRET: z.string().min(1),
-  JWT_EXPIRES_IN: z.string().min(1).default("8h"),
-  CORS_ORIGIN: z.string().min(1),
-  PUBLIC_URL: z.string().min(1),
-  SMTP_HOST: z.string().min(1),
-  SMTP_PORT: z.coerce.number().int().min(1).max(65_535),
-  SMTP_SECURE: requiredEnvBoolean,
-  SMTP_TLS_INSECURE: optionalEnvBoolean,
-  // Opcionales: vacías o ausentes = SMTP sin autenticación (refs #1).
-  SMTP_USER: z.string().default(""),
-  SMTP_PASS: z.string().default(""),
-  SMTP_FROM: z.string().min(1),
-  ALERT_EMAIL_TO: z.string().min(1),
-  SEED_ADMIN_EMAIL: z.email(),
-  SEED_ADMIN_PASSWORD: z.string().min(8),
-});
+/** Valor de ejemplo de .env.example: público, no sirve como secreto real en producción. */
+export const EXAMPLE_JWT_SECRET = "cambia-esto-por-un-secreto-ficticio-largo-de-desarrollo";
+
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    PORT: z.coerce.number().int().min(1).max(65_535).default(3_000),
+    DATABASE_URL: z
+      .string()
+      .min(1)
+      .startsWith("postgresql://", { error: "debe ser una URL de PostgreSQL" }),
+    // HS256 con un secreto corto o conocido permite falsificar tokens de ADMIN (BR-44).
+    JWT_SECRET: z.string().min(32, { error: "debe tener al menos 32 caracteres" }),
+    // Formato que acepta jose (setExpirationTime): número + s, m, h o d.
+    JWT_EXPIRES_IN: z
+      .string()
+      .regex(/^\d+[smhd]$/, { error: "debe ser un número seguido de s, m, h o d (p. ej. 8h)" })
+      .default("8h"),
+    CORS_ORIGIN: z.string().min(1),
+    PUBLIC_URL: z.string().min(1),
+    SMTP_HOST: z.string().min(1),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65_535),
+    SMTP_SECURE: requiredEnvBoolean,
+    SMTP_TLS_INSECURE: optionalEnvBoolean,
+    // Opcionales: vacías o ausentes = SMTP sin autenticación (refs #1).
+    SMTP_USER: z.string().default(""),
+    SMTP_PASS: z.string().default(""),
+    SMTP_FROM: z.string().min(1),
+    ALERT_EMAIL_TO: z.string().min(1),
+    SEED_ADMIN_EMAIL: z.email(),
+    SEED_ADMIN_PASSWORD: z.string().min(8),
+  })
+  .superRefine((value, ctx) => {
+    if (value.NODE_ENV === "production" && value.JWT_SECRET === EXAMPLE_JWT_SECRET) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["JWT_SECRET"],
+        message: "en producción no puede ser el valor de ejemplo de .env.example",
+      });
+    }
+  });
 
 export interface Env {
   nodeEnv: "development" | "test" | "production";

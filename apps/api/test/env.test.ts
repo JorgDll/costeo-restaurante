@@ -1,6 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { EnvValidationError, parseEnv } from "../src/config/env";
+import { EnvValidationError, EXAMPLE_JWT_SECRET, parseEnv } from "../src/config/env";
 import { fakeEnv } from "./helpers/fakeEnv";
+
+describe("JWT_SECRET y JWT_EXPIRES_IN (AC-INF-04, BR-44)", () => {
+  it("rechaza un JWT_SECRET de menos de 32 caracteres nombrando la variable", () => {
+    expect(() => parseEnv(fakeEnv({ JWT_SECRET: "corto" }))).toThrow(/JWT_SECRET: .*32 caracteres/);
+  });
+
+  it("en producción rechaza el secreto de ejemplo de .env.example; en desarrollo lo acepta", () => {
+    expect(() =>
+      parseEnv(fakeEnv({ NODE_ENV: "production", JWT_SECRET: EXAMPLE_JWT_SECRET })),
+    ).toThrow(/JWT_SECRET: .*ejemplo/);
+    expect(
+      parseEnv(fakeEnv({ NODE_ENV: "development", JWT_SECRET: EXAMPLE_JWT_SECRET })).jwtSecret,
+    ).toBe(EXAMPLE_JWT_SECRET);
+  });
+
+  it.each(["8h", "30m", "45s", "7d"])("acepta JWT_EXPIRES_IN %s", (valor) => {
+    expect(parseEnv(fakeEnv({ JWT_EXPIRES_IN: valor })).jwtExpiresIn).toBe(valor);
+  });
+
+  it.each(["8", "ocho horas", "8H", "-1h", "1.5h"])(
+    "rechaza JWT_EXPIRES_IN %s nombrando la variable",
+    (valor) => {
+      expect(() => parseEnv(fakeEnv({ JWT_EXPIRES_IN: valor }))).toThrow(/JWT_EXPIRES_IN/);
+    },
+  );
+});
 
 describe("validación de variables de entorno (AC-INF-04)", () => {
   it("un entorno completo parsea y transforma los valores", () => {
