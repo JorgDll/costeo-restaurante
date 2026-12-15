@@ -15,6 +15,20 @@
 
 ---
 
+## 2026-12-15 · ci · OpenCode – DeepSeek V4.1 Flash (gratis) · trabajador (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge pidió lanzar `ci` y `auth-roles` en paralelo.
+
+**Respuesta del agente / plan propuesto:** `ci` es de dificultad baja, así que se asignó a un modelo gratis. Su encargo fue un workflow de GitHub Actions con un servicio Postgres 18 y estos pasos: lint, typecheck, `prisma migrate deploy`, pruebas, cobertura y build. Al modelo gratis no se le pasaron secretos, solo credenciales ficticias que existen únicamente dentro del runner.
+
+**Resultado:**
+- Un commit firmado.
+- La primera corrida en GitHub pasó en verde en 1 min. Con eso, la migración inicial de `esquema-bd` quedó aplicada por primera vez en un PostgreSQL 18 real.
+- La insignia de CI se agregó al README.
+- Tarea 🟨.
+
+---
+
 ## 2026-12-15 · motor-costos y esquema-bd · OpenCode (Kimi K3.1 Pro, GLM 5.4) y Claude Code (Sonnet 5.5) · trabajadores (revisó Claude Code – Opus 5.5)
 
 **Mensaje recibido del usuario:** Jorge pidió lanzar `esquema-bd` en paralelo con `motor-costos`. Durante la revisión aprobó dos reglas: BR-05 (precio de compra mayor que 0) y BR-18 (margen mínimo menor que 100 %). También activó los modelos alojados en China.
