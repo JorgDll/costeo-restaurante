@@ -15,6 +15,28 @@
 
 ---
 
+## 2026-12-15 · auth-roles · Claude Code – Sonnet 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge pidió lanzar `ci` y `auth-roles` en paralelo.
+
+**Respuesta del agente / plan propuesto:**
+- `auth-roles` es de dificultad alta y el cupo de Go estaba agotado, así que se asignó al trabajador de respaldo de Claude (Sonnet 5.5).
+- Como no hay Postgres local, los repositorios se inyectan: las pruebas usan repositorios en memoria con argon2 y JWT reales, y el CI corre contra Postgres 18.
+
+**Resultado:**
+- La entrega incluye login JWT, argon2id, middleware de rol, usuarios (sin borrado, BR-45), settings validados (BR-18, BR-29, BR-34) y la matriz BR-42 en `shared` con una prueba parametrizada.
+- El subagente `revisor` no encontró bloqueantes. Sí encontró 4 problemas de seguridad importantes:
+  - `JWT_SECRET` corto;
+  - `exp`/`sub` no obligatorios;
+  - login sin límite de intentos;
+  - el hash podía quedar en los logs.
+- Se abrió el issue #3 y el mismo modelo lo corrigió en 8 commits. Ahora hay 241 pruebas en verde local y en CI, y el issue se cerró.
+- Quedan dos decisiones para Jorge: dividir `dish_pricing` en la matriz (contradicción BR-42 / AC-AUTH-04) y escribir la regla de que un ADMIN no se desactiva a sí mismo.
+- `TRUST_PROXY` quedó anotado para el despliegue.
+- Tarea 🟨.
+
+---
+
 ## 2026-12-15 · ci · OpenCode – DeepSeek V4.1 Flash (gratis) · trabajador (revisó Claude Code – Opus 5.5)
 
 **Mensaje recibido del usuario:** Jorge pidió lanzar `ci` y `auth-roles` en paralelo.
