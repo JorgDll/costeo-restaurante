@@ -164,7 +164,7 @@ Las versiones exactas se fijan en el scaffold (S0), usando la última versión e
 │   └── web/                  # React + Vite
 │       └── src/{routes,components,features/<modulo>,lib,styles}
 ├── packages/
-│   └── shared/               # esquemas Zod, tipos, roles y constantes
+│   └── shared/               # esquemas Zod, tipos, roles, constantes y catálogo de merma (waste-reference.ts)
 ├── deploy/
 │   ├── fedora/               # costeo.container (Quadlet), costeo.env.example
 │   └── README.md

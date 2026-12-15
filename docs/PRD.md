@@ -36,10 +36,11 @@ Cada entrega funciona de punta a punta (interfaz, API, datos y pruebas).
 
 | ID | Requisito | Prioridad | Reglas |
 |----|-----------|:---------:|--------|
-| RF-05 | CRUD de ingredientes: nombre, categoría, unidad base, unidad de compra habitual, % de merma, stock mínimo, activo. | M | BR-03, BR-09, BR-45 |
+| RF-05 | CRUD de ingredientes: nombre, categoría, unidad base, unidad de compra habitual, % de merma (prellenado desde la tabla de referencia y editable), stock mínimo, activo. | M | BR-03, BR-09, BR-11, BR-45 |
 | RF-06 | Registrar una compra (cantidad, unidad de compra, precio pagado, proveedor opcional, fecha). Actualiza el costo vigente y el stock. | M | BR-04 a BR-07, BR-20 |
 | RF-07 | Ver el historial de precios de un ingrediente con una gráfica de evolución. | S | BR-07 |
-| RF-08 | Señalar los ingredientes sin precio o con "merma sin definir". | M | BR-08, BR-11 |
+| RF-08 | Señalar los ingredientes sin precio o con "merma sin definir", y mostrar el origen de cada merma (referencia, ajustada por la cocina, sin definir). | M | BR-08, BR-11, BR-11b |
+| RF-08b | Consultar la tabla de merma de referencia y elegir un tipo de referencia al crear o editar un ingrediente. | M | BR-11 |
 | RF-09 | CRUD de platos: nombre, categoría, precio de venta sin impuesto, activo. | M | BR-16, BR-45 |
 | RF-10 | Editar la receta de un plato: agregar, quitar o cambiar ingredientes y cantidades netas por porción. | M | BR-12 |
 | RF-11 | Ver el detalle de un plato con su costo total, el costo por línea, la ganancia bruta y el margen. | M | BR-13, BR-17 |

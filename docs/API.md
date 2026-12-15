@@ -79,8 +79,9 @@ curl -X POST http://localhost:3006/api/v1/auth/login \
 
 | Método | Ruta | Rol | Descripción | Estado |
 |--------|------|-----|-------------|--------|
-| GET | `/ingredients` | A I | Lista con costo vigente, stock y banderas (`missingPrice`, `wasteUndefined`, `belowMinStock`) | 📝 |
-| POST | `/ingredients` | A I | Crear | 📝 |
+| GET | `/ingredients` | A I | Lista con costo vigente, stock, merma con su origen (`wastePct`, `wasteOrigin`) y banderas (`missingPrice`, `belowMinStock`) | 📝 |
+| POST | `/ingredients` | A I | Crear. Con `wasteReferenceKey` prellena la merma de referencia; con `wastePct` explícito queda `PERSONALIZADA` (BR-11) | 📝 |
+| GET | `/waste-references` | A I | Catálogo de merma de referencia (clave, nombre, unidad base, %, origen) para el formulario ([MERMA.md](MERMA.md)) | 📝 |
 | GET | `/ingredients/:id` | A I | Detalle | 📝 |
 | PATCH | `/ingredients/:id` | A I | Editar (la merma dispara el recálculo, BR-15) o desactivar | 📝 |
 | GET | `/ingredients/:id/purchases` | A I | Historial de precios (BR-07) | 📝 |
@@ -125,9 +126,9 @@ curl http://localhost:3006/api/v1/dishes/1a… -H "Authorization: Bearer $TOKEN"
   "minMargin": "30.0", "belowMinMargin": false, "costStatus": "COMPLETO", "suggestedPrice": "4.89",
   "lines": [
     { "ingredientId": "9f2e…", "name": "Carne de res", "netQuantity": "250.000", "baseUnit": "G",
-      "unitCost": "0.009500", "wastePct": "10.00", "effectiveUnitCost": "0.010556", "lineCost": "2.64" },
+      "unitCost": "0.009500", "wastePct": "10.00", "wasteOrigin": "PERSONALIZADA", "effectiveUnitCost": "0.010556", "lineCost": "2.64" },
     { "ingredientId": "77…", "name": "Cebolla", "netQuantity": "60.000", "baseUnit": "G",
-      "unitCost": "0.001200", "wastePct": null, "wasteUndefined": true, "effectiveUnitCost": "0.001200", "lineCost": "0.07" }
+      "unitCost": "0.001200", "wastePct": "12.00", "wasteOrigin": "REFERENCIA", "effectiveUnitCost": "0.001364", "lineCost": "0.08" }
   ],
   "missing": []
 }

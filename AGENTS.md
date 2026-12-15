@@ -14,6 +14,7 @@ Idioma del proyecto: **español** (código en inglés para identificadores; inte
 |-----------|---------------|
 | [docs/OUTCOME.md](docs/OUTCOME.md) | Siempre, la primera vez: qué se busca y cómo debe sentirse. |
 | [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md) | **Antes de tocar cualquier cálculo o flujo.** Las reglas `BR-xx` son restricciones que no puedes ignorar. |
+| [docs/MERMA.md](docs/MERMA.md) | Toques ingredientes, merma, el catálogo `waste-reference` o la semilla. |
 | [docs/PRD.md](docs/PRD.md) | Necesites saber qué requisito (RF/RNF) cubre tu tarea. |
 | [docs/ACCEPTANCE_CRITERIA.md](docs/ACCEPTANCE_CRITERIA.md) | Antes de empezar y antes de terminar: la DoD y los `AC-…` de tu módulo. |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Toques la estructura, capas, dependencias, despliegue o integraciones. |

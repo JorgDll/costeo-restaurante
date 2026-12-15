@@ -38,7 +38,9 @@ erDiagram
     string category
     BaseUnit base_unit
     PurchaseUnit default_purchase_unit
-    decimal waste_pct "nullable = sin definir"
+    decimal waste_pct "default 0"
+    WasteOrigin waste_origin
+    string waste_reference_key "nullable"
     decimal min_stock
     bool active
   }
@@ -164,6 +166,7 @@ erDiagram
 | `MovementType` | `ENTRADA`, `SALIDA_VENTA`, `SALIDA_MERMA`, `AJUSTE`, `REVERSO_ANULACION` (BR-20, BR-37) |
 | `AlertType` | `MARGEN_BAJO`, `STOCK_BAJO`, `STOCK_NEGATIVO` (BR-22, BR-23, BR-21b) |
 | `AlertStatus` | `ACTIVA`, `RESUELTA` |
+| `WasteOrigin` | `REFERENCIA`, `PERSONALIZADA`, `SIN_DEFINIR` (BR-11) |
 | `PayType` | `FIJO`, `POR_HORA` (BR-26) |
 | `ExpenseCategory` | `ALQUILER`, `ELECTRICIDAD`, `GAS`, `AGUA`, `INTERNET`, `OTROS` (BR-30) |
 | `Periodicity` | `MENSUAL`, `ANUAL` (BR-30) |
@@ -173,7 +176,9 @@ erDiagram
 
 | Tabla.campo | Regla |
 |-------------|-------|
-| `ingredients.waste_pct` | `NULL` = "merma sin definir", se calcula como 0 (BR-11). `CHECK (waste_pct >= 0 AND waste_pct < 100)`. |
+| `ingredients.waste_pct` | `NOT NULL DEFAULT 0`, `CHECK (waste_pct >= 0 AND waste_pct < 100)` (BR-09). Merma en crudo, sin pérdida por cocción. |
+| `ingredients.waste_origin` | `REFERENCIA` si el valor se copió de la tabla de referencia, `PERSONALIZADA` si la cocina lo cambió, `SIN_DEFINIR` si no hay referencia ni valor (BR-11). Editar `waste_pct` a mano lo pasa a `PERSONALIZADA`. |
+| `ingredients.waste_reference_key` | Clave del catálogo `packages/shared/src/waste-reference.ts` ([MERMA.md](MERMA.md)); `NULL` si no se eligió. El valor se copia, no se enlaza (BR-11b). |
 | `ingredients.default_purchase_unit` | Debe ser de la misma familia que `base_unit` (BR-04); se valida en Zod y en el servicio. |
 | `purchases.unit_cost_base` | Se guarda al registrar: `total_price / (quantity × factor)` (BR-05). El costo vigente de un ingrediente es el `unit_cost_base` de su compra más reciente (`purchased_at DESC, created_at DESC`, BR-06). |
 | `purchases.*` | Inmutable: no se edita ni se borra (BR-07). Para corregir, se registra un `AJUSTE` y una compra nueva. |
@@ -207,7 +212,7 @@ erDiagram
 
 - 3 usuarios, uno por rol (credenciales en `.env.example`, solo para la demo);
 - configuración: margen mínimo 30 %, ITBMS 7 %, cargas 0 %;
-- unos 25 ingredientes con compras de dos fechas (para que haya historial de precios), algunos con merma y otros "sin definir";
+- unos 25 ingredientes con compras de dos fechas (para que haya historial de precios), la mayoría con la merma de referencia de [MERMA.md](MERMA.md), uno con merma ajustada por la cocina y uno "sin definir";
 - unos 12 platos panameños típicos con receta (sancocho, arroz con pollo, ropa vieja, patacones…); al menos uno queda **bajo el margen mínimo** y uno **sin precio de ingrediente**;
 - 6 empleados (fijos y por hora) con horas del mes;
 - gastos fijos: alquiler, electricidad, gas, agua e internet, más uno anual;

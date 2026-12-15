@@ -61,6 +61,7 @@ pnpm test
 | [OUTCOME](docs/OUTCOME.md) | Resultado esperado y cómo debe sentirse la app |
 | [PRD](docs/PRD.md) | Requisitos funcionales y no funcionales |
 | [BUSINESS_RULES](docs/BUSINESS_RULES.md) | Reglas del negocio (BR-xx) |
+| [MERMA](docs/MERMA.md) | Tabla de merma de referencia (valores por defecto) |
 | [ARCHITECTURE](docs/ARCHITECTURE.md) | Stack, módulos, integraciones, despliegue, diagramas |
 | [DATABASE](docs/DATABASE.md) | Modelo de datos (ER) y diccionario |
 | [API](docs/API.md) | Endpoints con ejemplos |

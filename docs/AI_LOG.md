@@ -15,6 +15,23 @@
 
 ---
 
+## 2026-12-15 · merma-referencia · Claude Code – Opus 5.5 · coordinador
+
+**Mensaje recibido del usuario:**
+Jorge contó que alguien con estudios de costeo en gastronomía le recomendó investigar las "tablas de merma en gastronomía" para tener porcentajes aproximados por ingrediente. Pidió mantener la merma configurable, pero con valores por defecto, para que cada cocina tenga un valor inicial y lo cambie si lo necesita. Pidió ajustar las reglas de negocio y corregir todas las menciones.
+
+**Respuesta del agente / plan propuesto:**
+- Se investigaron tablas de rendimiento. Los porcentajes de verduras se extrajeron de las tablas oficiales de USDA (Food Buying Guide): el PDF se convirtió a texto y se leyó la columna "1 lb AP = x lb ready-to-cook". Se usaron también datos de US Foods. Donde no hubo una fuente directa en crudo (carnes, camarón, ajo, ñame, pescado), los valores van marcados como estimación. Las tablas de carne de USDA solo dan rendimientos ya cocidos, así que no se usaron como merma en crudo.
+- Se aclara que la merma es solo de limpieza en crudo y no incluye la pérdida por cocción, para que la receta use peso neto en crudo.
+- Diseño: un catálogo de referencia copia su valor al ingrediente; la merma tiene un origen visible (REFERENCIA / PERSONALIZADA / SIN_DEFINIR); cambiar el catálogo no altera los ingredientes existentes.
+
+**Resultado:**
+- Nuevo `docs/MERMA.md` con unos 30 valores, su origen y sus fuentes.
+- BR-09 aclarada, BR-11 reescrita, BR-11b nueva y la incertidumbre #2 cerrada.
+- Ajustados DATABASE (`waste_origin`, `waste_reference_key`), API (`GET /waste-references`, ejemplos), PRD (RF-05, RF-08, RF-08b), ACCEPTANCE_CRITERIA (AC-S1-04), TESTS (UT-COST-08), DESIGN, OUTCOME, TASKS, AGENTS y README.
+
+---
+
 ## 2026-12-15 · actualizar-infra · Claude Code – Opus 5.5 · coordinador
 
 **Mensaje recibido del usuario:**

@@ -35,15 +35,16 @@
 
 | ID | Regla | Estado |
 |----|-------|--------|
-| **BR-09** | Cada ingrediente tiene un **porcentaje de merma** configurable, `0 ≤ merma < 100`. Representa la parte comprada que no se aprovecha (cáscaras, huesos, recortes, evaporación). | ✅ |
+| **BR-09** | Cada ingrediente tiene un **porcentaje de merma** configurable, `0 ≤ merma < 100`. Es la **merma de limpieza o preparación en crudo**: lo que se descarta entre el peso bruto comprado y el peso neto que entra a la receta (cáscaras, semillas, tallos, huesos, piel, vísceras, recortes). **No incluye la pérdida por cocción.** Fórmula de referencia: merma % = (peso bruto − peso neto) ÷ peso bruto × 100. | ✅ |
 | **BR-10** | **Costo efectivo por unidad base** = costo por unidad base ÷ (1 − merma/100). Ej.: cebolla $0.0012/g con 10 % de merma → $0.001333/g. | ✅ |
-| **BR-11** | Mientras Jorge no entregue los valores reales, la merma por defecto es **0 %** y el ingrediente se marca **"merma sin definir"** para que sea visible. | ✅ (falta el valor) |
+| **BR-11** | **Valores por defecto de referencia.** La app trae una tabla de merma de referencia por tipo de ingrediente ([MERMA.md](MERMA.md)), con valores aproximados tomados de tablas de rendimiento publicadas y estimaciones. Al crear un ingrediente se puede elegir su tipo de referencia: la merma se **prellena** con ese valor (origen `REFERENCIA`). La cocina puede cambiarla en cualquier momento (origen `PERSONALIZADA`). Si no se elige referencia ni se indica un valor, la merma es **0 %** y el ingrediente se marca **"merma sin definir"** (origen `SIN_DEFINIR`) para que sea visible. | ✅ |
+| **BR-11b** | El valor de referencia **se copia** al ingrediente al crearlo o al elegir la referencia. Cambiar la tabla de referencia después **no altera** los ingredientes existentes. La interfaz siempre muestra el origen del valor ("referencia", "ajustada por la cocina" o "sin definir"). | ✅ |
 
 ## 5. Recetas y costo del plato
 
 | ID | Regla | Estado |
 |----|-------|--------|
-| **BR-12** | Un **plato** tiene una receta: lista de ingredientes con su **cantidad neta** (lo que va al plato) en unidad base, para **una porción**. Un plato sin ingredientes no puede activarse para la venta. | ✅ |
+| **BR-12** | Un **plato** tiene una receta: lista de ingredientes con su **cantidad neta en crudo y ya limpia** (peso neto, coherente con BR-09) en unidad base, para **una porción**. Un plato sin ingredientes no puede activarse para la venta. | ✅ |
 | **BR-13** | **Costo de una línea** = cantidad neta × costo efectivo por unidad base (BR-10). **Costo del plato** = suma de sus líneas. | ✅ |
 | **BR-14** | El costo del plato es un **valor derivado**: se calcula con los precios vigentes cada vez que se consulta. No se guarda como dato editable, así que nunca queda desactualizado. | ✅ |
 | **BR-15** | Cuando cambia el precio de un ingrediente, su merma o una receta, **todos los platos afectados** quedan recalculados de inmediato y se reevalúan sus alertas de margen (BR-22). | ✅ |
@@ -152,7 +153,7 @@
 | # | Tema | Decisión | Estado |
 |---|------|----------|--------|
 | 1 | Unidades kg/g, L/ml | BR-03 a BR-05 | ✅ |
-| 2 | Merma | BR-09 a BR-11, configurable por ingrediente | ✅ falta el valor real |
+| 2 | Merma | BR-09 a BR-11b: configurable por ingrediente, con valores por defecto de una tabla de referencia ([MERMA.md](MERMA.md)); solo merma en crudo, sin pérdida por cocción | ✅ (valores aproximados; cada cocina los afina con su prueba de rendimiento) |
 | 3 | Último precio o promedio | Último precio (BR-06) | ✅ |
 | 4 | Reparto de costos indirectos por plato | Investigación pendiente; mientras tanto nivel restaurante (BR-33) | ⏳ |
 | 5 | Registro de ventas | Facturación simulada (BR-34 a BR-37) | ✅ |

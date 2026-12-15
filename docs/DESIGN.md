@@ -27,7 +27,7 @@
 | Flexibilidad | Atajos de teclado en escritorio (`/` para buscar, `N` para nuevo). |
 | Diseño minimalista | Sin decoración que no informe. |
 | Ayuda ante errores | Mensajes en español que dicen qué pasó y cómo seguir. |
-| Ayuda y documentación | Texto de ayuda en línea junto a los conceptos (merma, margen). |
+| Ayuda y documentación | Texto de ayuda en línea junto a los conceptos (merma, margen). La merma muestra su origen ("valor de referencia", "ajustado por tu cocina", "sin definir") y explica cómo medirla con una prueba de rendimiento. |
 
 ### Carga cognitiva
 
