@@ -13,16 +13,20 @@
     "test": "prisma generate && vitest run",
     "test:coverage": "prisma generate && vitest run --coverage",
     "typecheck": "prisma generate && tsc --noEmit",
-    "db:seed": "prisma generate && prisma db seed"
+    "db:seed": "prisma generate && prisma db seed",
+    "db:create-admin": "prisma generate && tsx scripts/create-admin.ts"
   },
   "dependencies": {
     "@costeo/shared": "workspace:*",
     "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "argon2": "^0.45.3",
     "cors": "^2.8.6",
     "decimal.js": "^10.6.0",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "helmet": "^9.0.0",
+    "jose": "^6.3.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
