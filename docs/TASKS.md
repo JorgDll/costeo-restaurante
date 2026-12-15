@@ -14,6 +14,7 @@
 |---------------------|---------|:----:|:------:|-----------------|-------|-------|
 | `concepcion` | — | A | ✅* | Claude Code · Opus 5.5 (coordinador) | — | Repo, specs, agentes, skills, hook. *Pasa a ✅ en main cuando Jorge mergee el primer PR. |
 | `scaffold` | S0 | M | 🔁 | OpenCode · `opencode-go/glm-5.3` | [#1](https://github.com/JorgDll/costeo-restaurante/issues/1) | Worktree `../proyecto-final-wt/scaffold`, API :3001 · web :5174. Monorepo pnpm, TS estricto, Biome, Vitest, Prisma 7, Express 5 + `/health`, env validado |
+| `motor-costos` | S1 | A | 🔵 | OpenCode · `opencode-go/kimi-k3.1-pro` | — | Worktree `../proyecto-final-wt/motor-costos`, API :3002 · web :5175. `domain/costing` puro + catálogo `waste-reference.ts` + UT-COST-01 a 08 |
 
 ## Backlog
 
@@ -24,7 +25,6 @@
 | `diseno-base` | S0 | M | `opencode-go/qwen3.7-plus` + skills UI | scaffold | 🟡 | Tokens, tipografía, layout responsivo, navegación por rol, componentes base. Actualiza DESIGN.md |
 | `esquema-bd` | S0 | A | `opencode-go/kimi-k3.1-pro` | scaffold | 🟡 | `schema.prisma` completo según DATABASE.md (incluye `waste_origin` y `waste_reference_key`), SQL extra (índices parciales, CHECK, vistas) |
 | `auth-roles` | Base | A | `opencode-go/deepseek-v4-pro` | esquema-bd | 🟡 | Login JWT, argon2, middleware de rol, CRUD de usuarios, settings, prueba de la matriz |
-| `motor-costos` | S1 | A | `opencode-go/kimi-k3.1-pro` | scaffold | 🟡 | `domain/costing` puro + catálogo `packages/shared/src/waste-reference.ts` desde MERMA.md + pruebas UT-COST-* (cobertura ≥ 90 %) |
 | `ingredientes-api` | S1 | M | `opencode-go/glm-5.3` | esquema-bd, motor-costos | 🟡 | CRUD de ingredientes + compras + historial |
 | `platos-api` | S1 | A | `opencode-go/glm-5.4` | ingredientes-api | 🟡 | CRUD de platos, receta, detalle con desglose, recálculo (IT-S1-*) |
 | `s1-ui` | S1 | M | `opencode-go/qwen3.7-plus` | diseno-base, platos-api | 🟡 | Pantallas de ingredientes, compras, platos y receta con costo en vivo |
