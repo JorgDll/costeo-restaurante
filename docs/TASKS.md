@@ -13,12 +13,12 @@
 | Tarea (rama `wt/…`) | Entrega | Dif. | Estado | Agente / modelo | Issue | Notas |
 |---------------------|---------|:----:|:------:|-----------------|-------|-------|
 | `concepcion` | — | A | ✅* | Claude Code · Opus 5.5 (coordinador) | — | Repo, specs, agentes, skills, hook. *Pasa a ✅ en main cuando Jorge mergee el primer PR. |
+| `scaffold` | S0 | M | 🔵 | OpenCode · `opencode-go/glm-5.3` | — | Worktree `../proyecto-final-wt/scaffold`, API :3001 · web :5174. Monorepo pnpm, TS estricto, Biome, Vitest, Prisma 7, Express 5 + `/health`, env validado |
 
 ## Backlog
 
 | Tarea (rama `wt/…`) | Entrega | Dif. | Modelo sugerido | Depende de | Estado | Notas |
 |---------------------|---------|:----:|-----------------|------------|:------:|-------|
-| `scaffold` | S0 | M | `opencode-go/glm-5.3` | concepcion | 🟡 | Monorepo pnpm (api, web, shared), TS estricto, Biome, Vitest, Prisma 7 + `prisma.config.ts`, Express 5 base + `/health`, validación de variables de entorno (incluye `SMTP_TLS_INSECURE`) |
 | `ci` | S0 | B | `opencode/deepseek-v4.1-flash-free` | scaffold | 🟡 | GitHub Actions: lint, typecheck, test con Postgres 18 |
 | `contenedor` | S0 | M | `opencode-go/minimax-m3` | scaffold | 🟡 | Dockerfile multi-etapa, `compose.yaml` (app, db, mailpit solo para la contingencia local), `.env.example` con Mailpit `localhost:1025` y `SMTP_SECURE=false`, migraciones al arrancar |
 | `diseno-base` | S0 | M | `opencode-go/qwen3.7-plus` + skills UI | scaffold | 🟡 | Tokens, tipografía, layout responsivo, navegación por rol, componentes base. Actualiza DESIGN.md |
