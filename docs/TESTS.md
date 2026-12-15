@@ -19,14 +19,12 @@
 
 ## 2. Cómo ejecutar
 
-> Los comandos estarán disponibles después del scaffold (S0).
+> Disponibles desde el scaffold (S0). Los scripts `test:unit` y `test:int` se agregan cuando existan pruebas que los necesiten.
 
 ```bash
 pnpm test                    # todo el monorepo
 pnpm --filter api test       # solo la API
-pnpm --filter api test:unit  # solo el dominio
-pnpm --filter api test:int   # integración (requiere Postgres; ver abajo)
-pnpm test:coverage           # informe de cobertura (coverage/)
+pnpm --filter api test:coverage  # cobertura v8 con umbral 90 % en src/domain
 ```
 
 Postgres para las pruebas de integración en local:
@@ -80,7 +78,7 @@ Estado: ⬜ por escribir · ✅ pasando · ❌ fallando.
 | IT-S4-02 | `test/invoices.int.test.ts` | Facturar desde la orden sin mover inventario; impuesto según `sellsAlcohol`; anular → líneas `PERDIDA` y fuera de los reportes | AC-S4-01, AC-S4-05 | BR-34, BR-37 | ⬜ |
 | IT-S4-03 | `test/profitability.int.test.ts` | Ranking por ganancia total | O5, AC-S4-06 | BR-38, BR-39 | ⬜ |
 | IT-S4-04 | `test/export.int.test.ts` | Los totales del xlsx y del PDF coinciden con el JSON | O5, AC-S4-07 | BR-40 | ⬜ |
-| IT-INF-01 | `test/health.int.test.ts` | `/health` y validación de variables de entorno | AC-INF-03, 04 | — | ⬜ |
+| IT-INF-01 | `test/health.int.test.ts` · `test/env.test.ts` | `/health`, formato de errores y validación de variables de entorno (sin BD) | AC-INF-03, 04 | — | ✅ |
 
 ### Otras verificaciones
 

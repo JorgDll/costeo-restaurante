@@ -12,6 +12,9 @@
 - Auditoría: `created_at` y `updated_at` en todas las tablas editables.
 - Sin borrado físico de datos con historial: se usa `active boolean` (BR-45).
 - Enums de PostgreSQL vía Prisma.
+- El CLI de Prisma 7 se configura en `apps/api/prisma.config.ts` (schema, migraciones, semilla y URL del datasource); la URL ya no vive en `schema.prisma`.
+- El cliente se genera con `pnpm --filter api prisma generate` en `apps/api/generated/prisma`, cuya ruta se importa desde `src/lib/prisma.ts` y queda fuera de git.
+- El esquema de S0 no tiene modelos: llegan con la tarea `esquema-bd`.
 
 ## 2. Diagrama entidad-relación
 

@@ -122,7 +122,7 @@ flowchart TB
 
 ## 2. Stack
 
-Las versiones exactas se fijan en el scaffold (S0), usando la última versión estable de cada paquete y verificando la documentación vigente con context7.
+Las versiones exactas se fijan en el scaffold (S0), usando la última versión estable de cada paquete y verificando la documentación vigente con context7. Fijadas en S0: Node 24 LTS, TypeScript 7.0, Express 5.3, Zod 4.6, **Prisma 7.10** (la 8 está en RC), Vite 8.4, Vitest 5.1, Biome 2.6, React 19.3.
 
 | Capa | Tecnología | Motivo |
 |------|------------|--------|
@@ -204,7 +204,7 @@ Las versiones exactas se fijan en el scaffold (S0), usando la última versión e
 
 ### Variables de entorno (`.env.example`)
 
-`NODE_ENV`, `PORT` (3000 dentro del contenedor), `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN` (p. ej. `8h`), `CORS_ORIGIN`, `PUBLIC_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_TLS_INSECURE` (`true` solo con `SMTP_HOST=stalwart` o la IP de Fedora: Stalwart presenta un certificado que no coincide con ese nombre; Nodemailer usa entonces `tls.rejectUnauthorized=false`; por defecto `false`), `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `ALERT_EMAIL_TO`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`. Se validan con Zod al arrancar: si falta alguna, la app no arranca y dice cuál falta.
+`NODE_ENV`, `PORT` (3000 dentro del contenedor), `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN` (p. ej. `8h`), `CORS_ORIGIN`, `PUBLIC_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_TLS_INSECURE` (`true` solo con `SMTP_HOST=stalwart` o la IP de Fedora: Stalwart presenta un certificado que no coincide con ese nombre; Nodemailer usa entonces `tls.rejectUnauthorized=false`; por defecto `false`), `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `ALERT_EMAIL_TO`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`. Opcionales y solo para el dev server de Vite: `API_PROXY_TARGET` (destino del proxy `/api`, por defecto `http://localhost:3000`) y `WEB_PORT` (por defecto 5173). Se validan con Zod al arrancar: si falta una requerida, la app no arranca y dice cuál falta.
 
 ## 5. Herramientas de IA y MCP en el desarrollo
 

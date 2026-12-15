@@ -47,7 +47,7 @@ Todas las respuestas de error tienen la misma forma:
 
 | Método | Ruta | Rol | Descripción | Estado |
 |--------|------|-----|-------------|--------|
-| GET | `/health` | público | `{ "status": "ok", "db": "ok", "version": "0.1.0" }`; lo vigila Uptime Kuma | 📝 |
+| GET | `/health` | público | `{ "status": "ok" }`; lo vigila Uptime Kuma. Los campos `db` y `version` se agregan con `esquema-bd` | ✅ |
 
 ### Autenticación y usuarios (Base)
 

@@ -24,7 +24,7 @@ Node 24 + Express 5 + Prisma 7 + PostgreSQL 18 en el backend; React + Vite + Cha
 
 ## Levantar el proyecto
 
-> Disponible después de la tarea `scaffold`/`contenedor` (S0).
+> Contenedores: pendiente de la tarea `contenedor` (S0). Desarrollo local: disponible desde `scaffold`.
 
 ### Opción A: contenedores (recomendada para la demo)
 
@@ -44,15 +44,19 @@ docker compose up -d --build      # o: podman compose up -d --build
 
 ### Opción B: desarrollo local
 
-Requisitos: Node 24, pnpm 10, PostgreSQL 18 (o `docker compose up -d db`).
+Requisitos: Node 24 y pnpm 10 (PostgreSQL 18 llega con `esquema-bd`/`contenedor`).
 
 ```bash
+cp .env.example .env              # valores ficticios de desarrollo
 pnpm install                      # también activa el hook de commits
-pnpm --filter api prisma migrate dev
-pnpm --filter api db:seed
 pnpm dev                          # API :3000 · web :5173
-pnpm test
+pnpm test                         # pnpm test:coverage para el informe del dominio
+pnpm lint && pnpm typecheck
 ```
+
+> Trabajando en un worktree: cambia `PORT`, `WEB_PORT` y `API_PROXY_TARGET` en tu `.env`
+> (p. ej. API :3001, web :5174) para no chocar con el checkout principal.
+> Migraciones y semilla llegan con `esquema-bd` y `semilla-demo`.
 
 ## Documentación (specs)
 
