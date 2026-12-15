@@ -232,7 +232,7 @@ CREATE TABLE "order_lines" (
     "portions" INTEGER NOT NULL,
     "status" "OrderLineStatus" NOT NULL DEFAULT 'TOMADA',
     "unit_price" DECIMAL(12,2),
-    "unit_cost" DECIMAL(12,2),
+    "unit_cost" DECIMAL(14,6),
     "sent_to_kitchen_at" TIMESTAMP(3),
     "loss_reason" "LossReason",
     "loss_note" TEXT,
@@ -268,9 +268,9 @@ CREATE TABLE "invoice_lines" (
     "dish_id" UUID NOT NULL,
     "portions" INTEGER NOT NULL,
     "unit_price" DECIMAL(12,2) NOT NULL,
-    "unit_cost" DECIMAL(12,2) NOT NULL,
+    "unit_cost" DECIMAL(14,6) NOT NULL,
     "line_subtotal" DECIMAL(12,2) NOT NULL,
-    "line_cost" DECIMAL(12,2) NOT NULL,
+    "line_cost" DECIMAL(14,6) NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "invoice_lines_pkey" PRIMARY KEY ("id")

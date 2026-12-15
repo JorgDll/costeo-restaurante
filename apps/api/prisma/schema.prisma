@@ -385,7 +385,7 @@ model OrderLine {
   /// Precio de venta unitario congelado al pasar a EN_COCINA.
   unitPrice       Decimal?        @map("unit_price") @db.Decimal(12, 2)
   /// Costo unitario congelado al pasar a EN_COCINA.
-  unitCost        Decimal?        @map("unit_cost") @db.Decimal(12, 2)
+  unitCost        Decimal?        @map("unit_cost") @db.Decimal(14, 6)
   sentToKitchenAt DateTime?       @map("sent_to_kitchen_at")
   /// Motivo obligatorio si el estado es PERDIDA.
   lossReason      LossReason?     @map("loss_reason")
@@ -442,9 +442,9 @@ model InvoiceLine {
   dish          Dish      @relation(fields: [dishId], references: [id], onDelete: Restrict)
   portions      Int
   unitPrice     Decimal   @map("unit_price") @db.Decimal(12, 2)
-  unitCost      Decimal   @map("unit_cost") @db.Decimal(12, 2)
+  unitCost      Decimal   @map("unit_cost") @db.Decimal(14, 6)
   lineSubtotal  Decimal   @map("line_subtotal") @db.Decimal(12, 2)
-  lineCost      Decimal   @map("line_cost") @db.Decimal(12, 2)
+  lineCost      Decimal   @map("line_cost") @db.Decimal(14, 6)
   createdAt     DateTime  @default(now()) @map("created_at")
 
   @@index([invoiceNumber])

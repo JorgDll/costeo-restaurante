@@ -8,7 +8,7 @@
 
 - Tablas en `snake_case` plural (`@@map`) y modelos de Prisma en `PascalCase` singular.
 - Claves primarias `id` de tipo `uuid` (`@default(uuid())`).
-- Dinero: `numeric(12,2)`. Costos por unidad base: `numeric(14,6)`. Cantidades: `numeric(12,3)`. Porcentajes: `numeric(5,2)`. Nunca `float` (BR-02).
+- Dinero cobrado: `numeric(12,2)`. Costos por unidad base: `numeric(14,6)`. Costos congelados por porción y por línea (`order_lines.unit_cost`, `invoice_lines.unit_cost`, `invoice_lines.line_cost`): `numeric(14,6)` (BR-02, BR-35), para no acumular redondeo en ganancia y pérdidas (BR-38, BR-38b). Cantidades: `numeric(12,3)`. Porcentajes: `numeric(5,2)`. Nunca `float` (BR-02).
 - Auditoría: `created_at` y `updated_at` en todas las tablas editables.
 - Sin borrado físico de datos con historial: se usa `active boolean` (BR-45).
 - Enums de PostgreSQL vía Prisma.
@@ -229,7 +229,7 @@ erDiagram
 | `inventory_movements` (CHECK) | Signo según el tipo (`ENTRADA` > 0, salidas < 0, `AJUSTE` ≠ 0 con motivo no vacío); toda `ENTRADA` tiene `purchase_id` y toda `SALIDA_PREPARACION` tiene `order_line_id`. El stock no negativo **no** es un `CHECK` (es una suma): lo garantiza el servicio (BR-21b). |
 | `invoices` (índice parcial) | `UNIQUE (order_number) WHERE status = 'EMITIDA'`: a lo sumo una factura emitida por orden; `ANULADA` exige `void_reason`. |
 | `invoices.number` | Secuencia (`autoincrement`), sin huecos visibles al usuario. Una orden tiene a lo sumo una factura emitida. |
-| `invoice_lines.unit_price / unit_cost` | Se copian de la línea de orden, congelados al pasar a `EN_COCINA` (BR-35); no se recalculan nunca. |
+| `invoice_lines.unit_price / unit_cost` | `unit_cost` y `line_cost` son `numeric(14,6)`. Se copian de la línea de orden, congelados al pasar a `EN_COCINA` (BR-35); no se recalculan nunca. |
 | `settings.tax_rate_pct` | Se aplica solo si `sells_alcohol = true`; si no, la factura guarda 0 % (BR-34). |
 | `settings` | Una sola fila (`CHECK (id = 1)`), creada por la semilla. `CHECK (min_margin_pct >= 0 AND min_margin_pct < 100)` (BR-18). |
 
