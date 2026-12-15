@@ -1,10 +1,14 @@
 # Costeo de platos y costo operativo para restaurantes
 
+[![CI](https://github.com/JorgDll/costeo-restaurante/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/JorgDll/costeo-restaurante/actions/workflows/ci.yml)
+
 Aplicación web responsiva para que el dueño de un restaurante sepa **cuánto le cuesta cada plato**, **qué margen le deja** y **cuánto le cuesta operar el negocio cada mes**, sin hojas de cálculo.
 
 > Proyecto final de Tópicos Especiales II, UTP, FISC, grupo 1GS-241 (II semestre 2026). Desarrollado con un equipo de agentes de IA: Claude Code como coordinador y OpenCode como trabajadores, bajo la dirección de Jorge.
 
 **Estado:** 🧱 concepción terminada (specs, flujo multiagente). Siguiente: scaffold (S0). Ver [docs/TASKS.md](docs/TASKS.md).
+
+**CI:** GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) corre lint, typecheck, pruebas y `prisma migrate deploy` contra un PostgreSQL 18 real en **cada push a `dev`** y en **cada pull request** hacia `main` o `dev` (AC-INF-02).
 
 ## Qué resuelve
 

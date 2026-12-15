@@ -1,0 +1,105 @@
+# Integración continua (AC-INF-02): en cada push a `dev` y en cada pull request
+# hacia `main` o `dev` corre lint, typecheck, pruebas y las migraciones de Prisma
+# contra un PostgreSQL 18 real (el mismo de docs/ARCHITECTURE.md).
+#
+# Las credenciales y variables de entorno de este archivo son ficticias (BR-46):
+# solo existen dentro del runner y no dan acceso a nada fuera de él.
+name: CI
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [main, dev]
+
+# Dos corridas sobre la misma rama: la nueva cancela la anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  calidad:
+    name: Lint, typecheck y pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: costeo
+          POSTGRES_PASSWORD: costeo
+          POSTGRES_DB: costeo_test
+        ports:
+          - 5432:5432
+        # El job no arranca los pasos hasta que la base acepta conexiones.
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    # Todo el job comparte estas variables. La lista y los valores ficticios
+    # salen de `.env.example`; `apps/api/src/config/env.ts` exige las mismas.
+    env:
+      NODE_ENV: test
+      PORT: "3000"
+      DATABASE_URL: postgresql://costeo:costeo@localhost:5432/costeo_test?schema=public
+      JWT_SECRET: secreto-ficticio-de-ci-suficientemente-largo
+      JWT_EXPIRES_IN: 8h
+      CORS_ORIGIN: http://localhost:5173
+      PUBLIC_URL: http://localhost:3000
+      SMTP_HOST: localhost
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      SMTP_TLS_INSECURE: "false"
+      # Vacías = SMTP sin autenticación (Mailpit local); Stalwart no se usa en CI.
+      SMTP_USER: ""
+      SMTP_PASS: ""
+      SMTP_FROM: "Costeo CI <alertas@demo.local>"
+      ALERT_EMAIL_TO: admin@demo.local
+      SEED_ADMIN_EMAIL: admin@demo.local
+      SEED_ADMIN_PASSWORD: AdminDemo1234
+
+    steps:
+      - name: Descarga el código
+        uses: actions/checkout@v7
+
+      # Sin `version`: pnpm/action-setup lee el `packageManager` del package.json raíz.
+      - name: Instala pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Instala Node 24 con la caché de pnpm
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: pnpm
+
+      - name: Instala las dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Genera el cliente Prisma
+        run: pnpm --filter api exec prisma generate
+
+      - name: Lint (Biome)
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      # Valida de verdad que la migración inicial se aplica en un PostgreSQL 18
+      # limpio: CHECK, índices parciales y vistas escritos a mano incluidos.
+      - name: Aplica las migraciones
+        run: pnpm --filter api exec prisma migrate deploy
+
+      - name: Pruebas
+        run: pnpm test
+
+      - name: Cobertura del dominio (umbral 90 %)
+        run: pnpm --filter api test:coverage
+
+      - name: Build
+        run: pnpm build

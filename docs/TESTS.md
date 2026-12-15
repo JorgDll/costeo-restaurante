@@ -35,7 +35,7 @@ docker compose up -d db      # o: podman compose up -d db
 
 Desde la tarea `esquema-bd`, las pruebas de integración requieren además el cliente Prisma generado: los scripts `dev`, `test`, `test:coverage`, `db:seed` y `typecheck` de la API ya corren `prisma generate` antes de arrancar.
 
-En el CI (GitHub Actions) se usa un `services: postgres:18`.
+El CI usa un `services: postgres:18` y se define en [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (AC-INF-02). Corre en cada push a `dev` y en cada pull request hacia `main` o `dev`, sobre `ubuntu-latest`, con Node 24 y la versión de pnpm del `packageManager`: instala con `--frozen-lockfile` y luego ejecuta, en este orden, `prisma generate`, `pnpm lint`, `pnpm typecheck`, `prisma migrate deploy` (valida que la migración inicial se aplica en un PostgreSQL 18 limpio), `pnpm test`, la cobertura del dominio y `pnpm build`.
 
 ## 3. Matriz de trazabilidad
 
