@@ -35,6 +35,12 @@ docker compose up -d db      # o: podman compose up -d db
 
 Desde la tarea `esquema-bd`, las pruebas de integración requieren además el cliente Prisma generado: los scripts `dev`, `test`, `test:coverage`, `db:seed` y `typecheck` de la API ya corren `prisma generate` antes de arrancar.
 
+### Pruebas de la API sin base de datos
+
+`createApp(env, deps)` recibe los repositorios de datos (`AppDeps`: `users`, `settings`). Las pruebas `test/*.int.test.ts` de autenticación, usuarios, configuración y permisos inyectan los repositorios en memoria de `test/helpers/memory.ts` (`buildTestApp()`), así que corren sin PostgreSQL ni Docker; el hash argon2 y los JWT son los reales. Los repositorios con Prisma (`createPrismaDeps`) se ejercitan en el CI con PostgreSQL 18. Las pruebas que necesiten la BD real se nombran `*.db.test.ts` y deben saltarse solas si `DATABASE_URL` no es alcanzable (aún no hay ninguna).
+
+**Agregar un módulo a IT-AUTH-02:** añade una fila por endpoint a `PROTECTED_ENDPOINTS` en `apps/api/test/helpers/endpoints.ts` (método, ruta, módulo de `PERMISSION_MATRIX` y `read`/`write`) y quita el módulo de `PENDING_MODULES`; la prueba recorre los tres roles y exige `403` donde BR-42 lo niega.
+
 El CI usa un `services: postgres:18` y se define en [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (AC-INF-02). Corre en cada push a `dev` y en cada pull request hacia `main` o `dev`, sobre `ubuntu-latest`, con Node 24 y la versión de pnpm del `packageManager`: instala con `--frozen-lockfile` y luego ejecuta, en este orden, `prisma generate`, `pnpm lint`, `pnpm typecheck`, `prisma migrate deploy` (valida que la migración inicial se aplica en un PostgreSQL 18 limpio), `pnpm test`, la cobertura del dominio y `pnpm build`.
 
 ## 3. Matriz de trazabilidad
@@ -50,6 +56,8 @@ Estado: ⬜ por escribir · ✅ pasando · ❌ fallando.
 | UT-COST-03 | `domain/costing/current-price.test.ts` | Selección del último precio con desempate | AC-S1-03 | BR-06 | ✅ |
 | UT-COST-04 | `domain/costing/waste.test.ts` | Costo efectivo con merma | AC-S1-04 | BR-10 | ✅ |
 | UT-COST-08 | `domain/costing/waste-reference.test.ts` · `packages/shared/src/waste-reference.test.ts` | Catálogo válido (0 ≤ % < 100, claves únicas, coincide con MERMA.md), validación Zod del % explícito, errores tipados BR-11 y reglas de origen REFERENCIA / PERSONALIZADA / SIN_DEFINIR | AC-S1-04 | BR-09, BR-11, BR-11b | ✅ |
+| UT-AUTH-01 | `packages/shared/src/permissions.test.ts` | Matriz BR-42 completa (11 filas × 3 roles, leer y escribir) y helper `redactSalePricing`: INVENTARIO no recibe `salePrice`, `margin` ni `grossProfit` (se aplicará en los endpoints de platos) | AC-AUTH-03, 04 | BR-41, BR-42 | ✅ |
+| UT-AUTH-02 | `packages/shared/src/settings.test.ts` | Esquemas Zod de configuración y usuarios: margen 0 ≤ x < 100, porcentajes como string, correo normalizado | AC-AUTH-05 | BR-02, BR-18, BR-29, BR-34 | ✅ |
 | UT-COST-09 | `domain/costing/decimal.test.ts` | Constructor Decimal aislado de cambios globales y redondeo half-up de dinero y porcentajes negativos al serializar | AC-S1-06 | BR-02 | ✅ |
 | UT-COST-05 | `domain/costing/dish-cost.test.ts` | Suma de líneas, caso de referencia $2.64 | AC-S1-05, O1 | BR-13 | ✅ |
 | UT-COST-06 | `domain/costing/margin.test.ts` | Margen, margen negativo, precio sugerido | AC-S1-06 | BR-17, BR-19 | ✅ |
@@ -68,8 +76,9 @@ Estado: ⬜ por escribir · ✅ pasando · ❌ fallando.
 
 | ID prueba | Archivo | Verifica | Criterio | Regla | Estado |
 |-----------|---------|----------|----------|-------|--------|
-| IT-AUTH-01 | `test/auth.int.test.ts` | Login válido e inválido, token vencido | AC-AUTH-01, 02 | BR-44 | ⬜ |
-| IT-AUTH-02 | `test/permissions.int.test.ts` | Matriz de roles parametrizada (403) | AC-AUTH-03, 04 | BR-42, BR-43 | ⬜ |
+| IT-AUTH-01 | `test/auth.int.test.ts` | Login válido e inválido (401 genérico idéntico para correo inexistente, contraseña errónea e inactivo), `/auth/me`, token ausente, manipulado, vencido o de otro secreto, usuario desactivado | AC-AUTH-01, 02 | BR-44, BR-45 | ✅ |
+| IT-AUTH-02 | `test/permissions.int.test.ts` | Matriz de roles parametrizada (403) sobre `test/helpers/endpoints.ts`; sin token → 401 | AC-AUTH-02, 03 | BR-42, BR-43 | ✅ |
+| IT-AUTH-03 | `test/users.int.test.ts`, `test/settings.int.test.ts`, `test/bootstrap.test.ts` | CRUD de usuarios (hash argon2, 409 por correo repetido, desactivar sin borrar), validación de `/settings` (margen < 100, porcentajes como string) | AC-AUTH-05 | BR-02, BR-18, BR-29, BR-34, BR-41, BR-44, BR-45 | ✅ |
 | IT-S1-01 | `test/dishes.int.test.ts` | `GET /dishes/:id` con desglose, tiempo < 300 ms | O1 | BR-13, BR-17 | ⬜ |
 | IT-S1-02 | `test/recalc.int.test.ts` | Una compra nueva cambia el costo de N platos y reevalúa las alertas | O2, AC-S1-08 | BR-14, BR-15 | ⬜ |
 | IT-S1-03 | `test/ingredients.int.test.ts` | Borrar un ingrediente en uso → 409 | AC-S1-09 | BR-45 | ⬜ |

@@ -38,6 +38,7 @@ Node 24 + TypeScript, Express 5, Prisma ORM 7, PostgreSQL 18, React 19 + Vite + 
 | Cliente Prisma | `pnpm --filter api prisma generate` (lo corren antes `dev`, `test`, `test:coverage`, `db:seed` y `typecheck` de la API) |
 | Migración | `pnpm --filter api prisma migrate dev --name <cambio>` (requiere Postgres y los modelos de `esquema-bd`) |
 | Semilla | `pnpm --filter api db:seed` |
+| Primer ADMIN de la demo (idempotente; usa `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD`) | `pnpm --filter api db:create-admin` |
 | Contenedor | `docker compose up -d --build` o `podman compose up -d --build` → http://localhost:3006 |
 
 Antes de escribir código que use una librería, consulta su documentación vigente (MCP context7).

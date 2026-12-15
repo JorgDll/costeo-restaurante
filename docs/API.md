@@ -56,13 +56,19 @@ Otros errores 4xx de los middlewares de Express (p. ej. charset no soportado →
 
 | Método | Ruta | Rol | Descripción | Estado |
 |--------|------|-----|-------------|--------|
-| POST | `/auth/login` | público | Devuelve el token y el usuario | 📝 |
-| GET | `/auth/me` | A I R | Usuario actual | 📝 |
-| GET | `/users` | A | Lista de usuarios | 📝 |
-| POST | `/users` | A | Crear un usuario | 📝 |
-| PATCH | `/users/:id` | A | Editar, cambiar el rol o desactivar | 📝 |
-| GET | `/settings` | A | Configuración | 📝 |
-| PUT | `/settings` | A | Actualizar el margen mínimo, `sellsAlcohol` y `taxRatePct` (BR-34), las cargas `cssPct`, `eduInsurancePct` y `occupationalRiskPct` (BR-29) y el correo de alertas | 📝 |
+| POST | `/auth/login` | público | Devuelve el token y el usuario. Credenciales inválidas, correo inexistente o usuario inactivo: el mismo `401` genérico | ✅ |
+| GET | `/auth/me` | A I R | Usuario actual | ✅ |
+| GET | `/users` | A | Lista paginada de usuarios (`?page=1&pageSize=20`, máximo 100) | ✅ |
+| POST | `/users` | A | Crear un usuario (`email`, `fullName`, `role`, `password` de 8 a 128 caracteres) → `201`; correo repetido → `409` | ✅ |
+| PATCH | `/users/:id` | A | Editar (`email`, `fullName`, `password`), cambiar el rol o desactivar (`active: false`); no se borran (BR-45). Un admin no puede desactivarse ni quitarse el rol a sí mismo (`409`) | ✅ |
+| GET | `/settings` | A | Configuración | ✅ |
+| PUT | `/settings` | A | Actualizar el margen mínimo (`minMarginPct`, 0 ≤ x < 100, BR-18), `sellsAlcohol` y `taxRatePct` (BR-34), las cargas `cssPct`, `eduInsurancePct` y `occupationalRiskPct` (BR-29) y `alertEmailTo`. Acepta un subconjunto de campos (al menos uno); los porcentajes van como string decimal con hasta 2 decimales | ✅ |
+
+Notas:
+
+- El token es un JWT HS256 firmado con `JWT_SECRET` que vence según `JWT_EXPIRES_IN` (por defecto `8h`). En cada petición la API vuelve a leer al usuario: si fue desactivado responde `401` y un cambio de rol aplica de inmediato.
+- Ninguna respuesta incluye el hash de la contraseña (AC-AUTH-05). Los correos se normalizan a minúsculas.
+- Los errores de rol usan `403 FORBIDDEN`; la matriz BR-42 vive en `packages/shared/src/permissions.ts` y los routers la aplican con `requirePermission(<módulo>, "read" | "write")`.
 
 ```bash
 curl -X POST http://localhost:3006/api/v1/auth/login \
@@ -74,9 +80,35 @@ curl -X POST http://localhost:3006/api/v1/auth/login \
 {
   "token": "eyJhbGciOi...",
   "expiresIn": "8h",
-  "user": { "id": "5b1c…", "email": "admin@demo.local", "fullName": "Admin Demo", "role": "ADMIN" }
+  "user": { "id": "5b1c…", "email": "admin@demo.local", "fullName": "Administrador Demo", "role": "ADMIN", "active": true, "createdAt": "2026-12-15T17:00:00.000Z" }
 }
 ```
+
+Credenciales inválidas (`401`):
+
+```json
+{ "error": { "code": "UNAUTHENTICATED", "message": "Correo o contraseña incorrectos." } }
+```
+
+```bash
+curl -X PUT http://localhost:3006/api/v1/settings \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"minMarginPct":"35.00","sellsAlcohol":true,"taxRatePct":"7.00"}'
+```
+
+```json
+{
+  "minMarginPct": "35.00",
+  "sellsAlcohol": true,
+  "taxRatePct": "7.00",
+  "cssPct": "13.25",
+  "eduInsurancePct": "1.50",
+  "occupationalRiskPct": "2.10",
+  "alertEmailTo": "admin@demo.local"
+}
+```
+
+Un `minMarginPct` de `"100"` responde `400 VALIDATION_ERROR` con `details: [{ "path": "minMarginPct", "message": "Debe ser un decimal con hasta 2 decimales, mayor o igual que 0 y menor que 100." }]`.
 
 ### Ingredientes y compras (S1)
 
