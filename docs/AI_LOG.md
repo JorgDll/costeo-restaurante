@@ -15,6 +15,29 @@
 
 ---
 
+## 2026-12-15 · motor-costos y esquema-bd · OpenCode (Kimi K3.1 Pro, GLM 5.4) y Claude Code (Sonnet 5.5) · trabajadores (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge pidió lanzar `esquema-bd` en paralelo con `motor-costos`. Durante la revisión aprobó dos reglas: BR-05 (precio de compra mayor que 0) y BR-18 (margen mínimo menor que 100 %). También activó los modelos alojados en China.
+
+**Respuesta del agente / plan propuesto:**
+- `motor-costos` se asignó a `kimi-k3.1-pro`. `esquema-bd` se asignó primero a `deepseek-v4-pro`, que estaba bloqueado por región, y después a `glm-5.4`.
+- No hay Postgres local, así que la migración se genera sin base de datos con `prisma migrate diff`.
+- Cuando se agotó el cupo de 5 h de Go, `esquema-bd` pasó al trabajador de respaldo de Claude (Sonnet 5.5), según AGENTS.md.
+
+**Resultado:**
+- **motor-costos:**
+  - Fórmulas BR-04 a BR-21 con decimal exacto, catálogo de merma y 100 % de cobertura.
+  - El issue #2 (validar la merma explícita, errores tipados y Decimal aislado) lo resolvió el mismo modelo y se cerró.
+  - Queda 🟨.
+- **esquema-bd:**
+  - 15 tablas, 14 enums y una migración con restricciones CHECK comentadas por regla, vistas e índices.
+  - Sonnet revisó lo que hizo glm-5.4, arregló la prueba que fallaba y añadió BR-05 y BR-18.
+  - El coordinador detectó que los costos congelados a 2 decimales violaban BR-02. Ahora se guardan como `numeric(14,6)`.
+  - 123 pruebas en verde. Queda 🟨.
+  - Falta aplicar la migración en un Postgres real, que llegará con `ci` o `contenedor`.
+
+---
+
 ## 2026-12-15 · br-05-br-18 · Claude Code – Opus 5.5 · coordinador
 
 **Mensaje recibido del usuario:** Jorge aprobó que el margen mínimo esté entre 0 y menos de 100 % y que el precio de una compra sea mayor que 0. Además activó en OpenCode los modelos alojados en China.

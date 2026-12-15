@@ -15,7 +15,7 @@
 | `concepcion` | — | A | ✅* | Claude Code · Opus 5.5 (coordinador) | — | Repo, specs, agentes, skills, hook. *Pasa a ✅ en main cuando Jorge mergee el primer PR. |
 | `scaffold` | S0 | M | 🟨 | OpenCode · `opencode-go/glm-5.3` | [#1](https://github.com/JorgDll/costeo-restaurante/issues/1) (cerrado) | Monorepo pnpm, TS estricto, Biome, Vitest, Prisma 7, Express 5 + `/health`, env validado. Pasa a ✅ con el PR a main |
 | `motor-costos` | S1 | A | 🟨 | OpenCode · `opencode-go/kimi-k3.1-pro` | [#2](https://github.com/JorgDll/costeo-restaurante/issues/2) (cerrado) | Worktree `../proyecto-final-wt/motor-costos`, API :3002 · web :5175. `domain/costing` puro + catálogo `waste-reference.ts` + UT-COST-01 a 08 |
-| `esquema-bd` | S0 | A | 🔵 | OpenCode · `opencode-go/glm-5.4` → Claude Code · Sonnet 5.5 (cupo de Go agotado) | — | Worktree `../proyecto-final-wt/esquema-bd`, API :3003 · web :5176. `schema.prisma` completo según DATABASE.md + migración inicial (generada sin BD con `migrate diff`; se aplica en CI/contenedor) |
+| `esquema-bd` | S0 | A | 🟨 | OpenCode · `opencode-go/glm-5.4` → Claude Code · Sonnet 5.5 (cupo de Go agotado) | — | 15 tablas, 14 enums, migración init con CHECK por regla (incluye BR-05 y BR-18), vistas e índices; costos congelados en `numeric(14,6)`. Aplicación real contra Postgres pendiente de `ci`/`contenedor` |
 
 ## Backlog
 
