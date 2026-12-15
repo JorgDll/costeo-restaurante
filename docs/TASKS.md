@@ -13,7 +13,7 @@
 | Tarea (rama `wt/…`) | Entrega | Dif. | Estado | Agente / modelo | Issue | Notas |
 |---------------------|---------|:----:|:------:|-----------------|-------|-------|
 | `concepcion` | — | A | ✅* | Claude Code · Opus 5.5 (coordinador) | — | Repo, specs, agentes, skills, hook. *Pasa a ✅ en main cuando Jorge mergee el primer PR. |
-| `scaffold` | S0 | M | 🔵 | OpenCode · `opencode-go/glm-5.3` | — | Worktree `../proyecto-final-wt/scaffold`, API :3001 · web :5174. Monorepo pnpm, TS estricto, Biome, Vitest, Prisma 7, Express 5 + `/health`, env validado |
+| `scaffold` | S0 | M | 🔁 | OpenCode · `opencode-go/glm-5.3` | [#1](https://github.com/JorgDll/costeo-restaurante/issues/1) | Worktree `../proyecto-final-wt/scaffold`, API :3001 · web :5174. Monorepo pnpm, TS estricto, Biome, Vitest, Prisma 7, Express 5 + `/health`, env validado |
 
 ## Backlog
 
