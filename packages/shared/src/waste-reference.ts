@@ -1,7 +1,23 @@
+import { z } from "zod";
+
 export const WASTE_ORIGINS = ["REFERENCIA", "PERSONALIZADA", "SIN_DEFINIR"] as const;
 export type WasteOrigin = (typeof WASTE_ORIGINS)[number];
 
 export type WasteBaseUnit = "G" | "ML" | "U";
+
+const UNSIGNED_DECIMAL_PATTERN = /^\d+(?:\.\d+)?$/;
+
+function isBelowOneHundred(value: string): boolean {
+  const integerPart = value.split(".", 1)[0] ?? "";
+  const significantIntegerPart = integerPart.replace(/^0+/, "");
+  return significantIntegerPart.length <= 2;
+}
+
+/** BR-09: porcentaje decimal exacto serializado, dentro de 0 ≤ merma < 100. */
+export const wastePctSchema = z
+  .string()
+  .regex(UNSIGNED_DECIMAL_PATTERN, "wastePct debe ser un decimal válido y no negativo")
+  .refine(isBelowOneHundred, { error: "wastePct debe ser menor que 100" });
 
 export interface WasteReference {
   readonly key: string;
@@ -255,6 +271,20 @@ export interface WasteSelection {
   wasteReferenceKey: string | null;
 }
 
+export type WasteReferenceErrorCode = "WASTE_REFERENCE_NOT_FOUND" | "WASTE_PCT_REQUIRED";
+
+/** Error 400 traducible por la API, con la regla de negocio que lo originó. */
+export class WasteReferenceError extends Error {
+  readonly code: WasteReferenceErrorCode;
+  readonly rule = "BR-11" as const;
+
+  constructor(code: WasteReferenceErrorCode, message: string) {
+    super(message);
+    this.name = "WasteReferenceError";
+    this.code = code;
+  }
+}
+
 /**
  * BR-11: un valor explícito es PERSONALIZADA; si solo hay referencia se copia;
  * sin ambos queda 0 y SIN_DEFINIR. La referencia elegida se conserva como metadato.
@@ -263,12 +293,15 @@ export function resolveWaste(selection: WasteSelectionInput): WasteSelection {
   const referenceKey = selection.wasteReferenceKey ?? null;
   const reference = referenceKey === null ? undefined : getWasteReference(referenceKey);
   if (referenceKey !== null && reference === undefined) {
-    throw new Error(`La referencia de merma ${referenceKey} no existe`);
+    throw new WasteReferenceError(
+      "WASTE_REFERENCE_NOT_FOUND",
+      `La referencia de merma ${referenceKey} no existe`,
+    );
   }
 
   if (selection.wastePct !== undefined) {
     return {
-      wastePct: selection.wastePct,
+      wastePct: wastePctSchema.parse(selection.wastePct),
       wasteOrigin: "PERSONALIZADA",
       wasteReferenceKey: referenceKey,
     };
@@ -277,7 +310,10 @@ export function resolveWaste(selection: WasteSelectionInput): WasteSelection {
   if (reference !== undefined) {
     // MERMA.md no da un % para limon: no se inventa 0 ni se marca como referencia numérica.
     if (reference.wastePct === null) {
-      throw new Error(`La referencia ${referenceKey} no define un porcentaje de merma`);
+      throw new WasteReferenceError(
+        "WASTE_PCT_REQUIRED",
+        `La referencia ${referenceKey} exige un porcentaje de merma explícito`,
+      );
     }
     // BR-11b: se devuelve un valor copiado, nunca un enlace mutable al catálogo.
     return {

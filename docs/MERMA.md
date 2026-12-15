@@ -15,6 +15,8 @@
 
 **Origen del valor:**
 
+> Si se indica un % explícito junto a una referencia, ese valor prevalece con origen `PERSONALIZADA` y la clave de referencia se conserva como metadato. `limon` no tiene un % en el catálogo: elegir esa referencia exige indicar un % explícito; nunca se copia 0 automáticamente (BR-11).
+
 - **USDA FBG:** *USDA Food Buying Guide for Child Nutrition Programs*, columna "1 lb AP = x lb ready-to-cook/serve". La merma es 100 − x × 100.
 - **US Foods:** guía de rendimientos de productos frescos.
 - **Estimación:** valor aproximado sin una fuente directa en crudo. Es el primero que conviene reemplazar con una prueba de rendimiento.

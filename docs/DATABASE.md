@@ -212,7 +212,7 @@ erDiagram
 | Tabla.campo | Regla |
 |-------------|-------|
 | `ingredients.waste_pct` | `NOT NULL DEFAULT 0`, `CHECK (waste_pct >= 0 AND waste_pct < 100)` (BR-09). Merma en crudo, sin pérdida por cocción. |
-| `ingredients.waste_origin` | `REFERENCIA` si el valor se copió de la tabla de referencia, `PERSONALIZADA` si la cocina lo cambió, `SIN_DEFINIR` si no hay referencia ni valor (BR-11). Editar `waste_pct` a mano lo pasa a `PERSONALIZADA`. |
+| `ingredients.waste_origin` | `REFERENCIA` si el valor se copió de la tabla de referencia, `PERSONALIZADA` si la cocina indicó o cambió `waste_pct`, `SIN_DEFINIR` si no hay referencia ni valor (BR-11). Un % explícito junto a una referencia válida prevalece como `PERSONALIZADA` y conserva `waste_reference_key`. La referencia `limon` no define % y exige uno explícito. |
 | `ingredients.waste_reference_key` | Clave del catálogo `packages/shared/src/waste-reference.ts` ([MERMA.md](MERMA.md)); `NULL` si no se eligió. El valor se copia, no se enlaza (BR-11b). |
 | `ingredients.default_purchase_unit` | Debe ser de la misma familia que `base_unit` (BR-04); se valida en Zod y en el servicio. |
 | `purchases.unit_cost_base` | Se guarda al registrar: `total_price / (quantity × factor)` (BR-05). El costo vigente de un ingrediente es el `unit_cost_base` de su compra más reciente (`purchased_at DESC, created_at DESC`, BR-06). |

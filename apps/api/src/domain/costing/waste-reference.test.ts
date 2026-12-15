@@ -1,4 +1,9 @@
-import { getWasteReference, resolveWaste, WASTE_REFERENCES } from "@costeo/shared";
+import {
+  getWasteReference,
+  resolveWaste,
+  WASTE_REFERENCES,
+  WasteReferenceError,
+} from "@costeo/shared";
 import Decimal from "decimal.js";
 import { describe, expect, it } from "vitest";
 
@@ -110,8 +115,24 @@ describe("UT-COST-08 catálogo de merma", () => {
     expect(resolveWaste({ wasteReferenceKey: "cebolla" }).wastePct).toBe("12");
   });
 
-  it("BR-11 no inventa un porcentaje para una referencia documentada como no aplicable", () => {
-    expect(() => resolveWaste({ wasteReferenceKey: "limon" })).toThrow("no define un porcentaje");
-    expect(() => resolveWaste({ wasteReferenceKey: "inexistente" })).toThrow("no existe");
+  it.each(["-5", "100", "abc", ""])(
+    "BR-09/BR-11 rechaza el porcentaje explícito inválido %j",
+    (wastePct) => {
+      expect(() => resolveWaste({ wasteReferenceKey: "cebolla", wastePct })).toThrow();
+    },
+  );
+
+  it("BR-11 exige un porcentaje explícito para limon con un error tipado", () => {
+    expect(() => resolveWaste({ wasteReferenceKey: "limon" })).toThrow(WasteReferenceError);
+    expect(() => resolveWaste({ wasteReferenceKey: "limon" })).toThrow(
+      expect.objectContaining({ code: "WASTE_PCT_REQUIRED", rule: "BR-11" }),
+    );
+  });
+
+  it("BR-11 rechaza una clave inexistente con un error tipado", () => {
+    expect(() => resolveWaste({ wasteReferenceKey: "inexistente" })).toThrow(WasteReferenceError);
+    expect(() => resolveWaste({ wasteReferenceKey: "inexistente" })).toThrow(
+      expect.objectContaining({ code: "WASTE_REFERENCE_NOT_FOUND", rule: "BR-11" }),
+    );
   });
 });
