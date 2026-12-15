@@ -1,13 +1,16 @@
-import Decimal from "decimal.js";
+import BaseDecimal from "decimal.js";
 import { CostingError, type CostingRule } from "./errors";
 
-export { Decimal };
+const D = BaseDecimal.clone({ precision: 40, rounding: BaseDecimal.ROUND_HALF_UP });
+
+export { D as Decimal };
+export type Decimal = BaseDecimal;
 
 /** Los servicios convierten Prisma.Decimal con toString() antes de entrar al dominio. */
 export type DecimalInput = string | Decimal;
 
 export function toDecimal(value: DecimalInput): Decimal {
-  return value instanceof Decimal ? value : new Decimal(value);
+  return value instanceof D ? value : new D(value.toString());
 }
 
 export function finiteDecimal(value: DecimalInput, field: string, rule: CostingRule): Decimal {
@@ -42,13 +45,13 @@ export function nonNegativeDecimal(value: DecimalInput, field: string, rule: Cos
 
 /** BR-02: el redondeo half-up ocurre únicamente al serializar para presentación. */
 export function serializeMoney(value: DecimalInput): string {
-  return finiteDecimal(value, "value", "BR-02").toFixed(2, Decimal.ROUND_HALF_UP);
+  return finiteDecimal(value, "value", "BR-02").toFixed(2, D.ROUND_HALF_UP);
 }
 
 export function serializeBaseUnitCost(value: DecimalInput): string {
-  return finiteDecimal(value, "value", "BR-02").toFixed(4, Decimal.ROUND_HALF_UP);
+  return finiteDecimal(value, "value", "BR-02").toFixed(4, D.ROUND_HALF_UP);
 }
 
 export function serializePercentage(value: DecimalInput): string {
-  return finiteDecimal(value, "value", "BR-02").toFixed(1, Decimal.ROUND_HALF_UP);
+  return finiteDecimal(value, "value", "BR-02").toFixed(1, D.ROUND_HALF_UP);
 }

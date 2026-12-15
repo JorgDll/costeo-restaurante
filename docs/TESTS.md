@@ -50,6 +50,7 @@ Estado: ⬜ por escribir · ✅ pasando · ❌ fallando.
 | UT-COST-03 | `domain/costing/current-price.test.ts` | Selección del último precio con desempate | AC-S1-03 | BR-06 | ✅ |
 | UT-COST-04 | `domain/costing/waste.test.ts` | Costo efectivo con merma | AC-S1-04 | BR-10 | ✅ |
 | UT-COST-08 | `domain/costing/waste-reference.test.ts` · `packages/shared/src/waste-reference.test.ts` | Catálogo válido (0 ≤ % < 100, claves únicas, coincide con MERMA.md), validación Zod del % explícito, errores tipados BR-11 y reglas de origen REFERENCIA / PERSONALIZADA / SIN_DEFINIR | AC-S1-04 | BR-09, BR-11, BR-11b | ✅ |
+| UT-COST-09 | `domain/costing/decimal.test.ts` | Constructor Decimal aislado de cambios globales y redondeo half-up de dinero y porcentajes negativos al serializar | AC-S1-06 | BR-02 | ✅ |
 | UT-COST-05 | `domain/costing/dish-cost.test.ts` | Suma de líneas, caso de referencia $2.64 | AC-S1-05, O1 | BR-13 | ✅ |
 | UT-COST-06 | `domain/costing/margin.test.ts` | Margen, margen negativo, precio sugerido | AC-S1-06 | BR-17, BR-19 | ✅ |
 | UT-COST-07 | `domain/costing/dish-cost.test.ts` | Costo incompleto cuando falta un precio | AC-S1-07 | BR-08 | ✅ |
