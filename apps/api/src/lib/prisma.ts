@@ -7,8 +7,8 @@ let instance: PrismaClient | undefined;
 
 /**
  * Cliente Prisma compartido (singleton) sobre el adaptador de PostgreSQL.
- * El esquema llega con la tarea `esquema-bd`; hasta entonces el cliente
- * existe pero no tiene modelos.
+ * Los modelos están en prisma/schema.prisma (docs/DATABASE.md). El cliente se
+ * regenera con `prisma generate`, que ya corren dev, test, typecheck y db:seed.
  */
 export function getPrisma(): PrismaClient {
   instance ??= new PrismaClient({

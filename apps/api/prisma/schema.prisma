@@ -1,7 +1,18 @@
-// Modelo de datos: la fuente de verdad es docs/DATABASE.md.
-// Los modelos llegan con la tarea `esquema-bd` (S0); aquí solo va la base
-// del generador y el datasource. El cliente se genera en generated/prisma
-// (ignorado en git) con: pnpm --filter api prisma generate
+// Modelo de datos. La fuente de verdad es docs/DATABASE.md: si cambia este
+// archivo, se actualiza allí en el mismo commit.
+//
+// Convenciones:
+// - Modelos en PascalCase singular y campos en camelCase; tablas y columnas en
+//   snake_case mediante @@map / @map.
+// - Dinero, cantidades y porcentajes con Decimal exacto, nunca Float (BR-02):
+//   dinero numeric(12,2), costos por unidad base numeric(14,6), cantidades
+//   numeric(12,3) y porcentajes numeric(5,2).
+// - IDs uuid, salvo orders e invoices (número consecutivo).
+// - created_at en todas las tablas; updated_at solo donde las filas se editan.
+// - Las relaciones usan onDelete: Restrict porque nada con historial se borra:
+//   se desactiva (BR-45).
+// - Lo que Prisma no expresa (CHECK, índices parciales, vistas) está escrito a
+//   mano al final de la migración inicial (prisma/migrations/*_init).
 
 generator client {
   provider            = "prisma-client"
@@ -13,4 +24,429 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Enums (DATABASE.md §3). Los tipos de PostgreSQL conservan estos nombres.
+// ---------------------------------------------------------------------------
+
+/// Rol del usuario; uno por usuario (BR-41).
+enum Role {
+  ADMIN
+  INVENTARIO
+  RRHH
+}
+
+/// Unidad base del ingrediente: las recetas y el inventario siempre la usan (BR-03).
+enum BaseUnit {
+  G
+  ML
+  U
+}
+
+/// Unidad de compra y su familia: KG/G, L/ML, U (BR-04).
+enum PurchaseUnit {
+  KG
+  G
+  L
+  ML
+  U
+}
+
+/// Tipo de movimiento de inventario (BR-20). No hay salida por venta ni reverso
+/// de anulación: el inventario sale al pasar a "En cocina" (BR-21) y anular una
+/// factura no lo devuelve (BR-37).
+enum MovementType {
+  ENTRADA
+  SALIDA_PREPARACION
+  SALIDA_MERMA
+  AJUSTE
+}
+
+/// Estado de una orden: se cierra cuando todas sus líneas están FACTURADA, CANCELADA o PERDIDA.
+enum OrderStatus {
+  ABIERTA
+  CERRADA
+}
+
+/// Ciclo de una línea de orden (BR-21a): TOMADA → EN_COCINA → FACTURADA,
+/// TOMADA → CANCELADA y EN_COCINA → PERDIDA. No hay otras transiciones.
+enum OrderLineStatus {
+  TOMADA
+  EN_COCINA
+  FACTURADA
+  CANCELADA
+  PERDIDA
+}
+
+/// Motivo obligatorio de una línea PERDIDA (BR-21a, BR-37).
+enum LossReason {
+  CLIENTE_SE_FUE
+  CAMBIO_DE_PLATO
+  NO_PAGO
+  DEVOLUCION
+  FACTURA_ANULADA
+  OTRO
+}
+
+/// Solo hay alertas de margen (BR-22) y de stock bajo (BR-23): el stock nunca
+/// puede quedar negativo (BR-21b), así que no existe STOCK_NEGATIVO.
+enum AlertType {
+  MARGEN_BAJO
+  STOCK_BAJO
+}
+
+enum AlertStatus {
+  ACTIVA
+  RESUELTA
+}
+
+/// De dónde viene el porcentaje de merma del ingrediente (BR-11, BR-11b).
+enum WasteOrigin {
+  REFERENCIA
+  PERSONALIZADA
+  SIN_DEFINIR
+}
+
+/// Un empleado es de salario fijo o por hora (BR-26).
+enum PayType {
+  FIJO
+  POR_HORA
+}
+
+/// Categoría y periodicidad de un gasto fijo (BR-30).
+enum ExpenseCategory {
+  ALQUILER
+  ELECTRICIDAD
+  GAS
+  AGUA
+  INTERNET
+  OTROS
+}
+
+enum Periodicity {
+  MENSUAL
+  ANUAL
+}
+
+/// Una factura se emite o se anula; no se borra ni se edita (BR-37).
+enum InvoiceStatus {
+  EMITIDA
+  ANULADA
+}
+
+// ---------------------------------------------------------------------------
+// Modelos (DATABASE.md §2 y §4)
+// ---------------------------------------------------------------------------
+
+/// Usuario del sistema con un solo rol. Se desactiva, no se borra (BR-41, BR-45).
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  fullName     String   @map("full_name")
+  role         Role
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  purchases          Purchase[]
+  inventoryMovements InventoryMovement[]
+  orders             Order[]
+  invoices           Invoice[]
+
+  @@map("users")
+}
+
+/// Configuración global del restaurante: una sola fila, con id = 1 (la crea la semilla).
+model Setting {
+  id                  Int      @id @default(1)
+  minMarginPct        Decimal  @default(30.00) @map("min_margin_pct") @db.Decimal(5, 2)
+  sellsAlcohol        Boolean  @default(false) @map("sells_alcohol")
+  taxRatePct          Decimal  @default(7.00) @map("tax_rate_pct") @db.Decimal(5, 2)
+  cssPct              Decimal  @default(13.25) @map("css_pct") @db.Decimal(5, 2)
+  eduInsurancePct     Decimal  @default(1.50) @map("edu_insurance_pct") @db.Decimal(5, 2)
+  occupationalRiskPct Decimal  @default(2.10) @map("occupational_risk_pct") @db.Decimal(5, 2)
+  alertEmailTo        String   @map("alert_email_to")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@map("settings")
+}
+
+/// Ingrediente con su unidad base, su merma y su stock mínimo. Se desactiva, no se borra (BR-45).
+model Ingredient {
+  id                  String       @id @default(uuid()) @db.Uuid
+  name                String       @unique
+  category            String
+  baseUnit            BaseUnit     @map("base_unit")
+  defaultPurchaseUnit PurchaseUnit @map("default_purchase_unit")
+  wastePct            Decimal      @default(0) @map("waste_pct") @db.Decimal(5, 2)
+  wasteOrigin         WasteOrigin  @default(SIN_DEFINIR) @map("waste_origin")
+  wasteReferenceKey   String?      @map("waste_reference_key")
+  minStock            Decimal      @default(0) @map("min_stock") @db.Decimal(12, 3)
+  active              Boolean      @default(true)
+  createdAt           DateTime     @default(now()) @map("created_at")
+  updatedAt           DateTime     @updatedAt @map("updated_at")
+
+  purchases          Purchase[]
+  inventoryMovements InventoryMovement[]
+  recipeItems        RecipeItem[]
+  alerts             Alert[]
+
+  @@map("ingredients")
+}
+
+/// Compra registrada: es inmutable y queda como historial de precios (BR-06, BR-07).
+model Purchase {
+  id           String       @id @default(uuid()) @db.Uuid
+  ingredientId String       @map("ingredient_id") @db.Uuid
+  ingredient   Ingredient   @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  purchasedAt  DateTime     @map("purchased_at") @db.Date
+  quantity     Decimal      @db.Decimal(12, 3)
+  unit         PurchaseUnit
+  totalPrice   Decimal      @map("total_price") @db.Decimal(12, 2)
+  /// Costo por unidad base calculado al registrar la compra (BR-05).
+  unitCostBase Decimal      @map("unit_cost_base") @db.Decimal(14, 6)
+  supplier     String?
+  createdById  String       @map("created_by") @db.Uuid
+  createdBy    User         @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt    DateTime     @default(now()) @map("created_at")
+
+  inventoryMovements InventoryMovement[]
+
+  // Costo vigente: la compra más reciente de cada ingrediente (BR-06).
+  @@index([ingredientId, purchasedAt(sort: Desc)])
+  @@map("purchases")
+}
+
+/// Movimiento de inventario en unidad base, con signo. El stock es la suma de movimientos (BR-20).
+model InventoryMovement {
+  id           String       @id @default(uuid()) @db.Uuid
+  ingredientId String       @map("ingredient_id") @db.Uuid
+  ingredient   Ingredient   @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  type         MovementType
+  quantityBase Decimal      @map("quantity_base") @db.Decimal(12, 3)
+  reason       String
+  /// Solo en las ENTRADA: la compra que genera el movimiento.
+  purchaseId   String?      @map("purchase_id") @db.Uuid
+  purchase     Purchase?    @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  /// Solo en las SALIDA_PREPARACION: la línea de orden que consume el ingrediente (BR-21).
+  orderLineId  String?      @map("order_line_id") @db.Uuid
+  orderLine    OrderLine?   @relation(fields: [orderLineId], references: [id], onDelete: Restrict)
+  createdById  String       @map("created_by") @db.Uuid
+  createdBy    User         @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  occurredAt   DateTime     @map("occurred_at")
+  createdAt    DateTime     @default(now()) @map("created_at")
+
+  @@index([ingredientId])
+  @@map("inventory_movements")
+}
+
+/// Plato a la venta. Su costo y su margen no se guardan: se derivan de la receta (BR-14).
+model Dish {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  category  String
+  /// Precio de venta sin impuesto, mayor que 0 (BR-16).
+  salePrice Decimal  @map("sale_price") @db.Decimal(12, 2)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  recipeItems  RecipeItem[]
+  orderLines   OrderLine[]
+  alerts       Alert[]
+  invoiceLines InvoiceLine[]
+
+  @@map("dishes")
+}
+
+/// Línea de receta: cantidad neta en crudo, por una porción, en la unidad base (BR-12).
+model RecipeItem {
+  id              String     @id @default(uuid()) @db.Uuid
+  dishId          String     @map("dish_id") @db.Uuid
+  dish            Dish       @relation(fields: [dishId], references: [id], onDelete: Restrict)
+  ingredientId    String     @map("ingredient_id") @db.Uuid
+  ingredient      Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  netQuantityBase Decimal    @map("net_quantity_base") @db.Decimal(12, 3)
+  createdAt       DateTime   @default(now()) @map("created_at")
+
+  // Los platos que usan un ingrediente se buscan por ingredient_id (BR-15).
+  @@unique([dishId, ingredientId])
+  @@index([ingredientId])
+  @@map("recipe_items")
+}
+
+/// Alerta de margen (de un plato) o de stock (de un ingrediente) (BR-22, BR-23).
+model Alert {
+  id            String      @id @default(uuid()) @db.Uuid
+  type          AlertType
+  /// Ingrediente de una alerta STOCK_BAJO.
+  ingredientId  String?     @map("ingredient_id") @db.Uuid
+  ingredient    Ingredient? @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  /// Plato de una alerta MARGEN_BAJO.
+  dishId        String?     @map("dish_id") @db.Uuid
+  dish          Dish?       @relation(fields: [dishId], references: [id], onDelete: Restrict)
+  status        AlertStatus @default(ACTIVA)
+  message       String
+  /// Valor observado y umbral que la disparon: margen (%) o stock, según el tipo.
+  observedValue Decimal     @map("observed_value") @db.Decimal(14, 6)
+  threshold     Decimal     @db.Decimal(14, 6)
+  triggeredAt   DateTime    @default(now()) @map("triggered_at")
+  resolvedAt    DateTime?   @map("resolved_at")
+  emailSent     Boolean     @default(false) @map("email_sent")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  // Una sola alerta ACTIVA por objeto y tipo (BR-24): dos índices únicos
+  // parciales escritos a mano en la migración inicial.
+  @@map("alerts")
+}
+
+/// Empleado de salario fijo o por hora. Se desactiva, no se borra (BR-26, BR-45).
+model Employee {
+  id            String    @id @default(uuid()) @db.Uuid
+  fullName      String    @map("full_name")
+  position      String
+  payType       PayType   @map("pay_type")
+  /// Salario mensual si payType es FIJO.
+  monthlySalary Decimal?  @map("monthly_salary") @db.Decimal(12, 2)
+  /// Tarifa por hora si payType es POR_HORA.
+  hourlyRate    Decimal?  @map("hourly_rate") @db.Decimal(12, 2)
+  hiredAt       DateTime  @map("hired_at") @db.Date
+  terminatedAt  DateTime? @map("terminated_at") @db.Date
+  active        Boolean   @default(true)
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  workLogs WorkLog[]
+
+  @@map("employees")
+}
+
+/// Horas trabajadas por empleado y día; nunca más de 24 ni en el futuro (BR-27).
+model WorkLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  employeeId String   @map("employee_id") @db.Uuid
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  workDate   DateTime @map("work_date") @db.Date
+  hours      Decimal  @db.Decimal(12, 3)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@unique([employeeId, workDate])
+  @@index([workDate])
+  @@map("work_logs")
+}
+
+/// Gasto fijo mensual o anual, con fecha de inicio y fin opcional (BR-30).
+model FixedExpense {
+  id          String          @id @default(uuid()) @db.Uuid
+  category    ExpenseCategory
+  description String
+  amount      Decimal         @db.Decimal(12, 2)
+  periodicity Periodicity
+  startsOn    DateTime        @map("starts_on") @db.Date
+  endsOn      DateTime?       @map("ends_on") @db.Date
+  active      Boolean         @default(true)
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+
+  @@map("fixed_expenses")
+}
+
+/// Orden tomada en mesa. Su número es consecutivo.
+model Order {
+  number      Int         @id @default(autoincrement())
+  tableLabel  String      @map("table_label")
+  status      OrderStatus @default(ABIERTA)
+  openedAt    DateTime    @default(now()) @map("opened_at")
+  closedAt    DateTime?   @map("closed_at")
+  createdById String      @map("created_by") @db.Uuid
+  createdBy   User        @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  orderLines OrderLine[]
+  invoices   Invoice[]
+
+  @@map("orders")
+}
+
+/// Línea de una orden. Congela precio y costo al pasar a EN_COCINA (BR-35).
+model OrderLine {
+  id              String          @id @default(uuid()) @db.Uuid
+  orderNumber     Int             @map("order_number")
+  order           Order           @relation(fields: [orderNumber], references: [number], onDelete: Restrict)
+  dishId          String          @map("dish_id") @db.Uuid
+  dish            Dish            @relation(fields: [dishId], references: [id], onDelete: Restrict)
+  portions        Int
+  status          OrderLineStatus @default(TOMADA)
+  /// Precio de venta unitario congelado al pasar a EN_COCINA.
+  unitPrice       Decimal?        @map("unit_price") @db.Decimal(12, 2)
+  /// Costo unitario congelado al pasar a EN_COCINA.
+  unitCost        Decimal?        @map("unit_cost") @db.Decimal(12, 2)
+  sentToKitchenAt DateTime?       @map("sent_to_kitchen_at")
+  /// Motivo obligatorio si el estado es PERDIDA.
+  lossReason      LossReason?     @map("loss_reason")
+  lossNote        String?         @map("loss_note")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  inventoryMovements InventoryMovement[]
+  invoiceLine        InvoiceLine?
+
+  // Una orden se lee siempre con sus líneas.
+  @@index([orderNumber])
+  // Pérdidas del periodo: líneas PERDIDA por fecha de paso a cocina (BR-38b).
+  @@index([status, sentToKitchenAt])
+  @@map("order_lines")
+}
+
+/// Factura simulada emitida desde una orden. No se edita ni se borra: se anula (BR-34, BR-37).
+model Invoice {
+  number      Int           @id @default(autoincrement())
+  orderNumber Int           @map("order_number")
+  order       Order         @relation(fields: [orderNumber], references: [number], onDelete: Restrict)
+  issuedAt    DateTime      @default(now()) @map("issued_at")
+  subtotal    Decimal       @db.Decimal(12, 2)
+  /// Tasa de impuesto aplicada al emitir (BR-34).
+  taxRatePct  Decimal       @map("tax_rate_pct") @db.Decimal(5, 2)
+  taxAmount   Decimal       @map("tax_amount") @db.Decimal(12, 2)
+  total       Decimal       @db.Decimal(12, 2)
+  status      InvoiceStatus @default(EMITIDA)
+  /// Motivo obligatorio si el estado es ANULADA.
+  voidReason  String?       @map("void_reason")
+  createdById String        @map("created_by") @db.Uuid
+  createdBy   User          @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  invoiceLines InvoiceLine[]
+
+  // Rentabilidad del periodo: facturas EMITIDA por fecha de emisión (BR-38).
+  @@index([issuedAt])
+  // A lo sumo una factura EMITIDA por orden: índice único parcial en la migración.
+  @@map("invoices")
+}
+
+/// Línea de factura. Copia los valores congelados de la línea de orden y no cambia (BR-35).
+model InvoiceLine {
+  id            String    @id @default(uuid()) @db.Uuid
+  invoiceNumber Int       @map("invoice_number")
+  invoice       Invoice   @relation(fields: [invoiceNumber], references: [number], onDelete: Restrict)
+  /// La línea de orden que se cobra; cada línea se cobra una sola vez.
+  orderLineId   String    @unique @map("order_line_id") @db.Uuid
+  orderLine     OrderLine @relation(fields: [orderLineId], references: [id], onDelete: Restrict)
+  dishId        String    @map("dish_id") @db.Uuid
+  dish          Dish      @relation(fields: [dishId], references: [id], onDelete: Restrict)
+  portions      Int
+  unitPrice     Decimal   @map("unit_price") @db.Decimal(12, 2)
+  unitCost      Decimal   @map("unit_cost") @db.Decimal(12, 2)
+  lineSubtotal  Decimal   @map("line_subtotal") @db.Decimal(12, 2)
+  lineCost      Decimal   @map("line_cost") @db.Decimal(12, 2)
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@index([invoiceNumber])
+  @@map("invoice_lines")
 }
