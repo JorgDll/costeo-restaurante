@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hashPassword, verifyPassword } from "../src/modules/auth/password";
+import { getDummyHash, hashPassword, verifyPassword } from "../src/modules/auth/password";
 import { ensureAdmin } from "../src/modules/users/service";
 import { createMemoryUserRepository } from "./helpers/memory";
 
@@ -18,6 +18,11 @@ describe("ensureAdmin (primer ADMIN de la demo)", () => {
 });
 
 describe("password", () => {
+  it("BR-44 usa argon2id con parámetros fijos (19 MiB, 2 pasadas, 1 hilo)", async () => {
+    expect(await hashPassword("secreta-123")).toMatch(/^\$argon2id\$v=19\$m=19456,t=2,p=1\$/);
+    expect(await getDummyHash()).toMatch(/^\$argon2id\$v=19\$m=19456,t=2,p=1\$/);
+  });
+
   it("BR-44 verifica el hash y trata un hash corrupto como contraseña incorrecta", async () => {
     const hash = await hashPassword("secreta-123");
     expect(await verifyPassword(hash, "secreta-123")).toBe(true);
