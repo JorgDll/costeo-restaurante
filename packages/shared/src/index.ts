@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export * from "./waste-reference";
+
 /**
  * Roles del sistema (BR-41). La autorización se valida en la API en cada
  * endpoint (BR-43); ocultar botones en la interfaz no cuenta como control.
