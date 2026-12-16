@@ -132,7 +132,7 @@ Un `minMarginPct` de `"100"` responde `400 VALIDATION_ERROR` con `details: [{ "p
 | POST | `/ingredients` | A I | Crear. Con `wasteReferenceKey` prellena la merma de referencia; con `wastePct` explícito queda `PERSONALIZADA` (BR-11) → `201`; nombre repetido → `409` | ✅ |
 | GET | `/waste-references` | A I | Catálogo de merma de referencia `{ "data": [...] }` (clave, nombre, unidad base, %, origen) para el formulario ([MERMA.md](MERMA.md)) | ✅ |
 | GET | `/ingredients/:id` | A I | Detalle con el mismo formato de la lista | ✅ |
-| PATCH | `/ingredients/:id` | A I | Editar (el costo derivado se recalcula en la consulta, BR-14/BR-15) o desactivar. La unidad base no se edita; la familia de `defaultPurchaseUnit` se comprueba contra ella (`400`, BR-04) | ✅ |
+| PATCH | `/ingredients/:id` | A I | Editar (el costo derivado se recalcula en la consulta, BR-14/BR-15) o desactivar; si cambió la merma, la respuesta trae `affectedDishes` (BR-15). La unidad base no se edita; la familia de `defaultPurchaseUnit` se comprueba contra ella (`400`, BR-04) | ✅ |
 | DELETE | `/ingredients/:id` | A I | Borrar; en uso (receta, compras, movimientos o alertas) → `409` y se desactiva en su lugar (BR-45); sin uso → `204` | ✅ |
 | GET | `/ingredients/:id/purchases` | A I | Historial de precios (BR-07), de la compra más reciente, paginado | ✅ |
 | POST | `/ingredients/:id/purchases` | A I | Registrar una compra: actualiza el costo vigente y el stock. Ingrediente desactivado → `409` con un mensaje que indica reactivarlo (BR-45, AC-S1-11) | ✅ |
@@ -142,7 +142,7 @@ Notas:
 - **Merma (BR-11, BR-11b).** Al crear: `wasteReferenceKey` copia el % del catálogo con origen `REFERENCIA`; un `wastePct` explícito prevalece con origen `PERSONALIZADA` (y conserva la clave como metadato si se envían ambos); sin ninguno queda `0` y `SIN_DEFINIR`. La referencia `limon` no define % y exige uno explícito (`400`). Cada referencia declara la unidad base a la que aplica (`baseUnit`): elegirla para un ingrediente de otra unidad responde `400` citando BR-11, tanto al crear como al editar (las referencias sin unidad, como `sin-merma`, valen para cualquier ingrediente). `wastePct` acepta hasta 2 decimales (`99.99` es el máximo válido; algo como `99.999` responde `400` citando BR-09, en vez de dejar que la BD lo redondee a 100 y reviente el `CHECK`). Al editar: la merma solo cambia si se envía `wastePct` o `wasteReferenceKey`; enviar solo `wastePct` la deja `PERSONALIZADA` sin clave; enviar solo la clave vuelve a copiar su valor. Cambiar el catálogo después no altera los ingredientes existentes (el valor se copió).
 - **Compras (BR-04 a BR-06, BR-20).** `quantity` y `totalPrice` viajan como string decimal y deben ser mayores que 0 (`400` con `details[0].rule = "BR-05"`); la `unit` debe ser de la familia de la unidad base (`400`, `BR-04`). El `unitCostBase` lo calcula el motor y se guarda redondeado a los 6 decimales de la columna (`numeric(14,6)`): si ese redondeo diera `0.000000` (p. ej. $0.01 por toneladas) la compra se rechaza (`400`, `BR-05`), porque el ingrediente no puede quedar con costo 0 y pasar por "costo completo" (BR-08). La cantidad convertida a unidad base no puede pasar de `999999999.999` (tope de `numeric(12,3)`; p. ej. `999999999` kg → `400` con `details[0].path = "quantity"`). La compra se guarda junto con su movimiento `ENTRADA` en la misma transacción: el `stock` de la respuesta es la suma de movimientos (BR-20). Las compras no se editan ni se borran (BR-07).
 - **Compra de un ingrediente desactivado (BR-45, AC-S1-11).** `POST /ingredients/:id/purchases` sobre un ingrediente con `active: false` responde `409 CONFLICT` con el mensaje «El ingrediente está desactivado: reactívalo antes de registrar compras.» y no registra ni la compra ni su `ENTRADA`. La alternativa es reactivarlo con `PATCH /ingredients/:id` (`{ "active": true }`); después la compra se acepta con `201`.
-- **Punto de extensión (O2).** Al registrar una compra y al cambiar merma o stock mínimo, el servicio invoca los hooks de `IngredientEvents` (`apps/api/src/modules/ingredients/events.ts`, cableados en `AppDeps.ingredientEvents`), donde las tareas `alertas` y `platos-api` engancharán la reevaluación (BR-15, BR-22, BR-23). El costo de los platos es derivado y se recalcula al consultar (BR-14). Hoy `affectedDishes` y `alertsTriggered` se responden vacíos.
+- **Punto de extensión (O2) y platos afectados (BR-15).** Al registrar una compra y al cambiar merma o stock mínimo, el servicio invoca los hooks de `IngredientEvents` (`apps/api/src/modules/ingredients/events.ts`). `createApp` ya engancha el de los platos (`modules/dishes/events.ts`) y lo compone con `AppDeps.ingredientEvents` mediante `mergeIngredientEvents`: la tarea `alertas` se suma ahí para llenar `alertsTriggered` (BR-22, BR-23). `affectedDishes` lista los platos **activos** que usan el ingrediente, con su costo ya recalculado (`{ id, name, costStatus, cost }`, sin precio de venta ni margen); lo informan la respuesta de la compra y la del `PATCH /ingredients/:id` cuando cambió la **merma** (cambiar el nombre o el stock mínimo no mueve costos: `[]`). El costo de los platos es derivado y se recalcula al consultar (BR-14): el hook solo lo informa. `alertsTriggered` va vacío hasta que exista `alertas`.
 - **Decimales de presentación (BR-02).** `currentUnitCost` y `effectiveUnitCost` viajan redondeados a **4 decimales solo para mostrar**; el valor que se guarda tiene la precisión de la columna (`numeric(14,6)`, redondeado al registrar la compra) y **el costo de los platos siempre lo calcula la API con ese valor almacenado** (BR-13, BR-14). Recalcular costos en el cliente con los 4 decimales de la respuesta da números distintos: no se hace.
 
 ```bash
@@ -155,22 +155,32 @@ curl -X POST http://localhost:3006/api/v1/ingredients/9f2e…/purchases \
 {
   "purchase": { "id": "c41a…", "ingredientId": "9f2e…", "purchasedAt": "2026-12-08", "unitCostBase": "0.0095", "unit": "KG", "quantity": "5.000", "totalPrice": "47.50", "supplier": "Mercado de Abastos" },
   "ingredient": { "id": "9f2e…", "name": "Carne de res", "currentUnitCost": "0.0095", "effectiveUnitCost": "0.0106", "stock": "5000.000", "baseUnit": "G", "wastePct": "10.00", "wasteOrigin": "REFERENCIA", "missingPrice": false, "belowMinStock": false },
-  "affectedDishes": [],
+  "affectedDishes": [{ "id": "1a…", "name": "Ropa vieja", "costStatus": "COMPLETO", "cost": "3.42" }],
   "alertsTriggered": []
 }
 ```
 
-> `affectedDishes` y `alertsTriggered` los llenan las tareas de platos y alertas (O2) al engancharse en `IngredientEvents`; el costo por unidad base se serializa con 4 decimales y el stock con 3 (BR-02).
+> `alertsTriggered` lo llena la tarea `alertas` (O2); el costo por unidad base se serializa con 4 decimales y el stock con 3 (BR-02).
 
 ### Platos y recetas (S1)
 
 | Método | Ruta | Rol | Descripción | Estado |
 |--------|------|-----|-------------|--------|
-| GET | `/dishes` | A I | Lista con `cost`, `salePrice`, `grossProfit`, `margin`, `costStatus` (`COMPLETO` / `INCOMPLETO`), `belowMinMargin`. **I** no recibe precio ni margen (BR-42). | 📝 |
-| POST | `/dishes` | A | Crear (nombre, categoría, precio) | 📝 |
-| GET | `/dishes/:id` | A I | Detalle con el desglose del costo por línea (O1) | 📝 |
-| PATCH | `/dishes/:id` | A | Editar el precio o desactivar | 📝 |
-| PUT | `/dishes/:id/recipe` | A I | Reemplazar la receta completa | 📝 |
+| GET | `/dishes` | A I | Lista paginada con `cost`, `salePrice`, `grossProfit`, `margin`, `costStatus` (`COMPLETO` / `INCOMPLETO`), `suggestedPrice` y `belowMinMargin`. Filtros `q` (nombre), `active`; orden `sort=name:asc\|name:desc\|margin:asc\|margin:desc` (por defecto nombre). **I** no recibe precio ni margen (BR-42). | ✅ |
+| POST | `/dishes` | A | Crear (nombre, categoría, precio) → `201`; nace **inactivo** hasta tener receta (BR-12); nombre repetido → `409` | ✅ |
+| GET | `/dishes/:id` | A I | Detalle con el desglose del costo por línea (O1) | ✅ |
+| PATCH | `/dishes/:id` | A | Editar nombre, categoría, precio (> 0, BR-16) o activar/desactivar. Activar sin receta → `422` BR-12. No se borra: se desactiva (BR-45) | ✅ |
+| PUT | `/dishes/:id/recipe` | A I | Reemplazar la receta completa en una transacción | ✅ |
+
+Notas:
+
+- **Permisos (BR-42, AC-AUTH-04).** Leer platos exige `dish_cost` (A, I); crear el plato o cambiar su precio y estado, `sale_pricing` (solo A); la receta, `recipes` (A, I). RRHH recibe `403` en todo. La respuesta de **INVENTARIO** trae el costo y el desglose pero **no** `salePrice`, `margin`, `grossProfit`, `suggestedPrice`, `minMargin` ni `belowMinMargin`; y si pide `sort=margin:*`, la lista va ordenada por nombre (ordenar por margen delataría el margen).
+- **Costo derivado (BR-13, BR-14).** El costo, el margen y el precio sugerido **nunca se guardan**: se calculan en cada consulta con la receta y el costo vigente de cada ingrediente (BR-06). Cada línea cuesta `cantidad neta × costo efectivo` (costo vigente ÷ (1 − merma), BR-10) sin redondeos intermedios; `cost` es la suma, redondeada a 2 decimales solo al serializar. Caso de referencia: carne 250 g a $0.0095/g con 10 % de merma → `"2.64"`.
+- **Margen y precio sugerido (BR-17, BR-19).** `grossProfit = salePrice − cost`; `margin = grossProfit ÷ salePrice × 100` (1 decimal, admite negativos); `suggestedPrice = cost ÷ (1 − minMargin/100)` con el margen mínimo de `/settings`. `belowMinMargin` compara sin redondear (BR-22).
+- **Costo incompleto (BR-08, BR-12).** Si algún ingrediente no tiene compras, `costStatus` es `INCOMPLETO`, `cost`, `grossProfit`, `margin` y `suggestedPrice` van `null` y `missing` lista `{ ingredientId, name }`; las líneas sin precio llevan `unitCost`, `effectiveUnitCost` y `lineCost` en `null` (nunca $0). Un plato sin receta también es `INCOMPLETO` con `lines: []`.
+- **Receta (`PUT /dishes/:id/recipe`).** Cuerpo `{ "lines": [{ "ingredientId", "quantity", "unit" }] }`. `quantity` es la cantidad **neta en crudo y limpia por porción** (BR-12), string decimal > 0 con hasta 3 decimales; `unit` debe ser la unidad base del ingrediente (BR-03). Al menos una línea, sin ingredientes repetidos (`400`, `details[].path = "lines.<i>.ingredientId"`). Ingrediente inexistente → `400`; **desactivado → `409`** (BR-45). Si cualquier línea es inválida no se escribe nada: la receta anterior sigue intacta. El reemplazo borra y reinserta las líneas en una transacción. Responde el detalle del plato.
+- **Paginación.** `{ "data": [...], "page", "pageSize", "total" }`, `pageSize` hasta 100 (20 por defecto). Como el margen es derivado, la lista calcula el costo de todos los platos que cumplen el filtro y pagina después (una sola consulta de costos vigentes, sin N+1).
+- **Decimales (BR-02).** Todos viajan como string: `cost`, `grossProfit`, `salePrice`, `suggestedPrice`, `lineCost` con 2 decimales; `margin` y `minMargin` con 1; `netQuantity` con 3; `unitCost` y `effectiveUnitCost` con 4 **solo para mostrar** (el cálculo usa la precisión completa del costo guardado: no recalcules en el cliente).
 
 ```bash
 curl http://localhost:3006/api/v1/dishes/1a… -H "Authorization: Bearer $TOKEN"
@@ -178,20 +188,28 @@ curl http://localhost:3006/api/v1/dishes/1a… -H "Authorization: Bearer $TOKEN"
 
 ```json
 {
-  "id": "1a…", "name": "Ropa vieja", "category": "Platos fuertes",
+  "id": "1a…", "name": "Ropa vieja", "category": "Platos fuertes", "active": true,
   "salePrice": "7.50", "cost": "3.42", "grossProfit": "4.08", "margin": "54.4",
   "minMargin": "30.0", "belowMinMargin": false, "costStatus": "COMPLETO", "suggestedPrice": "4.89",
   "lines": [
     { "ingredientId": "9f2e…", "name": "Carne de res", "netQuantity": "250.000", "baseUnit": "G",
-      "unitCost": "0.009500", "wastePct": "10.00", "wasteOrigin": "PERSONALIZADA", "effectiveUnitCost": "0.010556", "lineCost": "2.64" },
+      "unitCost": "0.0095", "wastePct": "10.00", "wasteOrigin": "PERSONALIZADA", "effectiveUnitCost": "0.0106", "lineCost": "2.64" },
     { "ingredientId": "77…", "name": "Cebolla", "netQuantity": "60.000", "baseUnit": "G",
-      "unitCost": "0.001200", "wastePct": "12.00", "wasteOrigin": "REFERENCIA", "effectiveUnitCost": "0.001364", "lineCost": "0.08" }
+      "unitCost": "0.0012", "wastePct": "12.00", "wasteOrigin": "REFERENCIA", "effectiveUnitCost": "0.0014", "lineCost": "0.08" }
   ],
   "missing": []
 }
 ```
 
-> El ejemplo muestra 2 de las líneas de la receta; `cost` es la suma de todas.
+> El ejemplo muestra 2 de las líneas de la receta; `cost` es la suma de todas. Los campos `createdAt` y `updatedAt` se omiten.
+
+```json
+// PUT /dishes/:id/recipe
+{ "lines": [
+  { "ingredientId": "9f2e…", "quantity": "250", "unit": "G" },
+  { "ingredientId": "77…", "quantity": "60", "unit": "G" }
+] }
+```
 
 ### Inventario (S2)
 
