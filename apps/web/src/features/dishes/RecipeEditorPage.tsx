@@ -20,7 +20,7 @@ import {
   previewMargin,
   previewRecipe,
 } from "../../lib/decimal";
-import { describeError, isStatus } from "../../lib/errors";
+import { cleanRuleMessage, describeError, isStatus } from "../../lib/errors";
 import {
   formatMargin,
   formatMoney,
@@ -182,20 +182,27 @@ function RecipeEditor({ dish, ingredients }: { dish: DishDetail; ingredients: In
       );
       navigate(`/dishes/${dish.id}`);
     } catch (error) {
+      // 400 (datos inválidos) y 409 (ingrediente desactivado) pueden señalar
+      // la línea en `details[].path`: el error se muestra junto a ella.
       const fromApi: Record<number, string> = {};
-      if (isStatus(error, 400)) {
+      const unmatched: string[] = [];
+      if (isStatus(error, 400) || isStatus(error, 409)) {
         for (const detail of error.details ?? []) {
-          const match = detail.path?.match(/^lines\.(\d+)\./);
-          if (match) fromApi[Number(match[1])] = detail.message;
+          const match = detail.path?.match(/^lines\.(\d+)(?:\.|$)/);
+          const message = cleanRuleMessage(detail.message);
+          if (match) fromApi[Number(match[1])] ??= message;
+          else unmatched.push(message);
         }
       }
       setLineErrors(fromApi);
-      if (Object.keys(fromApi).length === 0) {
+      if (isStatus(error, 409)) {
         setFormError(
-          isStatus(error, 409)
-            ? `${describeError(error)} Quita de la receta los ingredientes desactivados o reactívalos.`
-            : describeError(error),
+          `${describeError(error)} Quita de la receta los ingredientes desactivados o reactívalos.`,
         );
+      } else if (Object.keys(fromApi).length === 0) {
+        setFormError(describeError(error));
+      } else {
+        setFormError(unmatched.length > 0 ? unmatched.join(" ") : null);
       }
     } finally {
       setSaving(false);

@@ -144,11 +144,13 @@ export function IngredientPicker({ options, onSelect }: IngredientPickerProps) {
             </div>
           ))}
       </div>
-      {open && text.trim() !== "" && results.length === 0 && (
-        <p className="picker__none" role="status">
-          Ningún ingrediente activo coincide con «{text.trim()}».
-        </p>
-      )}
+      {/* Región viva siempre montada: los lectores de pantalla solo anuncian
+          cambios dentro de una región que ya existía. */}
+      <p className="picker__none" role="status">
+        {open && text.trim() !== "" && results.length === 0
+          ? `Ningún ingrediente activo coincide con «${text.trim()}».`
+          : ""}
+      </p>
     </div>
   );
 }

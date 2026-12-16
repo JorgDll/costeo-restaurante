@@ -155,6 +155,27 @@ describe("RecipeEditorPage", () => {
     expect(alert).toHaveTextContent("reactívalos");
   });
 
+  it("BR-45: un 409 que señala la línea la marca, sin mostrar la cita de la regla", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      [`GET ${base}`]: { body: detail },
+      "GET /ingredients": { body: page([carne, cebolla]) },
+      [`PUT ${base}/recipe`]: apiError(
+        409,
+        "CONFLICT",
+        "La receta usa ingredientes desactivados (BR-45).",
+        [{ path: "lines.1.ingredientId", message: "Cebolla está desactivado (BR-45)." }],
+      ),
+    });
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Guardar receta" }));
+    expect(await screen.findByText("Cebolla está desactivado.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("textbox", { name: "Cantidad de Cebolla por porción, en g" }),
+    ).toHaveAttribute("aria-invalid", "true");
+    expect(screen.queryByText(/BR-45/)).not.toBeInTheDocument();
+  });
+
   it("un 400 de la API se muestra junto a la línea que lo causó", async () => {
     const user = userEvent.setup();
     mockApi({

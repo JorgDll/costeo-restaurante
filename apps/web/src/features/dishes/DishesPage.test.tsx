@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { authState, mockApi } from "../../test/api-mock";
+import { apiError, authState, mockApi } from "../../test/api-mock";
 import { bistec, dish, dishDetail, page, sancocho, withoutPricing } from "../../test/fixtures";
 import { renderRoute } from "../../test/render";
 import { DishesPage } from "./DishesPage";
@@ -89,6 +89,50 @@ describe("DishesPage como ADMIN", () => {
     await user.click(screen.getByRole("button", { name: "Crear y armar receta" }));
     expect(screen.getByText("Escribe el precio de venta (mayor que 0).")).toBeInTheDocument();
     expect(api.calls.some((c) => c.method === "POST")).toBe(false);
+  });
+});
+
+describe("DishesPage: recargas y paginación", () => {
+  beforeEach(() => {
+    vi.mocked(useAuth).mockReturnValue(authState("ADMIN"));
+  });
+
+  it("si falla un cambio de orden avisa sobre la tabla vieja y deja reintentar", async () => {
+    const user = userEvent.setup();
+    let fail = false;
+    const api = mockApi({
+      "GET /dishes": () =>
+        fail ? apiError(503, "UNAVAILABLE", "caída") : { body: page([dish()]) },
+    });
+    renderPage();
+    await screen.findByRole("link", { name: "Ropa vieja" });
+
+    fail = true;
+    await user.selectOptions(screen.getByRole("combobox", { name: "Ordenar" }), "name:asc");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("No se pudo actualizar la lista de platos");
+    expect(screen.getByRole("link", { name: "Ropa vieja" })).toBeInTheDocument();
+
+    fail = false;
+    await user.click(within(alert).getByRole("button", { name: "Reintentar" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    expect(api.calls.at(-1)?.query.get("sort")).toBe("name:asc");
+  });
+
+  it("pide todas las páginas: con más de 100 platos no trunca la lista", async () => {
+    const many = Array.from({ length: 101 }, (_, i) =>
+      dish({ id: `d${i}`, name: `Plato ${String(i).padStart(3, "0")}` }),
+    );
+    const api = mockApi({
+      "GET /dishes": (call) => {
+        const n = Number(call.query.get("page"));
+        const data = n === 1 ? many.slice(0, 100) : many.slice(100);
+        return { body: { data, page: n, pageSize: 100, total: many.length } };
+      },
+    });
+    renderPage();
+    expect(await screen.findByRole("link", { name: "Plato 100" })).toBeInTheDocument();
+    expect(api.calls.map((c) => c.query.get("page"))).toEqual(["1", "2"]);
   });
 });
 

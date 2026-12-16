@@ -128,6 +128,44 @@ describe("IngredientsPage", () => {
     expect(units).toEqual(["L", "ML"]);
   });
 
+  it("un 400 de un campo que no está en el formulario se muestra arriba", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      "GET /ingredients": { body: page([]) },
+      "GET /waste-references": { body: { data: WASTE_REFERENCES } },
+      "POST /ingredients": apiError(400, "VALIDATION_ERROR", "Hay datos inválidos.", [
+        { path: "defaultPurchaseUnit", message: "No es de la familia de la unidad base (BR-04)." },
+      ]),
+    });
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Nuevo ingrediente" }));
+    await user.type(screen.getByRole("textbox", { name: "Nombre" }), "Leche");
+    await user.type(screen.getByRole("textbox", { name: "Categoría" }), "Lácteos");
+    await user.click(screen.getByRole("button", { name: "Crear ingrediente" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("No se pudo guardar");
+    expect(alert).toHaveTextContent("No es de la familia de la unidad base.");
+  });
+
+  it("AC-UX-02: el diálogo enfoca el nombre y pide confirmar si se cierra con cambios", async () => {
+    const user = userEvent.setup();
+    const confirm = vi.fn().mockReturnValue(false);
+    vi.stubGlobal("confirm", confirm);
+    mockApi({
+      "GET /ingredients": { body: page([]) },
+      "GET /waste-references": { body: { data: WASTE_REFERENCES } },
+    });
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Nuevo ingrediente" }));
+    const nameField = screen.getByRole("textbox", { name: "Nombre" });
+    expect(nameField).toHaveFocus();
+    await user.type(nameField, "Ajo");
+    await user.click(screen.getByRole("button", { name: "Cerrar" }));
+    expect(confirm).toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "Nuevo ingrediente" })).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
   it("un nombre repetido (409) se explica junto al campo", async () => {
     const user = userEvent.setup();
     mockApi({

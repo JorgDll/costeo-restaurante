@@ -9,6 +9,7 @@ import {
   ErrorState,
   Field,
   PageHeader,
+  RefreshError,
   Select,
   Table,
   TableSkeleton,
@@ -53,9 +54,10 @@ export function DishesPage() {
   const dishes = useResource(
     (signal) => listDishes({ sort: seesPricing ? sort : "name:asc", q: debounced }, signal),
     [sort, debounced, seesPricing],
+    { keepPrevious: true },
   );
 
-  const rows = dishes.data?.data ?? [];
+  const rows = dishes.data ?? [];
   const searching = debounced.trim() !== "";
 
   return (
@@ -104,6 +106,10 @@ export function DishesPage() {
           message={describeError(dishes.error)}
           onRetry={dishes.reload}
         />
+      )}
+
+      {dishes.error != null && dishes.data && (
+        <RefreshError error={dishes.error} what="la lista de platos" onRetry={dishes.reload} />
       )}
 
       {dishes.data && rows.length === 0 && !searching && (

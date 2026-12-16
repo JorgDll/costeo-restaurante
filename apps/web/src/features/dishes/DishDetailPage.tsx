@@ -371,9 +371,11 @@ function Breakdown({ dish }: { dish: DishDetail }) {
 }
 
 function BreakdownRow({ line, total }: { line: DishLineDto; total: string | null }) {
+  // Participación en el costo, en decimal exacto (BR-02); solo se convierte a
+  // texto para el ancho de la barra y la etiqueta.
   const share =
     line.lineCost !== null && total !== null && new Decimal(total).gt(0)
-      ? new Decimal(line.lineCost).div(total).mul(100).toDecimalPlaces(0).toNumber()
+      ? new Decimal(line.lineCost).div(total).mul(100).toDecimalPlaces(0)
       : null;
   const unit = unitLabel(line.baseUnit);
   return (
@@ -385,9 +387,11 @@ function BreakdownRow({ line, total }: { line: DishLineDto; total: string | null
         {share !== null && (
           <span className="breakdown__share">
             <span className="breakdown__bar" aria-hidden="true">
-              <span style={{ width: `${Math.max(share, 1)}%` }} />
+              <span style={{ width: `${Decimal.max(share, 1).toFixed(0)}%` }} />
             </span>
-            <span className="breakdown__share-text tabular">{share}&nbsp;% del costo</span>
+            <span className="breakdown__share-text tabular">
+              {share.toFixed(0)}&nbsp;% del costo
+            </span>
           </span>
         )}
       </th>

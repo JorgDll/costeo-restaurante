@@ -1,5 +1,9 @@
 /* Ingredientes y compras (S1). Los patrones comunes viven en styles/patterns.css. */
 
+.fact-grid--loading {
+  margin-top: var(--space-6);
+}
+
 .purchase-preview {
   display: flex;
   flex-wrap: wrap;

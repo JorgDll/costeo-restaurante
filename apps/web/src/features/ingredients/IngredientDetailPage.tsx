@@ -10,6 +10,7 @@ import {
   ErrorState,
   Notice,
   PageHeader,
+  RefreshError,
   Skeleton,
   Table,
   useToast,
@@ -42,7 +43,7 @@ export function IngredientDetailPage() {
     return (
       <div className="page" aria-busy="true">
         <Skeleton width="40%" height="32px" />
-        <div className="fact-grid" style={{ marginTop: "var(--space-6)" }}>
+        <div className="fact-grid fact-grid--loading">
           {[0, 1, 2, 3].map((n) => (
             <Skeleton key={n} height="72px" />
           ))}
@@ -328,6 +329,7 @@ function PurchaseHistory({ ingredientId, baseUnit }: { ingredientId: string; bas
       return res;
     },
     [ingredientId, page],
+    { keepPrevious: true },
   );
 
   if (history.loading && rows.length === 0) return <Skeleton lines={4} />;
@@ -351,6 +353,9 @@ function PurchaseHistory({ ingredientId, baseUnit }: { ingredientId: string; bas
   const total = history.data?.total ?? rows.length;
   return (
     <>
+      {history.error != null && (
+        <RefreshError error={history.error} what="el historial" onRetry={history.reload} />
+      )}
       <Table
         caption="Compras registradas, de la más reciente a la más antigua"
         data={rows}
@@ -440,6 +445,8 @@ function DeleteIngredientDialog({
   if (state === "inUse") {
     return (
       <Dialog
+        // Otra clave: el diálogo se vuelve a abrir y el foco va a "Desactivarlo".
+        key="inUse"
         open={open}
         onClose={close}
         title={`No se puede borrar ${ingredient.name}`}
@@ -449,7 +456,7 @@ function DeleteIngredientDialog({
               Dejarlo como está
             </Button>
             {ingredient.active && (
-              <Button onClick={onDeactivate} autoFocus>
+              <Button onClick={onDeactivate} data-autofocus>
                 Desactivarlo
               </Button>
             )}
@@ -471,13 +478,14 @@ function DeleteIngredientDialog({
 
   return (
     <Dialog
+      key="confirm"
       open={open}
       onClose={close}
       title={`¿Borrar ${ingredient.name}?`}
       description="Solo se borra si nunca se usó. Si ya tiene compras o está en una receta, te ofreceremos desactivarlo."
       footer={
         <>
-          <Button variant="secondary" onClick={close} autoFocus>
+          <Button variant="secondary" onClick={close} data-autofocus>
             Cancelar
           </Button>
           <Button variant="danger" onClick={confirm} loading={working}>

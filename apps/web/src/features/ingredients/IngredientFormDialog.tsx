@@ -7,10 +7,10 @@ import {
   type PurchaseUnit,
   type WasteReference,
 } from "@costeo/shared";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Button, Dialog, Field, Notice, Select } from "../../components";
 import { hasAtMostDecimals, normalizeDecimalInput } from "../../lib/decimal";
-import { describeError, fieldErrors, isStatus } from "../../lib/errors";
+import { describeError, isStatus, splitFieldErrors } from "../../lib/errors";
 import { BASE_UNIT_NAMES, formatWastePct, unitLabel } from "../../lib/format";
 import { useResource } from "../../lib/useResource";
 import {
@@ -51,10 +51,16 @@ export function IngredientFormDialog({
   ingredient,
   onSaved,
 }: IngredientFormDialogProps) {
+  const [dirty, setDirty] = useState(false);
+  useEffect(() => {
+    if (!open) setDirty(false);
+  }, [open]);
+
   return (
     <Dialog
       open={open}
       onClose={onClose}
+      dirty={dirty}
       title={ingredient ? `Editar ${ingredient.name}` : "Nuevo ingrediente"}
       description={
         ingredient
@@ -68,6 +74,7 @@ export function IngredientFormDialog({
           ingredient={ingredient}
           onCancel={onClose}
           onSaved={onSaved}
+          onDirty={() => setDirty(true)}
         />
       )}
     </Dialog>
@@ -78,10 +85,13 @@ function IngredientForm({
   ingredient,
   onCancel,
   onSaved,
+  onDirty,
 }: {
   ingredient?: IngredientDto;
   onCancel: () => void;
   onSaved: (result: IngredientUpdateResult) => void;
+  /** El usuario cambió algo: cerrar con Esc pedirá confirmación. */
+  onDirty: () => void;
 }) {
   const references = useResource((signal) => listWasteReferences(signal), []);
   const [name, setName] = useState(ingredient?.name ?? "");
@@ -156,17 +166,18 @@ function IngredientForm({
         : await createIngredient(buildCreate());
       onSaved(result);
     } catch (error) {
-      const byField = fieldErrors(error);
-      setErrors({
-        name: isStatus(error, 409) ? describeError(error) : byField.name,
-        category: byField.category,
-        minStock: byField.minStock,
-        wastePct: byField.wastePct ?? byField.wasteReferenceKey,
-        form:
-          isStatus(error, 409) || Object.keys(byField).length > 0
-            ? undefined
-            : describeError(error),
+      if (isStatus(error, 409)) {
+        setErrors({ name: describeError(error) });
+        return;
+      }
+      const { byField, rest } = splitFieldErrors<keyof Errors>(error, {
+        name: "name",
+        category: "category",
+        minStock: "minStock",
+        wastePct: "wastePct",
+        wasteReferenceKey: "wastePct",
       });
+      setErrors({ ...byField, form: rest });
     } finally {
       setSaving(false);
     }
@@ -209,7 +220,7 @@ function IngredientForm({
     : undefined;
 
   return (
-    <form className="form-stack" onSubmit={submit} noValidate>
+    <form className="form-stack" onSubmit={submit} onChange={onDirty} noValidate>
       {errors.form && (
         <Notice tone="bad" title="No se pudo guardar" role="alert">
           {errors.form}
@@ -223,7 +234,7 @@ function IngredientForm({
         autoComplete="off"
         maxLength={120}
         required
-        autoFocus
+        data-autofocus
       />
       <Field
         label="Categoría"

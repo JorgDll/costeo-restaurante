@@ -9,6 +9,7 @@ import {
   ErrorState,
   Field,
   PageHeader,
+  RefreshError,
   Table,
   TableSkeleton,
   useToast,
@@ -70,7 +71,8 @@ export function IngredientsPage() {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const typing = target?.closest("input, textarea, select, [contenteditable='true'], dialog");
-      if (event.key === "/" && !typing) {
+      const modified = event.ctrlKey || event.altKey || event.metaKey;
+      if (event.key === "/" && !typing && !modified) {
         event.preventDefault();
         searchRef.current?.focus();
       }
@@ -121,6 +123,14 @@ export function IngredientsPage() {
         <ErrorState
           title="No pudimos cargar los ingredientes"
           message={describeError(ingredients.error)}
+          onRetry={ingredients.reload}
+        />
+      )}
+
+      {ingredients.error != null && ingredients.data && (
+        <RefreshError
+          error={ingredients.error}
+          what="la lista de ingredientes"
           onRetry={ingredients.reload}
         />
       )}

@@ -9,28 +9,20 @@ import type {
   WasteReference,
 } from "@costeo/shared";
 import { apiDelete, apiGet, apiSend } from "../../lib/api";
+import { fetchAllPages, MAX_PAGE_SIZE } from "../../lib/pagination";
 
 /** Cliente de los endpoints de ingredientes y compras (docs/API.md, S1). */
-
-const MAX_PAGE_SIZE = 100;
 
 /**
  * Todos los ingredientes (la API pagina de 100 en 100 y ordena por nombre).
  * La búsqueda y los filtros se hacen en el cliente: un restaurante maneja
  * decenas de ingredientes, no miles.
  */
-export async function listAllIngredients(signal?: AbortSignal): Promise<IngredientDto[]> {
-  const all: IngredientDto[] = [];
-  let page = 1;
-  for (;;) {
-    const res = await apiGet<Paginated<IngredientDto>>(
-      `/ingredients?page=${page}&pageSize=${MAX_PAGE_SIZE}`,
-      signal,
-    );
-    all.push(...res.data);
-    if (all.length >= res.total || res.data.length === 0) return all;
-    page += 1;
-  }
+export function listAllIngredients(signal?: AbortSignal): Promise<IngredientDto[]> {
+  return fetchAllPages<IngredientDto>(
+    (page) => `/ingredients?page=${page}&pageSize=${MAX_PAGE_SIZE}`,
+    signal,
+  );
 }
 
 export function getIngredient(id: string, signal?: AbortSignal): Promise<IngredientDto> {

@@ -146,6 +146,46 @@ describe("IngredientDetailPage", () => {
     expect(await screen.findByText("Este ingrediente está desactivado")).toBeInTheDocument();
   });
 
+  it("AC-UX-02: el diálogo de borrar enfoca Cancelar y, si está en uso, Desactivarlo", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      [`GET ${base}`]: { body: carne },
+      [`GET ${base}/purchases`]: { body: page([]) },
+      [`DELETE ${base}`]: apiError(
+        409,
+        "CONFLICT",
+        "No se puede borrar: el ingrediente está en uso.",
+      ),
+    });
+    renderPage();
+    const trigger = await screen.findByRole("button", { name: "Borrar" });
+    await user.click(trigger);
+    const dialog = screen.getByRole("dialog", { name: "¿Borrar Carne de res?" });
+    expect(within(dialog).getByRole("button", { name: "Cancelar" })).toHaveFocus();
+    await user.click(within(dialog).getByRole("button", { name: "Borrar" }));
+    const inUse = await screen.findByRole("dialog", { name: "No se puede borrar Carne de res" });
+    await waitFor(() =>
+      expect(within(inUse).getByRole("button", { name: "Desactivarlo" })).toHaveFocus(),
+    );
+    await user.click(within(inUse).getByRole("button", { name: "Dejarlo como está" }));
+    expect(trigger).toHaveFocus();
+  });
+
+  it("si falla «Ver compras anteriores» avisa y deja reintentar", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      [`GET ${base}`]: { body: carne },
+      [`GET ${base}/purchases`]: (call) =>
+        call.query.get("page") === "1"
+          ? { body: { data: [purchase], page: 1, pageSize: 10, total: 11 } }
+          : apiError(503, "UNAVAILABLE", "caída"),
+    });
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: /Ver compras anteriores/ }));
+    expect(await screen.findByText("No se pudo actualizar el historial")).toBeInTheDocument();
+    expect(screen.getByText("Mercado de Abastos")).toBeInTheDocument();
+  });
+
   it("borrar uno sin uso (204) vuelve a la lista", async () => {
     const user = userEvent.setup();
     mockApi({

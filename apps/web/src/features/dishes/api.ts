@@ -4,11 +4,11 @@ import type {
   DishDto,
   DishSort,
   DishUpdateInput,
-  Paginated,
   RecipeLineInput,
   SALE_PRICING_FIELDS,
 } from "@costeo/shared";
 import { apiGet, apiSend } from "../../lib/api";
+import { fetchAllPages, MAX_PAGE_SIZE } from "../../lib/pagination";
 
 /** Cliente de los endpoints de platos y recetas (docs/API.md, S1). */
 
@@ -30,13 +30,20 @@ export function hasPricing<T extends Dish>(dish: T): dish is PricedDish<T> {
   return typeof dish.salePrice === "string" && typeof dish.minMargin === "string";
 }
 
-export async function listDishes(
+/** Todos los platos (todas las páginas), en el orden pedido. */
+export function listDishes(
   params: { sort: DishSort; q?: string },
   signal?: AbortSignal,
-): Promise<Paginated<Dish>> {
-  const search = new URLSearchParams({ page: "1", pageSize: "100", sort: params.sort });
-  if (params.q?.trim()) search.set("q", params.q.trim());
-  return apiGet<Paginated<Dish>>(`/dishes?${search}`, signal);
+): Promise<Dish[]> {
+  return fetchAllPages<Dish>((page) => {
+    const search = new URLSearchParams({
+      page: String(page),
+      pageSize: String(MAX_PAGE_SIZE),
+      sort: params.sort,
+    });
+    if (params.q?.trim()) search.set("q", params.q.trim());
+    return `/dishes?${search}`;
+  }, signal);
 }
 
 export function getDish(id: string, signal?: AbortSignal): Promise<DishDetail> {

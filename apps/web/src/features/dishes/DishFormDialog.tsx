@@ -1,8 +1,8 @@
 import type { DishUpdateInput } from "@costeo/shared";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Button, Dialog, Field, Notice } from "../../components";
 import { hasAtMostDecimals, isPositiveDecimal, normalizeDecimalInput } from "../../lib/decimal";
-import { describeError, fieldErrors, isStatus } from "../../lib/errors";
+import { describeError, isStatus, splitFieldErrors } from "../../lib/errors";
 import { formatMoney } from "../../lib/format";
 import { createDish, type DishDetail, updateDish } from "./api";
 
@@ -21,10 +21,16 @@ type Errors = Partial<Record<"name" | "category" | "salePrice" | "form", string>
  * Un plato nuevo nace fuera de la venta hasta tener receta (BR-12).
  */
 export function DishFormDialog({ open, onClose, dish, onSaved }: DishFormDialogProps) {
+  const [dirty, setDirty] = useState(false);
+  useEffect(() => {
+    if (!open) setDirty(false);
+  }, [open]);
+
   return (
     <Dialog
       open={open}
       onClose={onClose}
+      dirty={dirty}
       title={dish ? `Editar ${dish.name}` : "Nuevo plato"}
       description={
         dish
@@ -33,7 +39,13 @@ export function DishFormDialog({ open, onClose, dish, onSaved }: DishFormDialogP
       }
     >
       {open && (
-        <DishForm key={dish?.id ?? "new"} dish={dish} onCancel={onClose} onSaved={onSaved} />
+        <DishForm
+          key={dish?.id ?? "new"}
+          dish={dish}
+          onCancel={onClose}
+          onSaved={onSaved}
+          onDirty={() => setDirty(true)}
+        />
       )}
     </Dialog>
   );
@@ -43,10 +55,13 @@ function DishForm({
   dish,
   onCancel,
   onSaved,
+  onDirty,
 }: {
   dish?: DishDetail & { salePrice: string };
   onCancel: () => void;
   onSaved: (dish: DishDetail) => void;
+  /** El usuario cambió algo: cerrar con Esc pedirá confirmación. */
+  onDirty: () => void;
 }) {
   const [name, setName] = useState(dish?.name ?? "");
   const [category, setCategory] = useState(dish?.category ?? "");
@@ -79,23 +94,23 @@ function DishForm({
         );
       }
     } catch (error) {
-      const byField = fieldErrors(error);
-      setErrors({
-        name: isStatus(error, 409) ? describeError(error) : byField.name,
-        category: byField.category,
-        salePrice: byField.salePrice,
-        form:
-          isStatus(error, 409) || Object.keys(byField).length > 0
-            ? undefined
-            : describeError(error),
+      if (isStatus(error, 409)) {
+        setErrors({ name: describeError(error) });
+        return;
+      }
+      const { byField, rest } = splitFieldErrors<keyof Errors>(error, {
+        name: "name",
+        category: "category",
+        salePrice: "salePrice",
       });
+      setErrors({ ...byField, form: rest });
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <form className="form-stack" onSubmit={submit} noValidate>
+    <form className="form-stack" onSubmit={submit} onChange={onDirty} noValidate>
       {errors.form && (
         <Notice tone="bad" role="alert" title="No se pudo guardar">
           {errors.form}
@@ -109,7 +124,7 @@ function DishForm({
         autoComplete="off"
         maxLength={120}
         required
-        autoFocus
+        data-autofocus
       />
       <Field
         label="Categoría"
