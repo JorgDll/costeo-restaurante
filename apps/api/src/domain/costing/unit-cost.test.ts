@@ -24,14 +24,14 @@ describe("UT-COST-02 costo por unidad base", () => {
         totalPrice: "9.50",
         baseUnit: "G",
       }),
-    ).toThrow(expect.objectContaining({ rule: "BR-05" }));
+    ).toThrow(expect.objectContaining({ rule: "BR-05", origin: "input" }));
   });
 
   it("BR-05 exige un precio pagado mayor que cero: lo recibido sin costo es un ajuste", () => {
     for (const totalPrice of ["0", "0.00", "-1"]) {
       expect(() =>
         calculateUnitCostBase({ quantity: "1", unit: "KG", totalPrice, baseUnit: "G" }),
-      ).toThrow(expect.objectContaining({ rule: "BR-05" }));
+      ).toThrow(expect.objectContaining({ rule: "BR-05", origin: "input" }));
     }
   });
 
@@ -43,7 +43,7 @@ describe("UT-COST-02 costo por unidad base", () => {
         totalPrice: "9.50",
         baseUnit: "G",
       }),
-    ).toThrow(expect.objectContaining({ rule: "BR-05" }));
+    ).toThrow(expect.objectContaining({ rule: "BR-05", origin: "input" }));
 
     expect(() =>
       calculateUnitCostBase({
@@ -52,6 +52,6 @@ describe("UT-COST-02 costo por unidad base", () => {
         totalPrice: "Infinity",
         baseUnit: "G",
       }),
-    ).toThrow(expect.objectContaining({ rule: "BR-05" }));
+    ).toThrow(expect.objectContaining({ rule: "BR-05", origin: "input" }));
   });
 });

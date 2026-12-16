@@ -87,10 +87,26 @@ export function errorHandler(
     return;
   }
 
-  // Reglas del motor rechazadas por datos de entrada: 400 con la regla citada
-  // (AC-S1-01 y AC-S1-02: BR-04 unidad incompatible y BR-05 cantidad o precio
-  // en 0; BR-09/BR-11 de la merma desde `resolveWaste`).
-  if (err instanceof CostingError || err instanceof WasteReferenceError) {
+  // Reglas del motor rechazadas por datos de ENTRADA del cliente: 400 con la
+  // regla citada (AC-S1-01 y AC-S1-02: BR-04 unidad incompatible y BR-05
+  // cantidad o precio en 0). Un CostingError de datos ya guardados
+  // (`origin: "stored"`, p. ej. un decimal corrupto leído de la BD al armar el
+  // DTO) no es culpa del cliente: cae al 500 con log, como cualquier error
+  // inesperado (refs #6).
+  if (err instanceof CostingError && err.origin === "input") {
+    res.status(400).json({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: INVALID_REQUEST_MESSAGE,
+        details: [{ rule: err.rule, message: err.message }],
+      },
+    });
+    return;
+  }
+
+  // La merma se resuelve sobre campos de la solicitud (`resolveWaste`), así
+  // que un WasteReferenceError siempre es del cliente: 400 citando BR-11.
+  if (err instanceof WasteReferenceError) {
     res.status(400).json({
       error: {
         code: "VALIDATION_ERROR",

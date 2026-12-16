@@ -29,7 +29,8 @@ describe("UT-COST-01 unidades", () => {
 
     for (const [unit, baseUnit] of incompatibleCases) {
       expect(() => convertToBaseUnit("1", unit, baseUnit)).toThrow(
-        expect.objectContaining({ rule: "BR-04" }),
+        // La unidad la envía el cliente: 400 citando la regla (refs #6).
+        expect.objectContaining({ rule: "BR-04", origin: "input" }),
       );
     }
   });

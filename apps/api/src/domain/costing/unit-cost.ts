@@ -12,8 +12,9 @@ export interface PurchaseUnitCostInput {
 
 /** BR-05: precio pagado ÷ (cantidad comprada × factor a unidad base). */
 export function calculateUnitCostBase(purchase: PurchaseUnitCostInput): Decimal {
-  const quantity = positiveDecimal(purchase.quantity, "quantity", "BR-05");
-  const totalPrice = positiveDecimal(purchase.totalPrice, "totalPrice", "BR-05");
+  // Cantidad y precio los envía el cliente: fallar aquí es un 400 (refs #6).
+  const quantity = positiveDecimal(purchase.quantity, "quantity", "BR-05", "input");
+  const totalPrice = positiveDecimal(purchase.totalPrice, "totalPrice", "BR-05", "input");
   const baseQuantity = convertToBaseUnit(quantity, purchase.unit, purchase.baseUnit);
   return totalPrice.dividedBy(baseQuantity);
 }

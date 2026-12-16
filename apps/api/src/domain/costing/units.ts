@@ -25,9 +25,11 @@ const FACTOR_TO_BASE: Record<PurchaseUnit, string> = {
 /** BR-04: una compra solo puede convertirse dentro de la familia de su unidad base. */
 export function assertCompatibleUnits(purchaseUnit: PurchaseUnit, baseUnit: BaseUnit): void {
   if (PURCHASE_FAMILY[purchaseUnit] !== baseUnit) {
+    // La unidad bajo prueba siempre la envía el cliente: 400, no 500 (refs #6).
     throw new CostingError(
       "BR-04",
       `La unidad de compra ${purchaseUnit} no es compatible con la unidad base ${baseUnit}`,
+      "input",
     );
   }
 }
@@ -42,6 +44,7 @@ export function convertToBaseUnit(
   purchaseUnit: PurchaseUnit,
   baseUnit: BaseUnit,
 ): Decimal {
-  const exactQuantity = finiteDecimal(quantity, "quantity", "BR-04");
+  // La cantidad la envía el cliente (compra): fallar aquí es un 400 (refs #6).
+  const exactQuantity = finiteDecimal(quantity, "quantity", "BR-04", "input");
   return exactQuantity.times(getConversionFactor(purchaseUnit, baseUnit));
 }

@@ -1,5 +1,5 @@
 import BaseDecimal from "decimal.js";
-import { CostingError, type CostingRule } from "./errors";
+import { CostingError, type CostingErrorOrigin, type CostingRule } from "./errors";
 
 const D = BaseDecimal.clone({ precision: 40, rounding: BaseDecimal.ROUND_HALF_UP });
 
@@ -13,32 +13,52 @@ export function toDecimal(value: DecimalInput): Decimal {
   return value instanceof D ? value : new D(value.toString());
 }
 
-export function finiteDecimal(value: DecimalInput, field: string, rule: CostingRule): Decimal {
+/**
+ * Valida un decimal exacto. `origin` indica de dónde viene el dato: `input`
+ * (cliente → 400) o `stored` (BD → 500); por defecto `stored`, que es lo
+ * conservador: no se culpa al cliente sin haberlo marcado (refs #6).
+ */
+export function finiteDecimal(
+  value: DecimalInput,
+  field: string,
+  rule: CostingRule,
+  origin: CostingErrorOrigin = "stored",
+): Decimal {
   let result: Decimal;
   try {
     result = toDecimal(value);
   } catch {
-    throw new CostingError(rule, `${field} debe ser un decimal válido`);
+    throw new CostingError(rule, `${field} debe ser un decimal válido`, origin);
   }
 
   if (!result.isFinite()) {
-    throw new CostingError(rule, `${field} debe ser un decimal finito`);
+    throw new CostingError(rule, `${field} debe ser un decimal finito`, origin);
   }
   return result;
 }
 
-export function positiveDecimal(value: DecimalInput, field: string, rule: CostingRule): Decimal {
-  const result = finiteDecimal(value, field, rule);
+export function positiveDecimal(
+  value: DecimalInput,
+  field: string,
+  rule: CostingRule,
+  origin: CostingErrorOrigin = "stored",
+): Decimal {
+  const result = finiteDecimal(value, field, rule, origin);
   if (!result.greaterThan(0)) {
-    throw new CostingError(rule, `${field} debe ser mayor que cero`);
+    throw new CostingError(rule, `${field} debe ser mayor que cero`, origin);
   }
   return result;
 }
 
-export function nonNegativeDecimal(value: DecimalInput, field: string, rule: CostingRule): Decimal {
-  const result = finiteDecimal(value, field, rule);
+export function nonNegativeDecimal(
+  value: DecimalInput,
+  field: string,
+  rule: CostingRule,
+  origin: CostingErrorOrigin = "stored",
+): Decimal {
+  const result = finiteDecimal(value, field, rule, origin);
   if (result.isNegative()) {
-    throw new CostingError(rule, `${field} no puede ser negativo`);
+    throw new CostingError(rule, `${field} no puede ser negativo`, origin);
   }
   return result;
 }

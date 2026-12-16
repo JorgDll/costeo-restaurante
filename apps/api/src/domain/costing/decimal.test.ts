@@ -2,6 +2,8 @@ import GlobalDecimal from "decimal.js";
 import { describe, expect, it } from "vitest";
 import {
   Decimal,
+  nonNegativeDecimal,
+  positiveDecimal,
   serializeMoney,
   serializePercentage,
   serializeQuantity,
@@ -35,5 +37,20 @@ describe("UT-COST-09 configuración decimal y serialización", () => {
     expect(serializeStoredPercentage("12")).toBe("12.00");
     expect(serializeStoredPercentage("8.5")).toBe("8.50");
     expect(serializeStoredPercentage("0.125")).toBe("0.13");
+  });
+
+  it("marca el origen del dato para que la capa HTTP no culpe al cliente (refs #6)", () => {
+    // Los validadores aceptan datos del cliente (input → 400)…
+    expect(() => positiveDecimal("0", "quantity", "BR-05", "input")).toThrow(
+      expect.objectContaining({ rule: "BR-05", origin: "input" }),
+    );
+    // …y por defecto tratan el dato como ya guardado (stored → 500).
+    expect(() => nonNegativeDecimal("-1", "minStock", "BR-02")).toThrow(
+      expect.objectContaining({ origin: "stored" }),
+    );
+    // Los serializadores solo leen datos persistidos: stored.
+    expect(() => serializeMoney("no-es-decimal")).toThrow(
+      expect.objectContaining({ origin: "stored" }),
+    );
   });
 });
