@@ -1,0 +1,54 @@
+.month-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+}
+
+.month-switcher__value {
+  min-width: 11.5ch;
+  padding: 0 var(--space-2);
+  font-weight: var(--font-medium);
+  text-align: center;
+  display: inline-block;
+}
+
+.month-switcher__value::first-letter {
+  text-transform: uppercase;
+}
+
+.month-switcher__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: calc(var(--radius-control) - 2px);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.month-switcher__button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.month-switcher__button:hover:not(:disabled) {
+  background-color: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+@media (pointer: coarse) {
+  .month-switcher__button {
+    width: 44px;
+    height: 44px;
+  }
+}

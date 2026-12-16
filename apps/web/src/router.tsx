@@ -3,6 +3,9 @@ import { AppLayout, ProtectedRoute, RequireModule } from "./components";
 import { DishDetailPage } from "./features/dishes/DishDetailPage";
 import { DishesPage } from "./features/dishes/DishesPage";
 import { RecipeEditorPage } from "./features/dishes/RecipeEditorPage";
+import { EmployeeDetailPage } from "./features/hr/EmployeeDetailPage";
+import { EmployeesPage } from "./features/hr/EmployeesPage";
+import { PayrollPage } from "./features/hr/PayrollPage";
 import { IngredientDetailPage } from "./features/ingredients/IngredientDetailPage";
 import { IngredientsPage } from "./features/ingredients/IngredientsPage";
 import { InventoryDetailPage } from "./features/inventory/InventoryDetailPage";
@@ -13,7 +16,6 @@ import LoginPage from "./routes/LoginPage";
 import {
   AlertsPage,
   DashboardPage,
-  EmployeesPage,
   ExpensesPage,
   KitchenPage,
   OrdersPage,
@@ -149,6 +151,22 @@ export const router = createBrowserRouter([
         element: (
           <RequireModule module="hr">
             <EmployeesPage />
+          </RequireModule>
+        ),
+      },
+      {
+        path: "employees/:id",
+        element: (
+          <RequireModule module="hr">
+            <EmployeeDetailPage />
+          </RequireModule>
+        ),
+      },
+      {
+        path: "payroll",
+        element: (
+          <RequireModule module="hr">
+            <PayrollPage />
           </RequireModule>
         ),
       },

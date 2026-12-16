@@ -10,6 +10,7 @@ export { EmptyState } from "./EmptyState";
 export { ErrorState } from "./ErrorState";
 export { Field } from "./Field";
 export { formatCurrency, formatPercent, MetricCard } from "./MetricCard";
+export { MonthSwitcher } from "./MonthSwitcher";
 export { Notice } from "./Notice";
 export { PageHeader } from "./PageHeader";
 export { ProtectedRoute, RequireModule } from "./ProtectedRoute";

@@ -4,7 +4,6 @@ import {
   LayoutDashboard,
   Settings,
   ShoppingCart,
-  Users,
   UtensilsCrossed,
 } from "lucide-react";
 import { EmptyState } from "../components";
@@ -65,21 +64,6 @@ export function AlertsPage() {
         icon={<Bell size={48} />}
         title="Sin alertas"
         description="Aquí verás las alertas de margen bajo y stock bajo cuando ocurran."
-      />
-    </div>
-  );
-}
-
-export function EmployeesPage() {
-  return (
-    <div>
-      <h1>Empleados</h1>
-      <EmptyState
-        icon={<Users size={48} />}
-        title="Gestiona tu equipo"
-        description="Registra a tus empleados, sus salarios y las horas trabajadas."
-        actionLabel="Registrar primer empleado"
-        onAction={() => console.log("TODO: crear empleado")}
       />
     </div>
   );
