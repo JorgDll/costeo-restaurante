@@ -4,7 +4,7 @@ import {
   type PermissionModule,
   type Role,
 } from "@costeo/shared";
-import type { RequestHandler } from "express";
+import type { Request, RequestHandler } from "express";
 import { verifyToken } from "../modules/auth/token";
 import type { UserRepository } from "../modules/users/repository";
 import { ApiError } from "./errors";
@@ -76,4 +76,15 @@ export function requirePermission(
     }
     next();
   };
+}
+
+/**
+ * Actor autenticado de la petición, para los handlers que necesitan su id.
+ * En runtime `requireAuth` ya garantizó que `req.auth` existe (el router lo
+ * monta con `router.use` antes que toda ruta protegida); el guard tipado solo
+ * estrecha para TypeScript, que no puede saberlo entre middlewares (refs #6).
+ */
+export function authenticatedActor(req: Request): AuthUser {
+  if (!req.auth) throw new ApiError(401, "UNAUTHENTICATED", UNAUTHENTICATED_MESSAGE);
+  return req.auth;
 }

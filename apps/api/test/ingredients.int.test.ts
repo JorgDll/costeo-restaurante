@@ -652,6 +652,9 @@ describe("IT-S1-05: compras (AC-S1-01, AC-S1-02, AC-S1-03)", () => {
 
     const created = await createIngredient(ingredients, {
       ...BASE,
+      // Contextual typing: los literales deben caer en los unions del input.
+      baseUnit: "G",
+      defaultPurchaseUnit: "KG",
       minStock: "0",
       name: "Directo",
     });

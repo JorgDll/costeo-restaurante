@@ -6,8 +6,7 @@ import {
 } from "@costeo/shared";
 import { type RequestHandler, Router } from "express";
 import { z } from "zod";
-import { requirePermission } from "../../middleware/auth";
-import { ApiError } from "../../middleware/errors";
+import { authenticatedActor, requirePermission } from "../../middleware/auth";
 import type { IngredientEvents } from "./events";
 import type { IngredientRepository } from "./repository";
 import {
@@ -58,7 +57,6 @@ export function createIngredientsRouter(deps: {
   router.patch("/:id", requirePermission("ingredients_inventory", "write"), async (req, res) => {
     const { id } = idParamSchema.parse(req.params);
     const input = ingredientUpdateSchema.parse(req.body);
-    if (!req.auth) throw new ApiError(401, "UNAUTHENTICATED", "Inicia sesión para continuar.");
     res.json(await updateIngredient(deps.ingredients, deps.events, id, input));
   });
 
@@ -84,10 +82,19 @@ export function createIngredientsRouter(deps: {
     async (req, res) => {
       const { id } = idParamSchema.parse(req.params);
       const input = purchaseCreateSchema.parse(req.body);
-      if (!req.auth) throw new ApiError(401, "UNAUTHENTICATED", "Inicia sesión para continuar.");
+      // `requireAuth` (router.use) ya garantizó el actor; el guard tipado vive
+      // una sola vez en `authenticatedActor` (refs #6).
       res
         .status(201)
-        .json(await registerPurchase(deps.ingredients, deps.events, id, req.auth.id, input));
+        .json(
+          await registerPurchase(
+            deps.ingredients,
+            deps.events,
+            id,
+            authenticatedActor(req).id,
+            input,
+          ),
+        );
     },
   );
 

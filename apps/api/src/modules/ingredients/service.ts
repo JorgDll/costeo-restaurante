@@ -105,6 +105,7 @@ function toPurchaseDto(record: PurchaseRecord): PurchaseDto {
   return {
     id: record.id,
     ingredientId: record.ingredientId,
+    // En la BD es @db.Date (solo el día, en UTC): se serializa como fecha de calendario.
     purchasedAt: record.purchasedAt.toISOString().slice(0, 10),
     quantity: serializeQuantity(record.quantity),
     unit: record.unit,
