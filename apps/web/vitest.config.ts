@@ -1,11 +1,13 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
-// Sin pruebas todavía (llegan con las pantallas); `pnpm test` pasa sin archivos.
-// Las tareas de UI agregan aquí environment y setup de @testing-library.
 export default defineConfig({
   plugins: [react()],
   test: {
+    environment: "happy-dom",
+    globals: true,
+    setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
+    css: false, // No cargar CSS en tests
   },
 });

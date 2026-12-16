@@ -1,0 +1,141 @@
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-container);
+  background-color: var(--color-surface);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-base);
+}
+
+.table__th {
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  font-weight: var(--font-medium);
+  color: var(--color-text-secondary);
+  background-color: var(--color-surface-raised);
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.table__th--right {
+  text-align: right;
+}
+
+.table__th--center {
+  text-align: center;
+}
+
+.table__td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+
+.table__td--right {
+  text-align: right;
+}
+
+.table__td--center {
+  text-align: center;
+}
+
+/* Última fila sin borde inferior */
+.table tbody tr:last-child .table__td {
+  border-bottom: none;
+}
+
+/* Filas clickeables */
+.table__row--clickable {
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.table__row--clickable:hover {
+  background-color: var(--color-surface-raised);
+}
+
+.table__row--clickable:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* Empty state */
+.table__empty {
+  padding: var(--space-12) var(--space-4);
+  text-align: center;
+  color: var(--color-text-muted);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-container);
+}
+
+/* ──────────────────────────────────────────────
+ * Modo móvil: filas como tarjetas
+ * ────────────────────────────────────────────── */
+
+@media (max-width: 767px) {
+  .table-container {
+    border: none;
+    background: transparent;
+  }
+
+  .table,
+  .table thead,
+  .table tbody,
+  .table tr,
+  .table th,
+  .table td {
+    display: block;
+  }
+
+  .table thead {
+    /* Ocultar encabezados en móvil (se muestran como labels) */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+  }
+
+  .table tbody tr {
+    margin-bottom: var(--space-3);
+    padding: var(--space-4);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-container);
+  }
+
+  .table__td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-border);
+    text-align: right;
+  }
+
+  .table__td::before {
+    content: attr(data-label);
+    font-weight: var(--font-medium);
+    color: var(--color-text-secondary);
+    text-align: left;
+    margin-right: var(--space-4);
+  }
+
+  .table__td:last-child {
+    border-bottom: none;
+  }
+
+  .table__td--right {
+    /* En móvil, el valor ya está a la derecha por el flex */
+    text-align: right;
+  }
+}

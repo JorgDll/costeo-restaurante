@@ -1,0 +1,159 @@
+/*
+ * Tokens de diseño — Costeo de restaurante
+ * Dirección visual: "libreta de costos de una cocina profesional"
+ * Sobria, cálida y precisa. Neutros de papel/tinta, acento terracota/achiote.
+ *
+ * Referencia: docs/DESIGN.md §6–§7
+ */
+
+:root {
+  /* ──────────────────────────────────────────────
+   * COLOR — Modo claro (papel / tinta)
+   * ────────────────────────────────────────────── */
+
+  /* Fondos */
+  --color-bg: oklch(98.5% 0.006 85);
+  --color-surface: oklch(100% 0 0);
+  --color-surface-raised: oklch(99.5% 0.003 85);
+
+  /* Texto — tres roles */
+  --color-text: oklch(24% 0.015 60);
+  --color-text-secondary: oklch(40% 0.015 60);
+  --color-text-muted: oklch(55% 0.012 60);
+
+  /* Bordes */
+  --color-border: oklch(88% 0.008 80);
+  --color-border-strong: oklch(78% 0.012 75);
+
+  /* Acento (achiote / terracota) */
+  --color-accent: oklch(55% 0.15 45);
+  --color-accent-hover: oklch(50% 0.16 45);
+  --color-accent-contrast: oklch(99% 0 0);
+  --color-accent-subtle: oklch(96% 0.02 50);
+
+  /* Semánticos */
+  --color-ok: oklch(52% 0.14 150);
+  --color-ok-subtle: oklch(96% 0.02 150);
+  --color-warn: oklch(68% 0.14 75);
+  --color-warn-subtle: oklch(96% 0.03 75);
+  --color-bad: oklch(52% 0.18 27);
+  --color-bad-subtle: oklch(96% 0.02 27);
+
+  /* Focus ring */
+  --color-focus: oklch(55% 0.18 260);
+
+  /* ──────────────────────────────────────────────
+   * TIPOGRAFÍA
+   * Fuente del sistema, sans humanista. Numerales tabulares.
+   * ────────────────────────────────────────────── */
+
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono:
+    ui-monospace, "SF Mono", "Cascadia Code", "Segoe UI Mono", Menlo, Consolas, monospace;
+
+  /* Escala modular 1.2 (base 16px) */
+  --text-xs: 0.75rem; /* 12px */
+  --text-sm: 0.8125rem; /* 13px */
+  --text-base: 1rem; /* 16px */
+  --text-md: 1.125rem; /* 18px */
+  --text-lg: 1.2rem; /* ~19.2px */
+  --text-xl: 1.44rem; /* ~23px */
+  --text-2xl: 1.728rem; /* ~27.6px */
+
+  /* Pesos: solo 400 (normal) y 500 (medio); 600 solo para énfasis raro */
+  --font-normal: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+
+  /* Interlineado */
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.625;
+
+  /* ──────────────────────────────────────────────
+   * ESPACIADO — escala de 4px
+   * ────────────────────────────────────────────── */
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ──────────────────────────────────────────────
+   * FORMA
+   * ────────────────────────────────────────────── */
+
+  --radius-control: 8px;
+  --radius-container: 12px;
+  --radius-badge: 6px;
+
+  /* Sombras sutiles (modo claro) */
+  --shadow-sm: 0 1px 2px oklch(0% 0 0 / 0.04);
+  --shadow-md: 0 2px 8px oklch(0% 0 0 / 0.06);
+
+  /* ──────────────────────────────────────────────
+   * TRANSICIONES
+   * ────────────────────────────────────────────── */
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+
+  /* ──────────────────────────────────────────────
+   * LAYOUT
+   * ────────────────────────────────────────────── */
+
+  --sidebar-width: 260px;
+  --bottom-nav-height: 56px;
+  --content-max-width: 1200px;
+  --form-max-width: 640px;
+}
+
+/* ──────────────────────────────────────────────
+ * MODO OSCURO
+ * ────────────────────────────────────────────── */
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: oklch(16% 0.01 60);
+    --color-surface: oklch(20% 0.01 60);
+    --color-surface-raised: oklch(24% 0.012 60);
+
+    --color-text: oklch(92% 0.008 85);
+    --color-text-secondary: oklch(75% 0.01 70);
+    --color-text-muted: oklch(60% 0.01 65);
+
+    --color-border: oklch(30% 0.012 65);
+    --color-border-strong: oklch(40% 0.015 65);
+
+    --color-accent: oklch(68% 0.13 45);
+    --color-accent-hover: oklch(72% 0.14 45);
+    --color-accent-contrast: oklch(16% 0.01 60);
+    --color-accent-subtle: oklch(22% 0.02 50);
+
+    --color-ok: oklch(65% 0.12 150);
+    --color-ok-subtle: oklch(22% 0.02 150);
+    --color-warn: oklch(75% 0.12 75);
+    --color-warn-subtle: oklch(24% 0.02 75);
+    --color-bad: oklch(65% 0.16 27);
+    --color-bad-subtle: oklch(22% 0.02 27);
+
+    --color-focus: oklch(68% 0.16 260);
+
+    --shadow-sm: 0 1px 2px oklch(0% 0 0 / 0.2);
+    --shadow-md: 0 2px 8px oklch(0% 0 0 / 0.3);
+  }
+}
+
+/* `color-scheme` para que los elementos nativos (scrollbars, inputs) se adapten */
+:root {
+  color-scheme: light dark;
+}

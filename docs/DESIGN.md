@@ -107,34 +107,144 @@ Concepto: **"libreta de costos de una cocina profesional"**. Sobria, cálida y p
 
 Gradientes morados o azules de fondo, texto con gradiente, brillos y *glows*, emojis como iconos o etiquetas, insignias "New ✨", tarjetas idénticas en rejilla sin jerarquía, etiquetas en mayúsculas con mucho tracking, elementos que pulsan sin motivo, sombras exageradas. Antes de cerrar una pantalla se pasa la skill `unslop`.
 
-## 7. Tokens (punto de partida)
+## 7. Tokens (implementados en `diseno-base`)
+
+Los tokens están definidos en `apps/web/src/styles/tokens.css` y se aplican automáticamente.
+
+### Color
 
 ```css
 :root {
-  /* Neutros (papel/tinta) */
-  --color-bg: oklch(98.5% 0.006 85);
-  --color-surface: oklch(100% 0 0);
-  --color-text: oklch(24% 0.015 60);
-  --color-text-muted: oklch(48% 0.015 60);
-  --color-border: oklch(90% 0.01 80);
-  /* Acento (achiote) */
-  --color-accent: oklch(58% 0.15 45);
+  /* Fondos */
+  --color-bg: oklch(98.5% 0.006 85);           /* Papel cálido */
+  --color-surface: oklch(100% 0 0);             /* Blanco puro */
+  --color-surface-raised: oklch(99.5% 0.003 85);
+
+  /* Texto — tres roles */
+  --color-text: oklch(24% 0.015 60);            /* Tinta principal */
+  --color-text-secondary: oklch(40% 0.015 60);
+  --color-text-muted: oklch(55% 0.012 60);
+
+  /* Bordes */
+  --color-border: oklch(88% 0.008 80);
+  --color-border-strong: oklch(78% 0.012 75);
+
+  /* Acento (achiote / terracota) */
+  --color-accent: oklch(55% 0.15 45);
+  --color-accent-hover: oklch(50% 0.16 45);
   --color-accent-contrast: oklch(99% 0 0);
-  /* Estados */
-  --color-ok: oklch(55% 0.12 150);
-  --color-warn: oklch(72% 0.14 75);
-  --color-bad: oklch(55% 0.18 27);
-  /* Forma y espacio */
-  --radius-control: 8px;
-  --radius-container: 14px;
-  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
-  --space-6: 24px; --space-8: 32px; --space-12: 48px;
+
+  /* Semánticos */
+  --color-ok: oklch(52% 0.14 150);              /* Verde: bien */
+  --color-warn: oklch(68% 0.14 75);             /* Ámbar: cerca del mínimo */
+  --color-bad: oklch(52% 0.18 27);              /* Rojo: bajo el mínimo */
+}
+```
+
+Modo oscuro activado automáticamente con `@media (prefers-color-scheme: dark)`.
+
+### Tipografía
+
+```css
+:root {
+  /* Fuentes del sistema (sin dependencias externas) */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", monospace;
+
+  /* Escala modular 1.2 */
+  --text-xs: 0.75rem;    /* 12px */
+  --text-sm: 0.8125rem;  /* 13px */
+  --text-base: 1rem;     /* 16px */
+  --text-md: 1.125rem;   /* 18px */
+  --text-lg: 1.2rem;     /* ~19.2px */
+  --text-xl: 1.44rem;    /* ~23px */
+  --text-2xl: 1.728rem;  /* ~27.6px */
+}
+```
+
+Cifras con `font-variant-numeric: tabular-nums` y fuente monoespaciada (clase `.tabular`).
+
+### Espaciado (escala de 4px)
+
+```css
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+}
+```
+
+### Forma
+
+```css
+:root {
+  --radius-control: 8px;    /* Botones, inputs */
+  --radius-container: 12px; /* Tarjetas, modales */
+  --radius-badge: 6px;
 }
 ```
 
 Los valores se validan para contraste AA en `diseno-base` y se documentan aquí si cambian.
 
-## 8. Componentes y estados
+## 8. Componentes (implementados en `diseno-base`)
+
+Los componentes base están en `apps/web/src/components/` y se exportan desde `index.ts`.
+
+### Componentes de UI
+
+| Componente | Ubicación | Descripción |
+|------------|-----------|-------------|
+| `Button` | `components/Button.tsx` | Botón con variantes (primary, secondary, ghost, danger) y tamaños (sm, md, lg). Soporta loading state. |
+| `Field` | `components/Field.tsx` | Input con label, error y hint. Accesible con `aria-describedby` y `aria-invalid`. |
+| `Select` | `components/Select.tsx` | Select con label, error y hint. Mismo estilo que Field. |
+| `Table` | `components/Table.tsx` | Tabla responsiva: en móvil se convierte en tarjetas. Columnas configurables. |
+| `MetricCard` | `components/MetricCard.tsx` | Tarjeta de cifra clave con formato monetario (USD es-PA) y numerales tabulares. |
+| `Badge` | `components/Badge.tsx` | Badge de estado con variantes (ok, warn, bad, info, neutral). Siempre incluye texto. |
+| `MarginBadge` | `components/Badge.tsx` | Badge específico para margen de platos (usa BR-18). |
+| `StockBadge` | `components/Badge.tsx` | Badge específico para stock (usa BR-23). |
+| `EmptyState` | `components/EmptyState.tsx` | Estado vacío con icono, título, descripción y acción opcional. |
+| `ErrorState` | `components/ErrorState.tsx` | Estado de error con mensaje y opción de reintentar. |
+| `Skeleton` | `components/Skeleton.tsx` | Skeleton de carga para textos, tablas y tarjetas. |
+| `Toast` | `components/Toast.tsx` | Notificaciones toast con tipos (success, error, warning, info). Auto-dismiss en 5s. |
+
+### Componentes de layout
+
+| Componente | Ubicación | Descripción |
+|------------|-----------|-------------|
+| `AppLayout` | `components/AppLayout.tsx` | Layout principal con sidebar (escritorio) y bottom-nav (móvil). |
+| `Sidebar` | `components/Sidebar.tsx` | Barra lateral de navegación (≥768px). Filtra ítems por rol (BR-42). |
+| `BottomNav` | `components/BottomNav.tsx` | Navegación inferior para móvil (<768px). Máximo 5 ítems. |
+| `ProtectedRoute` | `components/ProtectedRoute.tsx` | Ruta protegida: redirige a /login si no hay sesión. |
+
+### Utilidades
+
+| Función | Ubicación | Descripción |
+|---------|-----------|-------------|
+| `formatCurrency(amount)` | `components/MetricCard.tsx` | Formatea números como moneda USD con locale es-PA. |
+| `formatPercent(value, decimals)` | `components/MetricCard.tsx` | Formatea números como porcentaje. |
+| `filterNavByRole(role)` | `lib/navigation.ts` | Filtra la navegación según el rol (BR-42). Usa PERMISSION_MATRIX de @costeo/shared. |
+
+### Uso
+
+```tsx
+import { Button, Field, MetricCard, formatCurrency } from "./components";
+
+function Ejemplo() {
+  return (
+    <>
+      <Field label="Correo" type="email" error="Correo inválido" />
+      <Button variant="primary">Guardar</Button>
+      <MetricCard label="Costo total" value={formatCurrency(1234.56)} />
+    </>
+  );
+}
+```
 
 | Componente | Notas |
 |------------|-------|
@@ -150,7 +260,85 @@ Los valores se validan para contraste AA en `diseno-base` y se documentan aquí 
 
 Cada vista define cuatro estados: **vacío, cargando, error y con datos**.
 
-## 9. Accesibilidad (WCAG 2.2 AA)
+## 9. Autenticación y rutas (implementado en `diseno-base`)
+
+### Cliente API (`lib/api.ts`)
+
+El cliente HTTP maneja:
+- Token en memoria + sessionStorage (no localStorage por seguridad)
+- Header `Authorization: Bearer <token>` automático
+- Redirección a `/login` ante 401
+- Manejo de errores con códigos de la API (ERROR_CODES)
+
+```tsx
+import { login, getMe, logout, ApiRequestError } from "./lib/api";
+
+// Login
+try {
+  const response = await login({ email: "admin@demo.local", password: "AdminDemo1234" });
+  // response.user contiene el UserDto
+  // response.token se guarda automáticamente
+} catch (err) {
+  if (err instanceof ApiRequestError) {
+    console.log(err.code, err.status, err.message);
+  }
+}
+
+// Logout
+logout(); // Limpia token y redirige a /login
+```
+
+### Contexto de autenticación (`lib/auth.tsx`)
+
+```tsx
+import { AuthProvider, useAuth } from "./lib/auth";
+
+// En App.tsx
+<AuthProvider>
+  <App />
+</AuthProvider>
+
+// En cualquier componente
+function MiComponente() {
+  const { user, loading, error, setUser, refresh } = useAuth();
+  
+  if (loading) return <Skeleton />;
+  if (!user) return <Navigate to="/login" />;
+  
+  return <p>Hola, {user.fullName}</p>;
+}
+```
+
+### Router (`router.tsx`)
+
+React Router v7 con rutas protegidas:
+
+```tsx
+import { router } from "./router";
+
+<RouterProvider router={router} />
+```
+
+Rutas principales:
+- `/login` — público
+- `/dashboard`, `/ingredients`, `/dishes`, `/orders`, `/kitchen`, `/alerts`, `/employees`, `/expenses`, `/settings` — protegidas
+
+### Navegación filtrada por rol (BR-42)
+
+La navegación se filtra automáticamente según el rol del usuario usando `PERMISSION_MATRIX` de `@costeo/shared`:
+
+```tsx
+import { filterNavByRole } from "./lib/navigation";
+
+const navItems = filterNavByRole(user.role);
+// ADMIN ve todos los módulos
+// INVENTARIO ve: ingredientes, platos (L), cocina, alertas (L_STOCK)
+// RRHH ve: empleados
+```
+
+**Nota:** Ocultar botones en la interfaz no es control (BR-43). La API valida en cada endpoint.
+
+## 10. Accesibilidad (WCAG 2.2 AA)
 
 - Contraste ≥ 4.5:1 para texto y ≥ 3:1 para componentes de interfaz.
 - Foco visible propio (`:focus-visible`), orden lógico, *skip link*.
@@ -159,6 +347,6 @@ Cada vista define cuatro estados: **vacío, cargando, error y con datos**.
 - Gráficas con resumen textual o una tabla alternativa.
 - Respetar `prefers-reduced-motion`.
 
-## 10. Revisión de diseño
+## 11. Revisión de diseño
 
 Cada pantalla se acepta con: capturas a 375 px y 1280 px adjuntas en la revisión, el checklist de esta sección, una pasada de `unslop` y la prueba de la tarea en menos tiempo que la meta del flujo (sección 4).
