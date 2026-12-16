@@ -8,7 +8,7 @@ import type { PermissionAction, PermissionModule } from "@costeo/shared";
  * la matriz niega el acceso.
  */
 export interface ProtectedEndpoint {
-  method: "get" | "post" | "put" | "patch";
+  method: "get" | "post" | "put" | "patch" | "delete";
   /** Ruta con el prefijo /api/v1. `:id` se sustituye por un UUID inexistente. */
   path: string;
   module: PermissionModule;
@@ -21,11 +21,48 @@ export const PROTECTED_ENDPOINTS: ProtectedEndpoint[] = [
   { method: "patch", path: "/api/v1/users/:id", module: "users_settings", action: "write" },
   { method: "get", path: "/api/v1/settings", module: "users_settings", action: "read" },
   { method: "put", path: "/api/v1/settings", module: "users_settings", action: "write" },
+  { method: "get", path: "/api/v1/ingredients", module: "ingredients_inventory", action: "read" },
+  { method: "post", path: "/api/v1/ingredients", module: "ingredients_inventory", action: "write" },
+  {
+    method: "get",
+    path: "/api/v1/ingredients/:id",
+    module: "ingredients_inventory",
+    action: "read",
+  },
+  {
+    method: "patch",
+    path: "/api/v1/ingredients/:id",
+    module: "ingredients_inventory",
+    action: "write",
+  },
+  {
+    method: "delete",
+    path: "/api/v1/ingredients/:id",
+    module: "ingredients_inventory",
+    action: "write",
+  },
+  {
+    method: "get",
+    path: "/api/v1/ingredients/:id/purchases",
+    module: "ingredients_inventory",
+    action: "read",
+  },
+  {
+    method: "post",
+    path: "/api/v1/ingredients/:id/purchases",
+    module: "ingredients_inventory",
+    action: "write",
+  },
+  {
+    method: "get",
+    path: "/api/v1/waste-references",
+    module: "ingredients_inventory",
+    action: "read",
+  },
 ];
 
 /** Módulos de la matriz cuyos endpoints todavía no existen (los traen las tareas S1 a S4). */
 export const PENDING_MODULES: PermissionModule[] = [
-  "ingredients_inventory",
   "recipes",
   "dish_cost",
   "sale_pricing",

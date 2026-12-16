@@ -83,7 +83,9 @@ Estado: ⬜ por escribir · ✅ pasando · ❌ fallando.
 | IT-AUTH-03 | `test/users.int.test.ts`, `test/settings.int.test.ts`, `test/bootstrap.test.ts` | CRUD de usuarios (hash argon2, 409 por correo repetido, desactivar sin borrar), validación de `/settings` (margen < 100, porcentajes como string) | AC-AUTH-05 | BR-02, BR-18, BR-29, BR-34, BR-41, BR-44, BR-45 | ✅ |
 | IT-S1-01 | `test/dishes.int.test.ts` | `GET /dishes/:id` con desglose, tiempo < 300 ms | O1 | BR-13, BR-17 | ⬜ |
 | IT-S1-02 | `test/recalc.int.test.ts` | Una compra nueva cambia el costo de N platos y reevalúa las alertas | O2, AC-S1-08 | BR-14, BR-15 | ⬜ |
-| IT-S1-03 | `test/ingredients.int.test.ts` | Borrar un ingrediente en uso → 409 | AC-S1-09 | BR-45 | ⬜ |
+| IT-S1-03 | `test/ingredients.int.test.ts` | Borrar un ingrediente en uso (receta o movimientos) → `409`; sin uso → `204`; desactivar como alternativa | AC-S1-09 | BR-45 | ✅ |
+| IT-S1-04 | `test/ingredients.int.test.ts` | CRUD y detalle de ingredientes con costo vigente, stock, merma con origen y banderas; catálogo `/waste-references`; `409` por nombre repetido; unidad de compra de otra familia → `400`; hooks `IngredientEvents` (punto de extensión O2) | AC-S1-04 | BR-02, BR-03, BR-04, BR-08, BR-11, BR-11b, BR-23 | ✅ |
+| IT-S1-05 | `test/ingredients.int.test.ts` | Compra: `unitCostBase` exacto; cantidad o precio en 0 → `400` con la regla citada; unidad incompatible → `400`; costo vigente por fecha con desempate por registro; `ENTRADA` en la misma transacción y stock = Σ movimientos | AC-S1-01, AC-S1-02, AC-S1-03, AC-S2-01 (solo la ENTRADA de la compra) | BR-04, BR-05, BR-06, BR-07, BR-10, BR-20 | ✅ |
 | IT-S2-01 | `test/inventory.int.test.ts` | Compra → ENTRADA en la misma transacción; ajuste sin motivo; merma o ajuste que dejaría stock negativo → 422 | AC-S2-01, 02, 08 | BR-20, BR-21b | ⬜ |
 | IT-S2-02 | `test/alerts.int.test.ts` | Sin duplicados; correo enviado una vez; SMTP caído no bloquea | AC-S2-05, 06, O4 | BR-24, BR-25 | ⬜ |
 | IT-S3-01 | `test/worklogs.int.test.ts` | Validaciones de horas | AC-S3-01 | BR-27 | ⬜ |

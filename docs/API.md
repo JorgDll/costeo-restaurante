@@ -116,13 +116,20 @@ Un `minMarginPct` de `"100"` responde `400 VALIDATION_ERROR` con `details: [{ "p
 
 | Método | Ruta | Rol | Descripción | Estado |
 |--------|------|-----|-------------|--------|
-| GET | `/ingredients` | A I | Lista con costo vigente, stock, merma con su origen (`wastePct`, `wasteOrigin`) y banderas (`missingPrice`, `belowMinStock`) | 📝 |
-| POST | `/ingredients` | A I | Crear. Con `wasteReferenceKey` prellena la merma de referencia; con `wastePct` explícito queda `PERSONALIZADA` (BR-11) | 📝 |
-| GET | `/waste-references` | A I | Catálogo de merma de referencia (clave, nombre, unidad base, %, origen) para el formulario ([MERMA.md](MERMA.md)) | 📝 |
-| GET | `/ingredients/:id` | A I | Detalle | 📝 |
-| PATCH | `/ingredients/:id` | A I | Editar (la merma dispara el recálculo, BR-15) o desactivar | 📝 |
-| GET | `/ingredients/:id/purchases` | A I | Historial de precios (BR-07) | 📝 |
-| POST | `/ingredients/:id/purchases` | A I | Registrar una compra: actualiza el costo vigente y el stock, y reevalúa las alertas (O2) | 📝 |
+| GET | `/ingredients` | A I | Lista con costo vigente, stock, merma con su origen (`wastePct`, `wasteOrigin`) y banderas (`missingPrice`, `belowMinStock`), paginada y ordenada por nombre | ✅ |
+| POST | `/ingredients` | A I | Crear. Con `wasteReferenceKey` prellena la merma de referencia; con `wastePct` explícito queda `PERSONALIZADA` (BR-11) → `201`; nombre repetido → `409` | ✅ |
+| GET | `/waste-references` | A I | Catálogo de merma de referencia `{ "data": [...] }` (clave, nombre, unidad base, %, origen) para el formulario ([MERMA.md](MERMA.md)) | ✅ |
+| GET | `/ingredients/:id` | A I | Detalle con el mismo formato de la lista | ✅ |
+| PATCH | `/ingredients/:id` | A I | Editar (el costo derivado se recalcula en la consulta, BR-14/BR-15) o desactivar. La unidad base no se edita; la familia de `defaultPurchaseUnit` se comprueba contra ella (`400`, BR-04) | ✅ |
+| DELETE | `/ingredients/:id` | A I | Borrar; en uso (receta, compras, movimientos o alertas) → `409` y se desactiva en su lugar (BR-45); sin uso → `204` | ✅ |
+| GET | `/ingredients/:id/purchases` | A I | Historial de precios (BR-07), de la compra más reciente, paginado | ✅ |
+| POST | `/ingredients/:id/purchases` | A I | Registrar una compra: actualiza el costo vigente y el stock, y reevalúa las alertas (O2) | ✅ |
+
+Notas:
+
+- **Merma (BR-11, BR-11b).** Al crear: `wasteReferenceKey` copia el % del catálogo con origen `REFERENCIA`; un `wastePct` explícito prevalece con origen `PERSONALIZADA` (y conserva la clave como metadato si se envían ambos); sin ninguno queda `0` y `SIN_DEFINIR`. La referencia `limon` no define % y exige uno explícito (`400`). Al editar: la merma solo cambia si se envía `wastePct` o `wasteReferenceKey`; enviar solo `wastePct` la deja `PERSONALIZADA` sin clave; enviar solo la clave vuelve a copiar su valor. Cambiar el catálogo después no altera los ingredientes existentes (el valor se copió).
+- **Compras (BR-04 a BR-06, BR-20).** `quantity` y `totalPrice` viajan como string decimal y deben ser mayores que 0 (`400` con `details[0].rule = "BR-05"`); la `unit` debe ser de la familia de la unidad base (`400`, `BR-04`). El `unitCostBase` lo calcula el motor y la compra se guarda junto con su movimiento `ENTRADA` en la misma transacción: el `stock` de la respuesta es la suma de movimientos (BR-20). Las compras no se editan ni se borran (BR-07).
+- **Punto de extensión (O2).** Al registrar una compra y al cambiar merma o stock mínimo, el servicio invoca los hooks de `IngredientEvents` (`apps/api/src/modules/ingredients/events.ts`, cableados en `AppDeps.ingredientEvents`), donde las tareas `alertas` y `platos-api` engancharán la reevaluación (BR-15, BR-22, BR-23). El costo de los platos es derivado y se recalcula al consultar (BR-14). Hoy `affectedDishes` y `alertsTriggered` se responden vacíos.
 
 ```bash
 curl -X POST http://localhost:3006/api/v1/ingredients/9f2e…/purchases \
@@ -132,15 +139,14 @@ curl -X POST http://localhost:3006/api/v1/ingredients/9f2e…/purchases \
 
 ```json
 {
-  "purchase": { "id": "c41a…", "unitCostBase": "0.009500", "unit": "KG", "quantity": "5.000", "totalPrice": "47.50" },
-  "ingredient": { "id": "9f2e…", "name": "Carne de res", "currentUnitCost": "0.009500", "effectiveUnitCost": "0.010556", "stock": "7250.000", "baseUnit": "G" },
-  "affectedDishes": [
-    { "id": "1a…", "name": "Ropa vieja", "cost": "3.42", "margin": "54.4", "belowMinMargin": false },
-    { "id": "2b…", "name": "Bistec picado", "cost": "4.10", "margin": "26.8", "belowMinMargin": true }
-  ],
-  "alertsTriggered": [{ "id": "a7…", "type": "MARGEN_BAJO", "dishId": "2b…" }]
+  "purchase": { "id": "c41a…", "ingredientId": "9f2e…", "purchasedAt": "2026-12-08", "unitCostBase": "0.0095", "unit": "KG", "quantity": "5.000", "totalPrice": "47.50", "supplier": "Mercado de Abastos" },
+  "ingredient": { "id": "9f2e…", "name": "Carne de res", "currentUnitCost": "0.0095", "effectiveUnitCost": "0.0106", "stock": "5000.000", "baseUnit": "G", "wastePct": "10.00", "wasteOrigin": "REFERENCIA", "missingPrice": false, "belowMinStock": false },
+  "affectedDishes": [],
+  "alertsTriggered": []
 }
 ```
+
+> `affectedDishes` y `alertsTriggered` los llenan las tareas de platos y alertas (O2) al engancharse en `IngredientEvents`; el costo por unidad base se serializa con 4 decimales y el stock con 3 (BR-02).
 
 ### Platos y recetas (S1)
 
