@@ -26,14 +26,14 @@
 | `semilla-demo` | S4 | B | 🟨 | Claude Code · Sonnet 5.5 (cupo semanal de Go agotado) | [#9](https://github.com/JorgDll/costeo-restaurante/issues/9) (cerrado) | Contraseñas generadas al azar si faltan (se leen en el log del primer arranque). "Fonda La Tinaja Demo" según DATABASE §7; la imagen crea el primer ADMIN con `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` al arrancar y siembra la demo de forma opcional e idempotente |
 | `s1-ui` | S1 | M | 🟨 | Claude Code · Opus 5.5 (cupo semanal de Go agotado; pantalla central de la demo) | [#10](https://github.com/JorgDll/costeo-restaurante/issues/10) (cerrado) | Pantallas de ingredientes, compras, platos y receta con costo en vivo |
 | `inventario` | S2 | M | 🔵 | Claude Code · Sonnet 5.5 (cupo semanal de Go agotado) | — | Worktree `../proyecto-final-wt/inventario`, API :3003 · web :5176. `/inventory`, kardex, merma y ajuste con stock nunca negativo (BR-20, BR-21b), pantalla de inventario |
+| `rrhh` | S3 | M | 🔵 | Claude Code · Sonnet 5.5 (cupo semanal de Go agotado) | — | Worktree `../proyecto-final-wt/rrhh-gastos` (junto con `gastos-fijos`), API :3004 · web :5177. Empleados, jornadas, costo de personal con prorrateo y cargas (BR-26 a BR-29) + UI |
+| `gastos-fijos` | S3 | B | 🔵 | Claude Code · Sonnet 5.5 (mismo trabajador que `rrhh`) | — | CRUD + prorrateo de anuales y vigencia (BR-30) + UI |
 
 ## Backlog
 
 | Tarea (rama `wt/…`) | Entrega | Dif. | Modelo sugerido | Depende de | Estado | Notas |
 |---------------------|---------|:----:|-----------------|------------|:------:|-------|
 | `alertas` | S2 | A | `opencode-go/deepseek-v4-pro` | inventario, platos-api | 🟡 | `domain/alerts`, persistencia, notificador SMTP, centro de alertas y badge |
-| `rrhh` | S3 | M | `opencode-go/minimax-m3` | auth-roles | 🟡 | Empleados, horas, costo de personal (UT-OPX-01) + UI |
-| `gastos-fijos` | S3 | B | `opencode/mimo-v2.6-flash-free` | auth-roles | 🟡 | CRUD + prorrateo (UT-OPX-02) + UI |
 | `facturacion` | S4 | A | `opencode-go/glm-5.4` | platos-api, inventario | 🟡 | Órdenes con ciclo de vida (BR-21a): tomar, cancelar, pasar a cocina (salida de inventario + congelado), pérdidas; factura desde la orden con impuesto según alcohol; anulación → pérdida; vista de cocina; reporte de pérdidas |
 | `reportes` | S4 | A | `opencode-go/kimi-k3.1-pro` | facturacion, rrhh, gastos-fijos | 🟡 | Costo operativo, rentabilidad, dashboard con Chart.js |
 | `exportacion` | S4 | M | `opencode-go/glm-5.3` | reportes | 🟡 | Excel (ExcelJS) y PDF (PDFKit), prueba de totales |
