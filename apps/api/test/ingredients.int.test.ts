@@ -1,7 +1,9 @@
+import type { IngredientCreateInput, IngredientUpdateInput } from "@costeo/shared";
 import type { Express } from "express";
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
 import type { IngredientEvents } from "../src/modules/ingredients/events";
+import { createIngredient, updateIngredient } from "../src/modules/ingredients/service";
 import { buildTestApp, createMemoryIngredientRepository } from "./helpers/memory";
 
 /**
@@ -591,6 +593,72 @@ describe("IT-S1-05: compras (AC-S1-01, AC-S1-02, AC-S1-03)", () => {
       .expect(200);
     expect(page.body).toMatchObject({ page: 2, pageSize: 2, total: 3 });
     expect(page.body.data).toHaveLength(1);
+  });
+
+  it("numeric(12,3) la compra que desborda la cantidad en unidad base responde 400", async () => {
+    const { app, auth } = await admin();
+    const created = await crearIngrediente(app, auth).expect(201);
+    // 999 999 999 kg × 1000 = 999 999 999 000 g: no cabe en numeric(12,3) y la
+    // transacción reventaba con 500; ahora se rechaza con el campo indicado.
+    const res = await request(app)
+      .post(`/api/v1/ingredients/${created.body.id}/purchases`)
+      .set(auth)
+      .send({
+        purchasedAt: "2026-12-08",
+        quantity: "999999999",
+        unit: "KG",
+        totalPrice: "9999999999.99",
+      })
+      .expect(400);
+    expect(res.body.error.details[0].path).toBe("quantity");
+
+    // El límite exacto de la columna sí pasa (999999.999 kg → 999999999 g).
+    const exacto = await request(app)
+      .post(`/api/v1/ingredients/${created.body.id}/purchases`)
+      .set(auth)
+      .send({
+        purchasedAt: "2026-12-08",
+        quantity: "999999.999",
+        unit: "KG",
+        totalPrice: "10000.00",
+      })
+      .expect(201);
+    expect(exacto.body.ingredient.stock).toBe("999999999.000");
+  });
+
+  it("numeric(12,3) minStock en el límite exacto de la columna se guarda", async () => {
+    const { app, auth } = await admin();
+    const created = await crearIngrediente(app, auth, { minStock: "999999999.999" }).expect(201);
+    expect(created.body.minStock).toBe("999999999.999");
+
+    const edited = await request(app)
+      .patch(`/api/v1/ingredients/${created.body.id}`)
+      .set(auth)
+      .send({ minStock: "999999999.999" })
+      .expect(200);
+    expect(edited.body.minStock).toBe("999999999.999");
+  });
+
+  it("numeric(12,3) el servicio re-valida el tope de minStock aunque Zod ya lo tape", async () => {
+    const ingredients = createMemoryIngredientRepository();
+    // Entrada imposible por HTTP (quantityStringSchema la rechaza antes); el
+    // servicio re-valida el tope de la columna por si otro llamador no pasa
+    // por Zod (refs #6).
+    const impossible = { ...BASE, minStock: "1000000000" } as unknown as IngredientCreateInput;
+    await expect(createIngredient(ingredients, impossible)).rejects.toMatchObject({
+      statusCode: 400,
+      details: [{ path: "minStock" }],
+    });
+
+    const created = await createIngredient(ingredients, {
+      ...BASE,
+      minStock: "0",
+      name: "Directo",
+    });
+    const update = { minStock: "1000000000.5" } as unknown as IngredientUpdateInput;
+    await expect(
+      updateIngredient(ingredients, undefined, created.id, update),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 });
 

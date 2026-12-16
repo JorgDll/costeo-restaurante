@@ -12,6 +12,7 @@ import {
   calculateEffectiveUnitCost,
   calculateUnitCostBase,
   convertToBaseUnit,
+  type Decimal,
   getCurrentUnitCost,
   serializeBaseUnitCost,
   serializeMoney,
@@ -35,6 +36,22 @@ const NAME_TAKEN = "Ya existe un ingrediente con ese nombre.";
 // BR-45: lo usado no se borra; la alternativa es desactivarlo.
 const IN_USE =
   "No se puede borrar: el ingrediente está en uso (receta, compras, movimientos o alertas). Desactívalo.";
+
+/**
+ * Tope de las columnas de cantidades `numeric(12,3)` (DATABASE.md §1). La
+ * unidad base se mueve por conversiones (kg → g ×1000): una compra enorme
+ * desbordaría `inventory_movements.quantity_base` y la transacción fallaría
+ * con 500. Se rechaza antes con el campo indicado (refs #6).
+ */
+const MAX_BASE_QUANTITY = toDecimal("999999999.999");
+
+function assertStorableBaseQuantity(quantity: Decimal, field: string): void {
+  if (quantity.greaterThan(MAX_BASE_QUANTITY)) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Hay datos inválidos en la solicitud.", [
+      { path: field, message: "La cantidad en unidad base no puede pasar de 999999999.999." },
+    ]);
+  }
+}
 
 /**
  * Estado derivado del ingrediente. El costo vigente (BR-06) sale del historial
@@ -144,6 +161,9 @@ export async function createIngredient(
     // La referencia debe medir su merma en la unidad base del ingrediente (refs #6).
     baseUnit: input.baseUnit,
   });
+  // minStock ya llega en unidad base: se re-valida el tope de la columna por
+  // si un llamador interno no pasó por Zod (refs #6).
+  assertStorableBaseQuantity(toDecimal(input.minStock), "minStock");
   try {
     const record = await repo.create({
       name: input.name,
@@ -180,6 +200,10 @@ export async function updateIngredient(
 
   if (input.defaultPurchaseUnit !== undefined) {
     assertCompatibleUnits(input.defaultPurchaseUnit, current.baseUnit);
+  }
+  if (input.minStock !== undefined) {
+    // Tope de numeric(12,3), igual que al crear (refs #6).
+    assertStorableBaseQuantity(toDecimal(input.minStock), "minStock");
   }
   const reselectsWaste = input.wastePct !== undefined || input.wasteReferenceKey !== undefined;
   const waste = reselectsWaste
@@ -300,6 +324,10 @@ export async function registerPurchase(
   // BR-04 (familia) y BR-05 (cantidad y precio > 0) los valida el motor con su
   // regla citada; la capa HTTP los traduce a 400 (AC-S1-01, AC-S1-02).
   const quantityBase = convertToBaseUnit(input.quantity, input.unit, record.baseUnit);
+  // numeric(12,3): la ENTRADA guarda la cantidad en unidad base; si no cabe
+  // (p. ej. 999 999 999 kg × 1000), la transacción fallaría con 500 y se
+  // rechaza antes con el campo que la provocó (refs #6).
+  assertStorableBaseQuantity(quantityBase, "quantity");
   // BR-05: el costo se persiste redondeado a los 6 decimales de la columna
   // numeric(14,6) para que memoria y BD guarden lo mismo; si el redondeo diera
   // 0.000000 la compra se rechaza con la regla citada (refs #6).
