@@ -1,0 +1,97 @@
+/* Inventario (S2). Los patrones comunes viven en styles/patterns.css. */
+
+/* Filas que piden acción: tinte suave; el estado lo dice el chip con texto (AC-UX-03). */
+.row--stock-empty {
+  background-color: color-mix(in oklch, var(--color-bad-subtle) 70%, var(--color-surface));
+}
+
+.row--stock-low {
+  background-color: color-mix(in oklch, var(--color-warn-subtle) 60%, var(--color-surface));
+}
+
+/*
+ * Sobre el tinte, el texto atenuado sube a secundario: mismos tintes que
+ * .row--alert (bad 70 %) y .row--warn (warn 60 %) de platos, medidos en
+ * tokens.css: 8.48:1 y 8.61:1 (claro), 7.92:1 y 7.70:1 (oscuro).
+ */
+.row--stock-empty,
+.row--stock-low {
+  --color-text-muted: var(--color-text-secondary);
+}
+
+@media (max-width: 767px) {
+  .table tbody tr.row--stock-empty {
+    border-color: color-mix(in oklch, var(--color-bad) 35%, var(--color-border));
+  }
+
+  .table tbody tr.row--stock-low {
+    border-color: color-mix(in oklch, var(--color-warn) 40%, var(--color-border));
+  }
+}
+
+.stock-figure {
+  font-weight: var(--font-medium);
+}
+
+.stock-figure--sin_stock {
+  color: var(--color-bad-text);
+}
+
+.stock-figure--bajo {
+  color: var(--color-warn-text);
+}
+
+/* Cantidad del kardex: el signo va en el texto, el color solo refuerza */
+.movement-qty--out {
+  color: var(--color-text);
+}
+
+.movement-qty--in {
+  color: var(--color-ok-text);
+}
+
+/* Cuánto había y cuánto quedaría, antes de guardar el movimiento */
+.stock-preview {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.stock-preview__label {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.stock-preview__value {
+  justify-self: end;
+  font-size: var(--text-lg);
+  font-weight: var(--font-medium);
+}
+
+.stock-preview__value--bad {
+  font-size: var(--text-base);
+  color: var(--color-bad-text);
+}
+
+.stock-preview__hint {
+  grid-column: 1 / -1;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* "Qué pasó" en el kardex: tipo y motivo, alineados a la izquierda */
+.movement-what {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.movement-what__reason {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}

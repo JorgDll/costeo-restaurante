@@ -1,4 +1,5 @@
 import { Outlet } from "react-router";
+import { AlertCountProvider } from "../features/alerts/AlertCountContext";
 import { BottomNav } from "./BottomNav";
 import { Sidebar } from "./Sidebar";
 import "./app-layout.css";
@@ -13,20 +14,22 @@ import "./app-layout.css";
  */
 export function AppLayout() {
   return (
-    <div className="app-layout">
-      <a href="#main-content" className="skip-link">
-        Ir al contenido principal
-      </a>
+    <AlertCountProvider>
+      <div className="app-layout">
+        <a href="#main-content" className="skip-link">
+          Ir al contenido principal
+        </a>
 
-      <Sidebar />
+        <Sidebar />
 
-      <main id="main-content" className="app-layout__main">
-        <div className="app-layout__content">
-          <Outlet />
-        </div>
-      </main>
+        <main id="main-content" className="app-layout__main">
+          <div className="app-layout__content">
+            <Outlet />
+          </div>
+        </main>
 
-      <BottomNav />
-    </div>
+        <BottomNav />
+      </div>
+    </AlertCountProvider>
   );
 }

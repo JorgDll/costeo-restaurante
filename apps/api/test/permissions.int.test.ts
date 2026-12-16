@@ -14,7 +14,7 @@ describe("IT-AUTH-02: matriz de roles BR-42 recorrida endpoint por endpoint", ()
       const { app, tokenFor, seeded } = await buildTestApp();
       const user = { ADMIN: seeded.admin, INVENTARIO: seeded.inventario, RRHH: seeded.rrhh }[role];
       const res = await request(app)
-        [method](path.replace(":id", MISSING_ID))
+        [method](path.replaceAll(":id", MISSING_ID))
         .set("Authorization", `Bearer ${await tokenFor(user)}`)
         .send({});
       if (expected === "pasa") {
@@ -48,7 +48,7 @@ describe("IT-AUTH-02: matriz de roles BR-42 recorrida endpoint por endpoint", ()
     async (endpoint) => {
       const { app } = await buildTestApp();
       const res = await request(app)
-        [endpoint.method](endpoint.path.replace(":id", MISSING_ID))
+        [endpoint.method](endpoint.path.replaceAll(":id", MISSING_ID))
         .send({});
       expect(res.status).toBe(401);
     },

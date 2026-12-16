@@ -2,14 +2,20 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import { parseEnv } from "../src/config/env";
+import { systemClock } from "../src/lib/clock";
 import { fakeEnv } from "./helpers/fakeEnv";
 import {
   buildTestApp,
   createMemoryDishRepository,
   createMemoryIngredientRepository,
+  createMemoryInventoryRepository,
   createMemorySettingsRepository,
   createMemoryUserRepository,
 } from "./helpers/memory";
+import {
+  createMemoryEmployeeRepository,
+  createMemoryFixedExpenseRepository,
+} from "./helpers/memory-opex";
 
 /**
  * IT-INF-03: `TRUST_PROXY` le dice a Express qué proxy de reenvío es de fiar
@@ -26,6 +32,10 @@ function buildAppConProxy(overrides: Record<string, string | undefined>, loginRa
     settings: createMemorySettingsRepository(),
     ingredients,
     dishes: createMemoryDishRepository(ingredients),
+    inventory: createMemoryInventoryRepository(ingredients),
+    employees: createMemoryEmployeeRepository(),
+    fixedExpenses: createMemoryFixedExpenseRepository(),
+    clock: systemClock,
   };
   return createApp(env, deps, { loginRateLimit: { limit: loginRateLimit, windowMs: 60_000 } });
 }

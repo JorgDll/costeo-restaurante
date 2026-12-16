@@ -49,10 +49,20 @@ services:
       SMTP_PASS: ""
       SMTP_FROM: ${SMTP_FROM:-Costeo Demo <alertas@demo.local>}
       ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-admin@demo.local}
-      # Datos del usuario admin de la demo (ficticios). La contraseña es
-      # obligatoria: sin valor por defecto (BR-44).
+      # Usuario admin de la demo (ficticio). Sin SEED_ADMIN_PASSWORD el contenedor
+      # genera una contraseña aleatoria y la muestra una sola vez en el log del
+      # primer arranque (docker compose logs app). Nunca hay una contraseña
+      # pública por defecto, y en producción se rechazan las de ejemplo (BR-44).
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@demo.local}
-      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?define SEED_ADMIN_PASSWORD en .env}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      # Demo: con SEED_DEMO=true el contenedor siembra "Fonda La Tinaja Demo"
+      # al arrancar (idempotente), con usuarios ADMIN, INVENTARIO y RRHH. En el
+      # despliegue real: SEED_DEMO=false y contraseñas propias.
+      SEED_DEMO: ${SEED_DEMO:-false}
+      SEED_INVENTARIO_EMAIL: ${SEED_INVENTARIO_EMAIL:-inventario@demo.local}
+      SEED_INVENTARIO_PASSWORD: ${SEED_INVENTARIO_PASSWORD:-}
+      SEED_RRHH_EMAIL: ${SEED_RRHH_EMAIL:-rrhh@demo.local}
+      SEED_RRHH_PASSWORD: ${SEED_RRHH_PASSWORD:-}
       # Ruta del build de la SPA dentro de la imagen.
       WEB_DIST_PATH: /app/apps/web/dist
     depends_on:
@@ -84,7 +94,9 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-costeo}
     volumes:
       # Volumen con los datos: sobrevive a `compose down`.
-      - costeo-db:/var/lib/postgresql/data
+      # PostgreSQL 18 exige montar /var/lib/postgresql (guarda los datos en un
+      # subdirectorio por versión); montar .../data hace que el contenedor falle.
+      - costeo-db:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-costeo} -d ${POSTGRES_DB:-costeo}"]
       interval: 5s

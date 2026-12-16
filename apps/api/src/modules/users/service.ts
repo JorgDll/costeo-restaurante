@@ -1,4 +1,4 @@
-import type { UserCreateInput, UserDto, UserUpdateInput } from "@costeo/shared";
+import type { Role, UserCreateInput, UserDto, UserUpdateInput } from "@costeo/shared";
 import { ApiError } from "../../middleware/errors";
 import { hashPassword } from "../auth/password";
 import { EmailTakenError, type UserRecord, type UserRepository } from "./repository";
@@ -81,13 +81,24 @@ export async function ensureAdmin(
   users: UserRepository,
   admin: { email: string; password: string; fullName: string },
 ): Promise<{ created: boolean }> {
-  const email = admin.email.trim().toLowerCase();
+  return ensureUser(users, { ...admin, role: "ADMIN" });
+}
+
+/**
+ * Crea un usuario de cualquier rol si su correo no existe (semilla de la
+ * demo). Idempotente: si ya existe no cambia nada, ni su contraseña.
+ */
+export async function ensureUser(
+  users: UserRepository,
+  user: { email: string; password: string; fullName: string; role: Role },
+): Promise<{ created: boolean }> {
+  const email = user.email.trim().toLowerCase();
   if (await users.findByEmail(email)) return { created: false };
   await users.create({
     email,
-    fullName: admin.fullName,
-    role: "ADMIN",
-    passwordHash: await hashPassword(admin.password),
+    fullName: user.fullName,
+    role: user.role,
+    passwordHash: await hashPassword(user.password),
   });
   return { created: true };
 }

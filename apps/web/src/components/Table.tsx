@@ -23,6 +23,10 @@ interface TableProps<T> {
   emptyMessage?: string;
   /** Acción al hacer clic en una fila (opcional) */
   onRowClick?: (row: T) => void;
+  /** Clase extra por fila (p. ej. resaltar las que están bajo el mínimo) */
+  rowClassName?: (row: T) => string | undefined;
+  /** Título accesible de la tabla (se lee, no se ve) */
+  caption?: string;
 }
 
 /**
@@ -39,6 +43,8 @@ export function Table<T>({
   rowKey,
   emptyMessage = "Sin datos",
   onRowClick,
+  rowClassName,
+  caption,
 }: TableProps<T>) {
   if (data.length === 0) {
     return <p className="table__empty">{emptyMessage}</p>;
@@ -47,6 +53,7 @@ export function Table<T>({
   return (
     <div className="table-container">
       <table className="table">
+        {caption && <caption className="sr-only">{caption}</caption>}
         <thead>
           <tr>
             {columns.map((col) => (
@@ -65,7 +72,11 @@ export function Table<T>({
           {data.map((row) => (
             <tr
               key={rowKey(row)}
-              className={onRowClick ? "table__row--clickable" : ""}
+              className={
+                [onRowClick ? "table__row--clickable" : "", rowClassName?.(row) ?? ""]
+                  .join(" ")
+                  .trim() || undefined
+              }
               onClick={onRowClick ? () => onRowClick(row) : undefined}
               onKeyDown={
                 onRowClick

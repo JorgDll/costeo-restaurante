@@ -1,19 +1,33 @@
+import { lazy, Suspense } from "react";
 import { createBrowserRouter, Navigate } from "react-router";
-import { AppLayout, ProtectedRoute, RequireModule } from "./components";
+import { AppLayout, ProtectedRoute, RequireModule, Skeleton } from "./components";
+import { AlertsPage } from "./features/alerts/AlertsPage";
+import { DishDetailPage } from "./features/dishes/DishDetailPage";
+import { DishesPage } from "./features/dishes/DishesPage";
+import { RecipeEditorPage } from "./features/dishes/RecipeEditorPage";
+import { ExpensesPage } from "./features/expenses/ExpensesPage";
+import { EmployeeDetailPage } from "./features/hr/EmployeeDetailPage";
+import { EmployeesPage } from "./features/hr/EmployeesPage";
+import { PayrollPage } from "./features/hr/PayrollPage";
+import { IngredientDetailPage } from "./features/ingredients/IngredientDetailPage";
+import { IngredientsPage } from "./features/ingredients/IngredientsPage";
+import { InventoryDetailPage } from "./features/inventory/InventoryDetailPage";
+import { InventoryPage } from "./features/inventory/InventoryPage";
+import { InvoiceDetailPage } from "./features/orders/InvoiceDetailPage";
+import { InvoicesPage } from "./features/orders/InvoicesPage";
+import { KitchenPage } from "./features/orders/KitchenPage";
+import { AddLinesPage, NewOrderPage } from "./features/orders/NewOrderPage";
+import { OrderDetailPage } from "./features/orders/OrderDetailPage";
+import { OrdersPage } from "./features/orders/OrdersPage";
 import { useAuth } from "./lib/auth";
 import { defaultRouteForRole } from "./lib/navigation";
 import LoginPage from "./routes/LoginPage";
-import {
-  AlertsPage,
-  DashboardPage,
-  DishesPage,
-  EmployeesPage,
-  ExpensesPage,
-  IngredientsPage,
-  KitchenPage,
-  OrdersPage,
-  SettingsPage,
-} from "./routes/pages";
+import { SettingsPage } from "./routes/pages";
+
+// Chart.js solo se descarga al abrir el dashboard: fuera del paquete inicial (refs #16).
+const DashboardPage = lazy(() =>
+  import("./features/reports/DashboardPage").then((module) => ({ default: module.DashboardPage })),
+);
 
 /**
  * Redirige a la primera ruta legible del rol del usuario.
@@ -55,7 +69,9 @@ export const router = createBrowserRouter([
         path: "dashboard",
         element: (
           <RequireModule module="dashboard_reports">
-            <DashboardPage />
+            <Suspense fallback={<Skeleton height="320px" />}>
+              <DashboardPage />
+            </Suspense>
           </RequireModule>
         ),
       },
@@ -68,10 +84,50 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        path: "ingredients/:id",
+        element: (
+          <RequireModule module="ingredients_inventory">
+            <IngredientDetailPage />
+          </RequireModule>
+        ),
+      },
+      {
+        path: "inventory",
+        element: (
+          <RequireModule module="ingredients_inventory">
+            <InventoryPage />
+          </RequireModule>
+        ),
+      },
+      {
+        path: "inventory/:ingredientId",
+        element: (
+          <RequireModule module="ingredients_inventory">
+            <InventoryDetailPage />
+          </RequireModule>
+        ),
+      },
+      {
         path: "dishes",
         element: (
           <RequireModule module="recipes">
             <DishesPage />
+          </RequireModule>
+        ),
+      },
+      {
+        path: "dishes/:id",
+        element: (
+          <RequireModule module="dish_cost">
+            <DishDetailPage />
+          </RequireModule>
+        ),
+      },
+      {
+        path: "dishes/:id/recipe",
+        element: (
+          <RequireModule module="recipes">
+            <RecipeEditorPage />
           </RequireModule>
         ),
       },
@@ -84,10 +140,51 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        path: "orders/new",
+        element: (
+          <RequireModule module="orders">
+            <NewOrderPage />
+          </RequireModule>
+        ),
+      },
+      {
+        // El detalle se rige por `kitchen`: INVENTARIO lo abre desde la cocina (BR-42).
+        path: "orders/:number",
+        element: (
+          <RequireModule module="kitchen">
+            <OrderDetailPage />
+          </RequireModule>
+        ),
+      },
+      {
+        path: "orders/:number/add",
+        element: (
+          <RequireModule module="orders">
+            <AddLinesPage />
+          </RequireModule>
+        ),
+      },
+      {
         path: "kitchen",
         element: (
           <RequireModule module="kitchen">
             <KitchenPage />
+          </RequireModule>
+        ),
+      },
+      {
+        path: "invoices",
+        element: (
+          <RequireModule module="invoicing">
+            <InvoicesPage />
+          </RequireModule>
+        ),
+      },
+      {
+        path: "invoices/:number",
+        element: (
+          <RequireModule module="invoicing">
+            <InvoiceDetailPage />
           </RequireModule>
         ),
       },
@@ -104,6 +201,22 @@ export const router = createBrowserRouter([
         element: (
           <RequireModule module="hr">
             <EmployeesPage />
+          </RequireModule>
+        ),
+      },
+      {
+        path: "employees/:id",
+        element: (
+          <RequireModule module="hr">
+            <EmployeeDetailPage />
+          </RequireModule>
+        ),
+      },
+      {
+        path: "payroll",
+        element: (
+          <RequireModule module="hr">
+            <PayrollPage />
           </RequireModule>
         ),
       },

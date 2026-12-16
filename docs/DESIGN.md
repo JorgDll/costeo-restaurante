@@ -244,6 +244,81 @@ Los componentes base están en `apps/web/src/components/` y se exportan desde `i
 | `filterNavByRole(role)` | `lib/navigation.ts` | Filtra la navegación según el rol (BR-42). Usa PERMISSION_MATRIX de @costeo/shared. |
 | `defaultRouteForRole(role)` | `lib/navigation.ts` | Primera ruta legible del rol (ADMIN→/dashboard, INVENTARIO→/ingredients, RRHH→/employees). |
 
+### Agregados en S1 (ingredientes, compras y platos)
+
+| Pieza | Ubicación | Descripción |
+|-------|-----------|-------------|
+| `Dialog` | `components/Dialog.tsx` | `<dialog>` nativo con `showModal()` (foco contenido y Esc gratis), título `h2`, botón "Cerrar" y pie con acciones. Bajo 480 px se vuelve hoja inferior. **Foco:** al abrir va a `[data-autofocus]` (o al primer control del cuerpo), nunca a "Cerrar"; al cerrar vuelve al disparador. No uses `autoFocus` de React dentro: corre antes de `showModal()`. **`dirty`:** con cambios sin guardar, Esc y la X piden confirmación; "Cancelar" cierra sin preguntar. Sombra `--shadow-lg` y fondo `--color-scrim`. |
+| `RefreshError` | `components/RefreshError.tsx` | Aviso con "Reintentar" cuando falla una recarga y la pantalla sigue mostrando datos de antes (cambio de orden, búsqueda, "ver más"): sin él, la tabla vieja parecería la respuesta. |
+| `Notice` | `components/Notice.tsx` | Aviso en línea (info, warn, bad) con icono, título, texto y acción. Se usa para explicar los 409/422 en lenguaje llano con la salida al lado ("Reactivar", "Desactivarlo", "Armar receta"). |
+| `PageHeader` | `components/PageHeader.tsx` | Título, descripción, acciones, enlace de regreso y metadatos (categoría, estado). |
+| `Field` (`suffix`, `ref`) | `components/Field.tsx` | Sufijo de unidad dentro del campo ("g", "ml") y `ref` para mover el foco. La ayuda (`hint`) sigue visible con error y ambos quedan en `aria-describedby`. |
+| `Table` (`rowClassName`, `caption`) | `components/Table.tsx` | Resaltar filas (`row--alert`, `row--warn`, `row--inactive`) y título accesible de la tabla. Dentro de `row--alert` y `row--warn` el texto atenuado usa `--color-text-secondary` (contraste medido en `tokens.css`). |
+| `IngredientPicker` | `features/dishes/IngredientPicker.tsx` | Combobox ARIA (flechas, Enter, Esc) que solo ofrece ingredientes activos que aún no están en la receta, con su costo por unidad. |
+| `MarginStatus` | `features/dishes/MarginStatus.tsx` | Costo incompleto / Bajo el mínimo / Cerca del mínimo (≤ mínimo + 5 pp) / Buen margen. |
+| Patrones | `styles/patterns.css` | `.page`, barra de lista con filtros (`filter-chip` con `aria-pressed`), `fact-grid`, `panel`, `form-stack`/`form-grid`, objetivos táctiles de 44 px con puntero grueso. |
+| `formatMoney`, `formatUnitCost`, `formatMargin`, `formatQuantity`, `formatDate` | `lib/format.ts` | Intl es-PA en USD con `currencyDisplay: "narrowSymbol"` (Chromium mostraba "USD 3.54"); 2 decimales para montos, 4 para costo por unidad base, 1 para margen (BR-02). Reciben el string decimal de la API sin pasar por `number` cuando se puede. |
+| `previewPurchaseUnitCost`, `previewRecipe`, `previewMargin` | `lib/decimal.ts` | Vista previa en el cliente con decimal.js (half-up), nunca con flotantes. Es solo una estimación mientras se edita: el valor oficial siempre es el que devuelve la API al guardar. |
+| `useResource`, `usePermission` | `lib/useResource.ts`, `lib/usePermission.ts` | Carga con cancelación y recarga; permiso por módulo y acción (BR-42). Al cambiar de dependencias descarta los datos (un detalle de otro id es otra cosa); las listas pasan `{ keepPrevious: true }` y, si la recarga falla, muestran `RefreshError`. |
+| `fetchAllPages` | `lib/pagination.ts` | Junta todas las páginas de un listado (`pageSize` 100) con un tope defensivo de 50 páginas. Lo usan las listas de ingredientes y platos. |
+| `describeError`, `fieldErrors`, `splitFieldErrors` | `lib/errors.ts` | Traducen el error de la API a un mensaje llano sin la cita "(BR-xx)" y a errores por campo (`details[].path`). `splitFieldErrors` devuelve aparte los errores de campos que el formulario no muestra, para enseñarlos arriba en vez de perderlos. |
+
+**Elemento propio: la cuenta del plato.** El detalle de un plato se lee como una cuenta de libreta: "Lo vendes a / Te cuesta − / Te deja", con la doble raya contable bajo el resultado, y debajo el margen grande con su estado y el precio sugerido en una frase. El desglose ordena los ingredientes del que más pesa al que menos, con una barra de participación por línea y el total con doble raya. INVENTARIO ve una variante solo con el costo (BR-42): no queda ningún hueco donde estarían el precio o el margen.
+
+Rutas de S1: `/ingredients`, `/ingredients/:id` (detalle, compras e historial), `/dishes`, `/dishes/:id` (cuenta y desglose) y `/dishes/:id/recipe` (editor con costo estimado en vivo).
+
+### Agregados en S2 (inventario)
+
+| Pieza | Ubicación | Descripción |
+|-------|-----------|-------------|
+| Lista de inventario | `features/inventory/InventoryPage.tsx` | Tabla (tarjetas en móvil) con stock, mínimo y estado. Las filas sin stock (`row--stock-empty`) y con stock bajo (`row--stock-low`) llevan un tinte suave y siempre un chip con texto (Sin stock, Stock bajo, Suficiente), nunca solo color. Los chips de filtro piden el estado a la API y sus contadores salen del `summary`, así no desaparecen al filtrar. |
+| Detalle y kardex | `features/inventory/InventoryDetailPage.tsx` | Dos cifras (Stock y Mínimo) y debajo el kardex: del movimiento más reciente al más antiguo, con "Qué pasó" + motivo, la cantidad con signo explícito (+ / −) y el saldo que dejó cada uno. "Ver movimientos anteriores" carga más. |
+| `MovementDialog` | `features/inventory/MovementDialog.tsx` | Diálogo para merma o ajuste. Se elige **qué pasó** en palabras de cocina (merma, el conteo falta, el conteo sobra) y la cantidad se escribe siempre en positivo: el sentido lo da el tipo, así nadie piensa en signos. Muestra "Stock ahora / Quedaría en" antes de guardar (decimal.js) y avisa en rojo "No alcanza: faltarían …". El `422` de BR-21b se explica con las cifras ("Hay 5,000 g de Carne de res y este movimiento sacaría 6,000 g…") y el `409` ofrece "Reactivar". |
+| `.stock-preview` | `features/inventory/inventory.css` | Bloque de dos columnas con el stock actual y el estimado, entre filetes como la vista previa de compra. |
+
+| Centro de alertas | `features/alerts/AlertsPage.tsx` | Abre en las **activas**. Cada fila: el nombre del plato o ingrediente (enlace), el mensaje que dice qué pasó, el enlace de acción ("Ajustar el precio", "Registrar una compra"), tipo, desde cuándo, estado y, solo para ADMIN, si salió el correo ("Enviado" o "Sin enviar", neutro: puede estar pendiente, sin SMTP o ser de la semilla). Las resueltas quedan atenuadas con su fecha. Chips de estado (Activas, Resueltas, Todas) y de tipo (solo ADMIN: INVENTARIO solo recibe stock). Vacío: "Sin alertas activas". |
+| Contador de alertas | `features/alerts/AlertCountContext.tsx`, `NavCount.tsx` | Número en el ítem Alertas de la barra lateral y de la hoja móvil, y sobre "Más" en la barra inferior cuando Alertas queda en el menú. Un solo pedido a `/alerts/count` se refresca al navegar, al volver a la pestaña y cada 60 s con la pestaña visible; con cero no se muestra, y el texto oculto dice "3 alertas activas". No se muestra a RRHH. |
+
+Rutas de S2: `/inventory` (lista), `/inventory/:ingredientId` (detalle y kardex) y `/alerts` (centro de alertas), visibles para ADMIN e INVENTARIO (INVENTARIO solo ve alertas de stock).
+
+### Agregados en S3 (RRHH y gastos fijos)
+
+| Pieza | Ubicación | Descripción |
+|-------|-----------|-------------|
+| `MonthSwitcher` | `components/MonthSwitcher.tsx` | Mes escrito ("diciembre de 2026") con flechas anterior/siguiente y tope en el mes en curso. Evita `<input type="month">`, que no existe en todos los navegadores de escritorio. |
+| Libreta de totales | `features/hr/hr.css` (`.ledger`) | Partes sumadas y total con raya simple y doble raya contable, como la cuenta del plato. La usa la planilla (planilla + CSS + seguro educativo + riesgo profesional) y, en Gastos fijos, el total del mes. |
+| `lib/months.ts` | `lib/months.ts` | `currentMonth`, `shiftMonth`, `formatMonth`: meses "AAAA-MM" como texto, sin corrimientos de zona. `currentMonth` y `todayIso` (`lib/format.ts`) usan el día de calendario de **America/Panama**, el mismo "hoy" de la API (BR-27). |
+| Reactivar y editar montos | `EmployeeDetailPage`, `ExpensesPage`, `EmployeeFormDialog`, `ExpenseFormDialog` | Un empleado o gasto cuya salida/fin ya pasó **no ofrece Reactivar**: se explica y se pide registrar uno nuevo (BR-45). Al editar el monto (o la periodicidad) aparece un aviso «El nuevo monto se aplica también a los meses pasados» (BR-26, BR-30). La planilla atenúa la tabla y marca `aria-busy` mientras llega otro mes. |
+
+Rutas de S3: `/employees` (lista, alta y filtros), `/employees/:id` (detalle, horas del mes y corrección de jornadas), `/payroll` (planilla del mes con su cuenta y el cálculo por empleado) y `/expenses` (gastos fijos y total del mes).
+
+### Agregados en S4 (órdenes, cocina y facturas)
+
+| Pieza | Ubicación | Descripción |
+|-------|-----------|-------------|
+| Tomar la orden | `features/orders/OrderComposer.tsx` | Comanda en dos columnas: la carta (mosaicos con nombre, categoría y precio; buscador sin tildes) y el ticket con +/− por plato, quitar y el total estimado con doble raya. Solo ofrece platos activos con costo completo (BR-36) y dice cuántos quedaron fuera, con enlace a Platos. En móvil el ticket va debajo y una barra fija sobre la navegación muestra "2 porciones · $9.00" con "Ver orden". La usan `/orders/new` y `/orders/:number/add`. |
+| Detalle de la orden | `features/orders/OrderDetailPage.tsx`, `OrderLines.tsx` | Líneas con estado en texto y color (Tomada, En cocina, Facturada, Cancelada, Pérdida) y la acción que corresponde: "Cancelar" en las tomadas (sin confirmación: no cuesta nada) y "Marcar pérdida" en las de cocina. ADMIN ve el importe con el precio congelado (antes de cocina: "Se fija al pasar a cocina"); INVENTARIO ve el costo, nunca el precio (BR-42). "Facturar" aparece solo sin líneas tomadas; si las hay, un aviso explica qué hacer primero (BR-34). |
+| `SendToKitchenDialog` | `features/orders/SendToKitchenDialog.tsx` | Confirmación antes de pasar a cocina: lista lo que entra y avisa que se descuenta el inventario y ya no se puede cancelar. |
+| `LossDialog` | `features/orders/LossDialog.tsx` | Motivo en palabras de sala (el cliente se fue, cambió de plato, lo devolvió, no pagó, otro); "Otro motivo" exige nota. Recuerda que el inventario no vuelve. |
+| `OrderErrorNotice` | `features/orders/OrderErrorNotice.tsx` | Traduce los `422`/`409` de órdenes: `BR-21b` → "Cebolla: faltan 40 g (hay 1,000 g)" con "Registrar compra" (nunca un stock negativo); `BR-36` → plato desactivado o con costo incompleto ("falta el precio de Culantro") con enlace a la receta; `409` → la orden ya está cerrada; lo demás, el mensaje llano de la API. |
+| Vista de cocina | `features/orders/KitchenPage.tsx` | Tablero de comandas (filete superior grueso, como el papel de la comanda): órdenes abiertas con algo por preparar, de la más antigua a la más reciente, con "Pasar a cocina (n)" y "Pérdida" por línea. "Actualizar" recarga sin perder la vista. Si el paso a cocina activa alertas de stock, un aviso lo dice ("Cebolla quedó bajo el mínimo", BR-23), igual en el detalle de la orden. Pide todas las órdenes **abiertas** (las del servicio en curso), no el historial. |
+| Factura | `features/orders/InvoiceDetailPage.tsx` (`InvoiceSheet`) | Hoja imprimible que se lee como la cuenta del plato: líneas, subtotal, impuesto con su tasa ("Impuesto (7 %)") o "Impuesto: exento" (la factura guarda la tasa, no el porqué), y total con doble raya; leyenda "Documento simulado, sin valor fiscal". "Imprimir" usa `window.print()` y la hoja de estilo de impresión oculta la navegación y los botones. "Anular" pide motivo y explica que no se borra, sale de las ventas y el inventario no vuelve; la anulada lleva **dentro de la hoja** la marca "ANULADA · motivo" (sale también impresa), los totales tachados y el aviso arriba (BR-37). |
+| Listas con historial | `features/orders/usePagedList.ts`, `LoadMore.tsx` | Órdenes y facturas se piden de 50 en 50 (paginación del servidor) con "Ver más …" y "n de total" al pie; el encabezado cuenta con el `total` del servidor. Otro filtro o una recarga vuelven a la primera página. |
+
+Rutas de S4: `/orders` (lista con chips Abiertas, Cerradas y Todas), `/orders/new`, `/orders/:number` (módulo `kitchen`: INVENTARIO llega desde la cocina), `/orders/:number/add`, `/kitchen`, `/invoices` y `/invoices/:number` (módulo `invoicing`, solo ADMIN; "Facturas" en la navegación).
+
+### Agregados en S4 (dashboard, reportes y exportación)
+
+| Pieza | Ubicación | Descripción |
+|-------|-----------|-------------|
+| Dashboard | `features/reports/DashboardPage.tsx` | Pantalla de inicio del ADMIN (`/dashboard`, módulo `dashboard_reports`). Una sola lectura de `/reports/dashboard`: cuatro tarjetas (`MetricCard`: ventas sin impuesto, ganancia de los platos, costo operativo y resultado del mes), aviso de alertas activas con enlace para actuar, costo operativo desglosado como libreta (ingredientes + personal con cargas + gastos fijos = total, con las compras y las pérdidas aparte), ventas por día, más y menos rentables (ordenados por ganancia total) y pérdidas por motivo y por plato. `MonthSwitcher` con `keepPrevious` (el mes anterior queda atenuado y `aria-busy` mientras llega el otro), `RefreshError` si falla la recarga y estado vacío si el mes no tiene ventas. |
+| Gráficas | `features/reports/charts.tsx` | Chart.js (`react-chartjs-2`, solo los elementos usados): anillo del costo operativo y barras de ventas y ganancia por día. Cada una lleva `role="img"` con un texto alternativo que repite las cifras, la de ventas trae además una tabla de datos en `<details>`, y el desglose del costo es la libreta de al lado. Colores en hex (el canvas no lee variables CSS) con los mismos tonos de `tokens.css`; las series se distinguen también por la leyenda y la tabla, no solo por color. |
+| Descargas | `DashboardPage.tsx` (`ExportButtons`), `lib/api.ts` (`apiDownload`) | Botones Excel y PDF junto al costo operativo y a la rentabilidad, con el nombre accesible completo ("Descargar la rentabilidad en Excel") y estado de carga; descargan el mes elegido con la sesión actual y un error sale como toast. |
+
+En el mes en curso la tarjeta se rotula "Resultado a la fecha" con tono neutro y una nota explica que la planilla y los gastos fijos cuentan el mes completo; en meses cerrados es "Resultado del mes" (positivo o negativo). `DashboardPage` se carga con `React.lazy` desde el router: Chart.js queda fuera del paquete inicial.
+
+Cifras en `es-PA` (`formatMoney`, `formatMargin`). A 375 px las columnas se apilan y no hay desbordamiento horizontal.
+
 ### Uso
 
 ```tsx

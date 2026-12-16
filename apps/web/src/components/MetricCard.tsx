@@ -64,6 +64,7 @@ export function formatCurrency(amount: number | string): string {
   return new Intl.NumberFormat("es-PA", {
     style: "currency",
     currency: "USD",
+    currencyDisplay: "narrowSymbol",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(num);

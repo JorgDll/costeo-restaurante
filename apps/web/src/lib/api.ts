@@ -24,15 +24,27 @@ interface LoginResponse {
   user: UserDto;
 }
 
+/**
+ * Detalle de un error de la API (docs/API.md, "Errores"): Zod lo da con
+ * `path`; una regla del motor o de negocio, con `rule` (y a veces más datos).
+ */
+export interface ApiErrorDetail {
+  path?: string;
+  rule?: string;
+  message: string;
+  [extra: string]: unknown;
+}
+
 interface ApiError {
   code: string;
   message: string;
-  details?: { path: string; message: string }[];
+  details?: ApiErrorDetail[];
 }
 
 /**
  * Petición genérica con manejo de 401 → notifica a los suscriptores
  * (AuthProvider) para que limpien la sesión y redirijan a /login.
+ * Los módulos de `features/` la usan a través de `apiGet`, `apiSend`, etc.
  */
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
@@ -91,11 +103,71 @@ export class ApiRequestError extends Error {
     public code: string,
     message: string,
     public status: number,
-    public details?: { path: string; message: string }[],
+    public details?: ApiErrorDetail[],
   ) {
     super(message);
     this.name = "ApiRequestError";
   }
+}
+
+/* ──────────────────────────────────────────────
+ * Helpers para los módulos de features/
+ * ────────────────────────────────────────────── */
+
+export function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+  return request<T>(path, { signal });
+}
+
+export function apiSend<T>(
+  method: "POST" | "PATCH" | "PUT",
+  path: string,
+  body: unknown,
+): Promise<T> {
+  return request<T>(path, { method, body: JSON.stringify(body) });
+}
+
+/**
+ * Descarga un archivo (xlsx, pdf) con la sesión actual y lo entrega al navegador.
+ * El nombre sale de `Content-Disposition`; los errores de la API se lanzan igual que en `request`.
+ */
+export async function apiDownload(path: string): Promise<void> {
+  const headers = new Headers();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, { headers });
+  } catch {
+    throw new ApiRequestError("NETWORK_ERROR", "Error de conexión.", 0);
+  }
+  if (response.status === 401) {
+    clearToken();
+    for (const cb of unauthorizedCallbacks) cb();
+    throw new ApiRequestError("UNAUTHENTICATED", "Sesión expirada.", 401);
+  }
+  if (!response.ok) {
+    let error: ApiError = { code: "INTERNAL", message: "No se pudo generar el archivo." };
+    try {
+      const body = await response.json();
+      if (body.error) error = body.error;
+    } catch {
+      // Sin cuerpo JSON
+    }
+    throw new ApiRequestError(error.code, error.message, response.status, error.details);
+  }
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? "reporte";
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+export function apiDelete(path: string): Promise<void> {
+  return request<void>(path, { method: "DELETE" });
 }
 
 /* ──────────────────────────────────────────────

@@ -1,0 +1,65 @@
+/* Centro de alertas (S2). Los patrones comunes viven en styles/patterns.css. */
+
+.alert-message {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  max-width: 60ch;
+}
+
+.alert-action {
+  align-self: flex-start;
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+}
+
+.alert-dates {
+  align-items: flex-start;
+}
+
+.alert-mail {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.alert-mail--sent {
+  color: var(--color-text-secondary);
+}
+
+/* "Sin enviar" es neutro: puede ser pendiente, SMTP sin configurar o una alerta de la semilla. */
+.alert-mail--pending {
+  color: var(--color-text-muted);
+}
+
+/* Contador de alertas activas en la navegación: número con texto oculto para lectores. */
+.nav-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 var(--space-2);
+  margin-left: auto;
+  border-radius: 10px;
+  background-color: var(--color-bad);
+  color: var(--color-on-accent, #fff);
+  font-size: var(--text-xs);
+  font-weight: var(--font-medium);
+  line-height: 1;
+}
+
+.nav-count--overlay {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  margin-left: 0;
+  min-width: 16px;
+  height: 16px;
+  font-size: 10px;
+  padding: 0 4px;
+}
+
+.bottom-nav__link {
+  position: relative;
+}

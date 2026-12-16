@@ -4,15 +4,32 @@ import express, { type Express } from "express";
 import helmet from "helmet";
 import type { Env } from "./config/env";
 import { type AppDeps, createPrismaDeps } from "./deps";
+import { getPrisma } from "./lib/prisma";
 import { requireAuth } from "./middleware/auth";
 import { errorHandler } from "./middleware/errors";
 import { createLoginRateLimiter, type LoginRateLimitOptions } from "./middleware/rate-limit";
+import { createAlertsModule } from "./modules/alerts/module";
+import { createAlertsRouter } from "./modules/alerts/router";
 import { createAuthRouter } from "./modules/auth/router";
 import { createDishRecalculationEvents } from "./modules/dishes/events";
 import { createDishesRouter } from "./modules/dishes/router";
+import {
+  createEmployeesRouter,
+  createPayrollRouter,
+  createWorkLogsRouter,
+} from "./modules/employees/router";
+import { createFixedExpensesRouter } from "./modules/fixed-expenses/router";
 import { healthRouter } from "./modules/health/router";
-import { mergeIngredientEvents } from "./modules/ingredients/events";
 import { createIngredientsRouter, createWasteReferencesRouter } from "./modules/ingredients/router";
+import { createInventoryRouter } from "./modules/inventory/router";
+import { createPrismaOrderRepository } from "./modules/orders/repository";
+import {
+  createInvoicesRouter,
+  createLossReportRouter,
+  createOrdersRouter,
+} from "./modules/orders/router";
+import { createPrismaReportRepository } from "./modules/reports/repository";
+import { createReportsRouter } from "./modules/reports/router";
 import { createSettingsRouter } from "./modules/settings/router";
 import { createUsersRouter } from "./modules/users/router";
 import { mountStaticWeb } from "./server/static-web";
@@ -64,9 +81,15 @@ export function createApp(
     }),
   );
   app.use("/api/v1/users", createUsersRouter({ users: deps.users, requireAuth: authenticate }));
+  // Alertas (S2): los suscriptores se enganchan a ingredientes, inventario, platos y configuración.
+  const alertsModule = createAlertsModule(env, deps);
   app.use(
     "/api/v1/settings",
-    createSettingsRouter({ settings: deps.settings, requireAuth: authenticate }),
+    createSettingsRouter({
+      settings: deps.settings,
+      events: alertsModule.settingsEvents,
+      requireAuth: authenticate,
+    }),
   );
   const dishDeps = {
     dishes: deps.dishes,
@@ -77,13 +100,79 @@ export function createApp(
     "/api/v1/ingredients",
     createIngredientsRouter({
       ingredients: deps.ingredients,
-      // BR-15: los platos informan su costo recalculado; `alertas` se suma por `deps.ingredientEvents`.
-      events: mergeIngredientEvents(createDishRecalculationEvents(dishDeps), deps.ingredientEvents),
+      // BR-15: los platos informan su costo recalculado; BR-22 y BR-23: las alertas se suman.
+      events: alertsModule.ingredientEvents(createDishRecalculationEvents(dishDeps)),
       requireAuth: authenticate,
     }),
   );
-  app.use("/api/v1/dishes", createDishesRouter({ ...dishDeps, requireAuth: authenticate }));
+  app.use(
+    "/api/v1/inventory",
+    createInventoryRouter({
+      inventory: deps.inventory,
+      events: alertsModule.inventoryEvents,
+      requireAuth: authenticate,
+    }),
+  );
+  app.use(
+    "/api/v1/dishes",
+    createDishesRouter({ ...dishDeps, events: alertsModule.dishEvents, requireAuth: authenticate }),
+  );
+  app.use(
+    "/api/v1/alerts",
+    createAlertsRouter({ alerts: alertsModule.repository, requireAuth: authenticate }),
+  );
   app.use("/api/v1/waste-references", createWasteReferencesRouter({ requireAuth: authenticate }));
+
+  // RRHH (S3): empleados, jornadas y planilla (módulo `hr`, BR-42).
+  const hrDeps = {
+    employees: deps.employees,
+    clock: deps.clock,
+    requireAuth: authenticate,
+  };
+  app.use("/api/v1/employees", createEmployeesRouter(hrDeps));
+  app.use("/api/v1/work-logs", createWorkLogsRouter(hrDeps));
+  app.use("/api/v1/payroll", createPayrollRouter({ ...hrDeps, settings: deps.settings }));
+  // Gastos fijos (S3): solo ADMIN (módulo `fixed_expenses`, BR-42).
+  app.use(
+    "/api/v1/fixed-expenses",
+    createFixedExpensesRouter({
+      fixedExpenses: deps.fixedExpenses,
+      clock: deps.clock,
+      requireAuth: authenticate,
+    }),
+  );
+
+  // Órdenes, cocina y facturación simulada (S4): módulos `orders`, `kitchen`,
+  // `invoicing` y el reporte de pérdidas de `dashboard_reports` (BR-42).
+  const orderDeps = {
+    orders: deps.orders ?? createPrismaOrderRepository(getPrisma),
+    dishes: deps.dishes,
+    ingredients: deps.ingredients,
+    settings: deps.settings,
+    inventory: deps.inventory,
+    // BR-23: la SALIDA_PREPARACION reevalúa las alertas de stock, como un movimiento manual.
+    inventoryEvents: alertsModule.inventoryEvents,
+    clock: deps.clock,
+    requireAuth: authenticate,
+  };
+  app.use("/api/v1/orders", createOrdersRouter(orderDeps));
+  app.use("/api/v1/invoices", createInvoicesRouter(orderDeps));
+  app.use("/api/v1/reports/losses", createLossReportRouter(orderDeps));
+
+  // Reportes (S4): costo operativo, rentabilidad, dashboard y exportación (`dashboard_reports`).
+  app.use(
+    "/api/v1/reports",
+    createReportsRouter({
+      reports: deps.reports ?? createPrismaReportRepository(getPrisma),
+      employees: deps.employees,
+      fixedExpenses: deps.fixedExpenses,
+      settings: deps.settings,
+      orders: orderDeps.orders,
+      alerts: alertsModule.repository,
+      clock: deps.clock,
+      requireAuth: authenticate,
+    }),
+  );
 
   // En producción la misma imagen sirve el build de la SPA (una sola imagen
   // para API y web, ADR 3). El build no existe en desarrollo: entonces la

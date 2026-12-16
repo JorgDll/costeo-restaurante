@@ -1,0 +1,430 @@
+/*
+ * Órdenes, cocina y facturas (S4). La orden se arma como una comanda: la
+ * carta a la izquierda y el ticket a la derecha (debajo en móvil). La cocina
+ * es un tablero de comandas. La factura se lee como la cuenta del plato:
+ * filetes finos y doble raya contable bajo el total.
+ */
+
+.form-note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.row-actions {
+  display: inline-flex;
+  gap: var(--space-1);
+  justify-content: flex-end;
+}
+
+.amount--void {
+  text-decoration: line-through;
+  color: var(--color-text-muted);
+}
+
+.load-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+.problem-list {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* ── Tomar la orden ─────────────────────────── */
+
+.composer {
+  display: grid;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .composer {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  }
+
+  .composer__ticket {
+    position: sticky;
+    top: var(--space-6);
+  }
+}
+
+.composer__menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.dish-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dish-grid > li {
+  display: flex;
+}
+
+.dish-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  height: 100%;
+  min-height: 96px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-container);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.dish-tile:hover {
+  border-color: var(--color-border-strong);
+}
+
+.dish-tile:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.dish-tile--picked {
+  border-color: var(--color-accent);
+  background: var(--color-accent-subtle);
+}
+
+.dish-tile__name {
+  font-weight: var(--font-medium);
+  line-height: var(--leading-tight);
+  padding-right: var(--space-6);
+}
+
+.dish-tile__meta {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.dish-tile__price {
+  margin-top: auto;
+  font-size: var(--text-md);
+}
+
+.dish-tile__count {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-badge);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  line-height: 24px;
+  text-align: center;
+}
+
+.composer__ticket {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-container);
+  background: var(--color-surface);
+}
+
+.ticket {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ticket__line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ticket__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* En pantallas angostas el nombre va en su propia fila y los controles debajo. */
+@container ticket (max-width: 340px) {
+  .ticket__line {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .ticket__name {
+    grid-column: 1 / -1;
+  }
+}
+
+.composer__ticket {
+  container: ticket / inline-size;
+}
+
+/* Barra fija en móvil: el total a la vista mientras se recorre la carta. */
+.composer__bar {
+  position: sticky;
+  bottom: calc(var(--bottom-nav-height) + var(--space-2));
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-container);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-bar);
+}
+
+@media (min-width: 960px) {
+  .composer__bar {
+    display: none;
+  }
+}
+
+.ticket__amount {
+  min-width: 72px;
+  text-align: right;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+}
+
+.stepper__value {
+  min-width: 2ch;
+  text-align: center;
+  font-weight: var(--font-medium);
+}
+
+.ticket__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-3) 0 var(--space-2);
+  border-top: 1px solid var(--color-text);
+  border-bottom: 3px double var(--color-text);
+}
+
+.ticket__total dt {
+  color: var(--color-text-secondary);
+}
+
+.ticket__total dd {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-semibold);
+}
+
+.ticket__total--page {
+  max-width: 560px;
+  margin-left: auto;
+  width: 100%;
+}
+
+/* ── Cocina ─────────────────────────────────── */
+
+.kitchen-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kitchen-ticket {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--color-text);
+  border-radius: var(--radius-container);
+  background: var(--color-surface);
+}
+
+.kitchen-ticket__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.kitchen-ticket__title {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.kitchen-ticket__time {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.kitchen-ticket__lines {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kitchen-ticket__line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  border-bottom: 1px dashed var(--color-border);
+}
+
+.kitchen-ticket__dish {
+  overflow-wrap: anywhere;
+}
+
+.kitchen-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kitchen-list__qty {
+  font-weight: var(--font-semibold);
+}
+
+/* ── Factura ────────────────────────────────── */
+
+.invoice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 640px;
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-container);
+  background: var(--color-surface);
+}
+
+.invoice__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.invoice__number {
+  font-size: var(--text-lg);
+  font-weight: var(--font-semibold);
+}
+
+.invoice__legend {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.invoice__lines {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.invoice__lines th {
+  padding: var(--space-2) 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--color-text-secondary);
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.invoice__lines td {
+  padding: var(--space-2) 0;
+  border-bottom: 1px dashed var(--color-border);
+}
+
+.invoice__lines .num {
+  padding-left: var(--space-3);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.invoice__totals {
+  margin: 0;
+}
+
+.invoice__totals .ledger__row dd {
+  margin: 0;
+}
+
+.invoice__void-mark {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-bad);
+  border-radius: var(--radius-control);
+  color: var(--color-bad-text);
+  font-weight: var(--font-semibold);
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.invoice--void .invoice__totals dd {
+  text-decoration: line-through;
+  color: var(--color-text-muted);
+}
+
+/* Imprimir la factura: solo la hoja, sin navegación ni botones. */
+@media print {
+  .app-layout .sidebar,
+  .app-layout .bottom-nav,
+  .app-layout .skip-link,
+  .app-layout__main .page-header__actions,
+  .app-layout__main .page-header__back,
+  .app-layout__main .form-note {
+    display: none;
+  }
+
+  .invoice {
+    border: none;
+    padding: 0;
+    max-width: none;
+  }
+}

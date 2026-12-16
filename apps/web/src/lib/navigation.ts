@@ -7,10 +7,12 @@ import {
   LayoutDashboard,
   type LucideIcon,
   Package,
+  Receipt,
   Settings,
   ShoppingCart,
   Users,
   UtensilsCrossed,
+  Warehouse,
 } from "lucide-react";
 
 /**
@@ -52,6 +54,12 @@ export const NAV_ITEMS: NavItem[] = [
     icon: Package,
   },
   {
+    path: "/inventory",
+    label: "Inventario",
+    module: "ingredients_inventory",
+    icon: Warehouse,
+  },
+  {
     path: "/dishes",
     label: "Platos",
     // El costo se rige por dish_cost y el precio por sale_pricing (BR-42).
@@ -70,6 +78,12 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Cocina",
     module: "kitchen",
     icon: UtensilsCrossed,
+  },
+  {
+    path: "/invoices",
+    label: "Facturas",
+    module: "invoicing",
+    icon: Receipt,
   },
   {
     path: "/alerts",

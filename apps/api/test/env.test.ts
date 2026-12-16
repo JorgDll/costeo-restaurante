@@ -3,6 +3,7 @@ import {
   DEFAULT_TRUST_PROXY,
   EnvValidationError,
   EXAMPLE_JWT_SECRET,
+  EXAMPLE_SEED_PASSWORDS,
   parseEnv,
   parseTrustProxy,
 } from "../src/config/env";
@@ -103,6 +104,26 @@ describe("validación de variables de entorno (AC-INF-04)", () => {
 
   it("las contraseñas de semilla demasiado cortas fallan (BR-44)", () => {
     expect(() => parseEnv(fakeEnv({ SEED_ADMIN_PASSWORD: "corta" }))).toThrow(EnvValidationError);
+  });
+
+  it("las contraseñas de semilla pueden ir vacías: el bootstrap genera una (BR-44)", () => {
+    const env = parseEnv(fakeEnv({ SEED_ADMIN_PASSWORD: "" }));
+    expect(env.seedAdminPassword).toBe("");
+  });
+
+  it("BR-44 en producción rechaza las contraseñas de ejemplo de la semilla", () => {
+    const production = { NODE_ENV: "production", JWT_SECRET: "x".repeat(40) };
+    for (const name of ["SEED_ADMIN_PASSWORD", "SEED_INVENTARIO_PASSWORD", "SEED_RRHH_PASSWORD"]) {
+      for (const password of EXAMPLE_SEED_PASSWORDS) {
+        expect(() => parseEnv(fakeEnv({ ...production, [name]: password }))).toThrow(name);
+      }
+    }
+    // Una contraseña propia, o vacía, sí pasa; y fuera de producción también.
+    expect(() =>
+      parseEnv(fakeEnv({ ...production, SEED_ADMIN_PASSWORD: "Propia-8472-x" })),
+    ).not.toThrow();
+    expect(() => parseEnv(fakeEnv({ ...production, SEED_ADMIN_PASSWORD: "" }))).not.toThrow();
+    expect(() => parseEnv(fakeEnv({ SEED_ADMIN_PASSWORD: "AdminDemo1234" }))).not.toThrow();
   });
 });
 

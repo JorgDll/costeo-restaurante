@@ -33,3 +33,6 @@ apps/api/generated/
 
 # Artefactos de Vitest 5
 .vitest/
+
+# Instantáneas locales del MCP de Playwright
+.playwright-mcp/

@@ -1,5 +1,6 @@
 import type {
   AffectedDishDto,
+  AlertTriggeredDto,
   IngredientCreateInput,
   IngredientDto,
   IngredientUpdateInput,
@@ -199,6 +200,8 @@ export async function createIngredient(
 export interface IngredientUpdateResult extends IngredientDto {
   /** Platos activos que usan el ingrediente, solo si cambió su merma (BR-15); si no, vacío. */
   affectedDishes: AffectedDishDto[];
+  /** Alertas activadas al cambiar el stock mínimo, la merma o el estado (BR-22, BR-23). */
+  alertsTriggered: AlertTriggeredDto[];
 }
 
 export async function updateIngredient(
@@ -258,6 +261,7 @@ export async function updateIngredient(
   const changes: IngredientChange[] = [];
   if (waste !== null) changes.push("waste");
   if (input.minStock !== undefined) changes.push("minStock");
+  if (input.active !== undefined) changes.push("active");
   const outcome =
     changes.length === 0
       ? undefined
@@ -266,6 +270,7 @@ export async function updateIngredient(
   return {
     ...(await ingredientState(repo, updated)),
     affectedDishes: [...(outcome?.affectedDishes ?? [])],
+    alertsTriggered: [...(outcome?.alertsTriggered ?? [])],
   };
 }
 
@@ -325,7 +330,7 @@ export interface PurchaseRegistration {
    * Alertas activadas o resueltas. **Punto de extensión**: las llena la tarea
    * `alertas` (O2, BR-22/BR-23) desde `IngredientEvents`; hoy va vacío.
    */
-  alertsTriggered: unknown[];
+  alertsTriggered: AlertTriggeredDto[];
 }
 
 /**

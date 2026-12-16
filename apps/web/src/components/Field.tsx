@@ -1,4 +1,4 @@
-import { type InputHTMLAttributes, type ReactNode, useId } from "react";
+import { type InputHTMLAttributes, type ReactNode, type Ref, useId } from "react";
 import "./field.css";
 
 interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -7,6 +7,10 @@ interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   hint?: string;
   /** Slot para icono a la izquierda */
   icon?: ReactNode;
+  /** Ref al `<input>` (React 19 pasa `ref` como prop). */
+  ref?: Ref<HTMLInputElement>;
+  /** Texto pegado a la derecha del campo, p. ej. la unidad ("g", "%"). */
+  suffix?: ReactNode;
 }
 
 /**
@@ -22,6 +26,7 @@ export function Field({
   error,
   hint,
   icon,
+  suffix,
   className = "",
   id: idProp,
   ...props
@@ -32,7 +37,11 @@ export function Field({
   const hintId = `${id}-hint`;
 
   return (
-    <div className={`field ${error ? "field--error" : ""} ${className}`.trim()}>
+    <div
+      className={`field ${error ? "field--error" : ""} ${suffix ? "field--suffix" : ""} ${className}`
+        .replace(/\s+/g, " ")
+        .trim()}
+    >
       <label htmlFor={id} className="field__label">
         {label}
       </label>
@@ -46,16 +55,23 @@ export function Field({
           id={id}
           className="field__input"
           aria-invalid={!!error}
-          aria-describedby={error ? errorId : hint ? hintId : undefined}
+          aria-describedby={
+            [error && errorId, hint && hintId].filter(Boolean).join(" ") || undefined
+          }
           {...props}
         />
+        {suffix && (
+          <span className="field__suffix" aria-hidden="true">
+            {suffix}
+          </span>
+        )}
       </div>
       {error && (
         <p id={errorId} className="field__error" role="alert">
           {error}
         </p>
       )}
-      {hint && !error && (
+      {hint && (
         <p id={hintId} className="field__hint">
           {hint}
         </p>

@@ -41,3 +41,16 @@ export function createDishRecalculationEvents(deps: DishServiceDeps): Ingredient
       changes.includes("waste") ? report(ingredientId) : undefined,
   };
 }
+
+/** Qué cambió en el plato. */
+export type DishChange = "created" | "salePrice" | "recipe" | "active";
+
+/**
+ * Punto de extensión de los platos: se invoca **después** de guardar un cambio
+ * que mueve el margen (precio de venta, receta o estado). `alertas` reevalúa
+ * la alerta de margen del plato (BR-22). Un fallo del suscriptor no cambia la
+ * respuesta.
+ */
+export interface DishEvents {
+  onDishChanged?(event: { dishId: string; changes: readonly DishChange[] }): void | Promise<void>;
+}

@@ -1,6 +1,7 @@
 import { LogOut, Menu } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router";
+import { NavCount } from "../features/alerts/NavCount";
 import { logout } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { filterNavByRole } from "../lib/navigation";
@@ -71,6 +72,7 @@ export function BottomNav() {
           >
             <item.icon size={20} aria-hidden="true" />
             <span className="bottom-nav__label">{item.label}</span>
+            {item.path === "/alerts" && <NavCount className="nav-count--overlay" />}
           </NavLink>
         ))}
         {hasMore && (
@@ -84,6 +86,9 @@ export function BottomNav() {
           >
             <Menu size={20} aria-hidden="true" />
             <span className="bottom-nav__label">Más</span>
+            {overflowItems.some((item) => item.path === "/alerts") && (
+              <NavCount className="nav-count--overlay" />
+            )}
           </button>
         )}
         {!hasMore && (
@@ -135,6 +140,7 @@ export function BottomNav() {
                 >
                   <item.icon size={20} aria-hidden="true" />
                   <span>{item.label}</span>
+                  {item.path === "/alerts" && <NavCount />}
                 </NavLink>
               </li>
             ))}

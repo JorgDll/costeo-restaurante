@@ -33,6 +33,25 @@ const optionalEnvBoolean = z.preprocess(
 export const EXAMPLE_JWT_SECRET = "cambia-esto-por-un-secreto-ficticio-largo-de-desarrollo";
 
 /**
+ * Contraseñas de ejemplo que circularon en el repo o en la documentación
+ * (BR-44, BR-46). En producción ninguna `SEED_*_PASSWORD` puede ser una de
+ * ellas; el bootstrap de la semilla usa la misma lista.
+ */
+export const EXAMPLE_SEED_PASSWORDS: readonly string[] = [
+  "AdminDemo1234",
+  "InventarioDemo1234",
+  "RrhhDemo1234",
+];
+
+/** Contraseña de semilla: vacía (el bootstrap genera una al azar) o de 8+ caracteres. */
+const seedPassword = z
+  .string()
+  .default("")
+  .refine((value) => value === "" || value.length >= 8, {
+    error: "debe tener al menos 8 caracteres",
+  });
+
+/**
  * `TRUST_PROXY` (opcional) le dice a Express qué proxies de reenvío son de
  * fiar, para que `req.ip` sea la IP real del cliente y no la del proxy
  * (documentación de Express, "Behind proxies"). Sin esto, el límite de
@@ -164,9 +183,27 @@ const envSchema = z
     SMTP_FROM: z.string().min(1),
     ALERT_EMAIL_TO: z.string().min(1),
     SEED_ADMIN_EMAIL: z.email(),
-    SEED_ADMIN_PASSWORD: z.string().min(8),
+    SEED_ADMIN_PASSWORD: seedPassword,
+    SEED_INVENTARIO_PASSWORD: seedPassword,
+    SEED_RRHH_PASSWORD: seedPassword,
   })
   .superRefine((value, ctx) => {
+    if (value.NODE_ENV === "production") {
+      for (const name of [
+        "SEED_ADMIN_PASSWORD",
+        "SEED_INVENTARIO_PASSWORD",
+        "SEED_RRHH_PASSWORD",
+      ] as const) {
+        if (EXAMPLE_SEED_PASSWORDS.includes(value[name])) {
+          ctx.addIssue({
+            code: "custom",
+            path: [name],
+            message:
+              "en producción no puede ser una contraseña de ejemplo; usa una propia o déjala vacía",
+          });
+        }
+      }
+    }
     if (value.NODE_ENV === "production" && value.JWT_SECRET === EXAMPLE_JWT_SECRET) {
       ctx.addIssue({
         code: "custom",

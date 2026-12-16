@@ -5,6 +5,8 @@ import { parseEnv } from "../../src/config/env";
 import type { AppDeps } from "../../src/deps";
 import { findCurrentPurchase } from "../../src/domain/costing/current-price";
 import { Decimal } from "../../src/domain/costing/decimal";
+import { type Clock, systemClock } from "../../src/lib/clock";
+import type { AlertNotifier } from "../../src/modules/alerts/notifier";
 import { hashPassword } from "../../src/modules/auth/password";
 import { signToken } from "../../src/modules/auth/token";
 import {
@@ -29,6 +31,16 @@ import {
   type IngredientUsage,
   type PurchaseRecord,
 } from "../../src/modules/ingredients/repository";
+import {
+  InsufficientStockError,
+  InventoryIngredientInactiveError,
+  InventoryIngredientNotFoundError,
+  type InventoryRepository,
+  type KardexRecord,
+  type MovementRecord,
+  type StockChange,
+  type StockShortage,
+} from "../../src/modules/inventory/repository";
 import type { SettingsRepository } from "../../src/modules/settings/repository";
 import {
   EmailTakenError,
@@ -36,6 +48,10 @@ import {
   type UserRepository,
 } from "../../src/modules/users/repository";
 import { fakeEnv } from "./fakeEnv";
+import { createMemoryAlertRepository, createRecordingNotifier } from "./memory-alerts";
+import { createMemoryEmployeeRepository, createMemoryFixedExpenseRepository } from "./memory-opex";
+import { createMemoryOrderRepository } from "./memory-orders";
+import { createMemoryReportRepository } from "./memory-reports";
 
 /**
  * Repositorios en memoria: las pruebas de integración de la API corren sin
@@ -116,6 +132,7 @@ export interface MemoryMovement {
   quantityBase: string;
   reason: string;
   purchaseId: string | null;
+  orderLineId?: string | null;
   createdById: string;
   occurredAt: Date;
 }
@@ -255,6 +272,123 @@ export function createMemoryIngredientRepository(
         occurredAt: timestamp,
       });
       return record;
+    },
+  };
+}
+
+/**
+ * Repositorio en memoria del inventario: comparte filas y movimientos con el
+ * repositorio de ingredientes, como en la BD. Cada operación es síncrona por
+ * dentro (sin `await` entre leer y escribir), así que equivale a la
+ * transacción con bloqueo de la implementación Prisma.
+ */
+export function createMemoryInventoryRepository(
+  ingredients: ReturnType<typeof createMemoryIngredientRepository>,
+  options: { now?: () => Date } = {},
+): InventoryRepository {
+  const now = options.now ?? (() => new Date());
+  const stockOf = (ingredientId: string): Decimal =>
+    ingredients
+      .allMovements()
+      .filter((m) => m.ingredientId === ingredientId)
+      .reduce((acc, m) => acc.plus(m.quantityBase), new Decimal("0"));
+  const toRecord = (m: MemoryMovement): MovementRecord => ({
+    id: m.id,
+    ingredientId: m.ingredientId,
+    type: m.type,
+    quantityBase: m.quantityBase,
+    reason: m.reason,
+    purchaseId: m.purchaseId,
+    orderLineId: m.orderLineId ?? null,
+    createdById: m.createdById,
+    occurredAt: m.occurredAt,
+  });
+
+  return {
+    async listStock() {
+      return [...ingredients.all()]
+        .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+        .map((ingredient) => ({ ingredient, stock: stockOf(ingredient.id).toString() }));
+    },
+    async findStock(ingredientId) {
+      const ingredient = ingredients.all().find((row) => row.id === ingredientId);
+      return ingredient === undefined
+        ? null
+        : { ingredient, stock: stockOf(ingredientId).toString() };
+    },
+    async listKardex(ingredientId, { skip, take }) {
+      // Orden cronológico (los empates conservan el orden de inserción) y saldo acumulado.
+      const own = ingredients
+        .allMovements()
+        .filter((m) => m.ingredientId === ingredientId)
+        .map((m, index) => ({ m, index }))
+        .sort((a, b) => a.m.occurredAt.getTime() - b.m.occurredAt.getTime() || a.index - b.index);
+      let balance = new Decimal("0");
+      const ledger: KardexRecord[] = own.map(({ m }) => {
+        balance = balance.plus(m.quantityBase);
+        return { ...toRecord(m), balanceAfter: balance.toString() };
+      });
+      ledger.reverse();
+      return { items: ledger.slice(skip, skip + take), total: ledger.length };
+    },
+    async recordMovements(entries, { requireActive, withinTransaction }) {
+      const ids = [...new Set(entries.map((entry) => entry.ingredientId))].sort();
+      for (const id of ids) {
+        const ingredient = ingredients.all().find((row) => row.id === id);
+        if (ingredient === undefined) throw new InventoryIngredientNotFoundError(id);
+        if (requireActive && !ingredient.active) throw new InventoryIngredientInactiveError(id);
+      }
+      const changes: StockChange[] = [];
+      const shortages: StockShortage[] = [];
+      for (const id of ids) {
+        const before = stockOf(id);
+        const change = entries
+          .filter((entry) => entry.ingredientId === id)
+          .reduce((acc, entry) => acc.plus(entry.quantityBase), new Decimal("0"));
+        const after = before.plus(change);
+        changes.push({ ingredientId: id, before: before.toString(), after: after.toString() });
+        if (after.isNegative()) {
+          const ingredient = ingredients.all().find((row) => row.id === id);
+          shortages.push({
+            ingredientId: id,
+            name: ingredient?.name ?? id,
+            baseUnit: ingredient?.baseUnit ?? "U",
+            required: change.negated().toString(),
+            available: before.toString(),
+          });
+        }
+      }
+      // Todo o nada: si algo no alcanza no se escribe ningún movimiento.
+      if (shortages.length > 0) throw new InsufficientStockError(shortages);
+      const startedAt = now().getTime();
+      const created = entries.map((entry, index): MemoryMovement => {
+        const occurredAt = new Date(startedAt + index);
+        const movement: MemoryMovement = {
+          id: randomUUID(),
+          ingredientId: entry.ingredientId,
+          type: entry.type,
+          quantityBase: entry.quantityBase,
+          reason: entry.reason,
+          purchaseId: null,
+          orderLineId: entry.orderLineId ?? null,
+          createdById: entry.createdById,
+          occurredAt,
+        };
+        ingredients.allMovements().push(movement);
+        return movement;
+      });
+      // Misma semántica que la transacción de Prisma: si la escritura extra
+      // falla, los movimientos recién agregados se retiran (todo o nada).
+      if (withinTransaction !== undefined) {
+        try {
+          await withinTransaction({});
+        } catch (error) {
+          const all = ingredients.allMovements();
+          for (const movement of created) all.splice(all.indexOf(movement), 1);
+          throw error;
+        }
+      }
+      return { movements: created.map(toRecord), changes };
     },
   };
 }
@@ -401,13 +535,35 @@ export interface TestUsers {
 
 export async function buildTestApp(
   options: AppOptions = {},
-  deps: Omit<Partial<AppDeps>, "users" | "ingredients" | "dishes"> & {
+  deps: Omit<
+    Partial<AppDeps>,
+    | "users"
+    | "ingredients"
+    | "dishes"
+    | "inventory"
+    | "employees"
+    | "fixedExpenses"
+    | "alerts"
+    | "alertNotifier"
+  > & {
     /** Repositorio en memoria de usuarios: conserva el helper `all()` de las pruebas. */
     users?: ReturnType<typeof createMemoryUserRepository>;
     /** Repositorio en memoria de ingredientes: conserva `allMovements()` y `useInRecipe()`. */
     ingredients?: ReturnType<typeof createMemoryIngredientRepository>;
     /** Repositorio en memoria de platos: conserva `recipeWrites()`. */
     dishes?: ReturnType<typeof createMemoryDishRepository>;
+    /** Repositorio de inventario (por defecto, en memoria y compartido con `ingredients`). */
+    inventory?: InventoryRepository;
+    /** Repositorio en memoria de empleados y jornadas (S3). */
+    employees?: ReturnType<typeof createMemoryEmployeeRepository>;
+    /** Repositorio en memoria de gastos fijos (S3). */
+    fixedExpenses?: ReturnType<typeof createMemoryFixedExpenseRepository>;
+    /** Repositorio en memoria de alertas (S2); imita el índice único parcial (BR-24). */
+    alerts?: ReturnType<typeof createMemoryAlertRepository>;
+    /** Notificador de correo; por defecto uno que registra los envíos sin salir a la red (BR-25). */
+    alertNotifier?: AlertNotifier;
+    /** Reloj fijo para probar "hoy" y "el futuro" (BR-27). */
+    clock?: Clock;
   } = {},
 ) {
   const env = parseEnv(fakeEnv());
@@ -432,17 +588,57 @@ export async function buildTestApp(
   const settings = deps.settings ?? createMemorySettingsRepository();
   const ingredients = deps.ingredients ?? createMemoryIngredientRepository();
   const dishes = deps.dishes ?? createMemoryDishRepository(ingredients);
+  const inventory = deps.inventory ?? createMemoryInventoryRepository(ingredients);
+  const employees = deps.employees ?? createMemoryEmployeeRepository();
+  const fixedExpenses = deps.fixedExpenses ?? createMemoryFixedExpenseRepository();
+  const alerts =
+    deps.alerts ??
+    createMemoryAlertRepository(async (type, id) =>
+      type === "MARGEN_BAJO"
+        ? ((await dishes.findById(id))?.name ?? id)
+        : (ingredients.all().find((row) => row.id === id)?.name ?? id),
+    );
+  const alertNotifier = deps.alertNotifier ?? createRecordingNotifier();
+  const orders = createMemoryOrderRepository(
+    (dishId) => dishes.all().find((dish) => dish.id === dishId)?.name ?? dishId,
+  );
+  const reports =
+    deps.reports ?? createMemoryReportRepository(orders, () => ingredients.allPurchases());
   const resolved: AppDeps = {
     users,
     settings,
     ingredients,
     dishes,
+    inventory,
+    employees,
+    fixedExpenses,
+    clock: deps.clock ?? systemClock,
+    alerts,
+    alertNotifier,
+    orders,
+    reports,
     ...(deps.ingredientEvents === undefined ? {} : { ingredientEvents: deps.ingredientEvents }),
+    ...(deps.inventoryEvents === undefined ? {} : { inventoryEvents: deps.inventoryEvents }),
   };
   const app = createApp(env, resolved, { loginRateLimit: false, ...options });
 
   /** Token válido firmado como lo hace el login (sin pasar por argon2 en cada prueba). */
   const tokenFor = (user: UserRecord) =>
     signToken({ userId: user.id, role: user.role }, env.jwtSecret, "1h");
-  return { app, env, users, settings, ingredients, dishes, seeded, tokenFor };
+  return {
+    app,
+    env,
+    users,
+    settings,
+    ingredients,
+    dishes,
+    inventory,
+    employees,
+    fixedExpenses,
+    alerts,
+    alertNotifier,
+    orders,
+    seeded,
+    tokenFor,
+  };
 }

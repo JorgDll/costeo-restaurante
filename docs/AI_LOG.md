@@ -15,6 +15,126 @@
 
 ---
 
+## 2026-12-16 · reportes + exportacion · Claude Code – Sonnet 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge pidió seguir trabajando sin esperar sus aprobaciones, salvo los PR. Con `facturacion` en `dev`, el coordinador lanzó las dos últimas tareas de S4 juntas, en dos etapas por el plazo de las 5:30 PM.
+
+**Respuesta del agente / plan propuesto:**
+- Dominio puro de reportes: ingredientes consumidos = porciones × costo congelado de las ventas, costo operativo que reutiliza planilla y gastos fijos, y rentabilidad por ganancia total sin las facturas anuladas.
+- Dashboard con Chart.js accesible, con tablas alternativas.
+- Exportación a xlsx (ExcelJS) y pdf (PDFKit) armada desde el mismo DTO que el JSON.
+- Ventas ficticias en la semilla, creadas con los servicios reales.
+
+**Resultado:**
+- Una sesión se cortó por el límite de uso y se retomó.
+- Un commit de la semilla dejó el CI en rojo por el timeout y por la limpieza de IT-DB-04. El trabajador lo corrigió en minutos, antes de que se mergeara.
+- El revisor no encontró bloqueantes, pero la demo mostraba −$4,991.85 de resultado: $394 de ventas contra la planilla del mes completo.
+- Issue #16, atendido por el mismo modelo:
+  - la semilla ahora tiene 15–20 órdenes por día con reposición de stock y conserva las alertas;
+  - el mes en curso se muestra como "a la fecha", en tono neutro;
+  - el dashboard se carga aparte (de 812 kB a 621 kB en el paquete inicial);
+  - AC-S4-08 medido con la semilla: 45 ms;
+  - una prueba confirma que un nombre como `=1+1` queda como texto en el xlsx;
+  - el PDF repite los encabezados al cambiar de página.
+- CI en verde. Issue cerrado y tareas 🟨.
+
+---
+
+## 2026-12-16 · facturacion · Claude Code – Opus 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge pidió seguir sin aprobaciones manuales salvo los PR. `facturacion` es la tarea de mayor riesgo, así que se asignó a Opus.
+
+**Respuesta del agente / plan propuesto:**
+- Dominio puro de órdenes (transiciones BR-21a), del plan de paso a cocina y de los totales de factura con impuesto half-up.
+- `withinTransaction` en el repositorio de inventario, para que el cambio a `EN_COCINA` y la `SALIDA_PREPARACION` se confirmen o se reviertan juntos.
+- API de órdenes, cocina, facturas, anulación y pérdidas, y pantallas de toma de orden, comandas y factura imprimible.
+
+**Resultado:**
+- Dos sesiones se cortaron por el límite de uso y se retomaron sin perder trabajo.
+- El revisor no encontró bloqueantes: rollback completo, sin interbloqueos, congelado, anulación y permisos correctos.
+- El coordinador registró las decisiones del trabajador en BR-34 y BR-36, pendientes de que Jorge las ratifique.
+- Issue #15, atendido por el mismo modelo:
+  - una prueba inestable entre suites de BD;
+  - pruebas que fijan BR-34 y BR-36;
+  - reloj inyectado y error tipado;
+  - listas paginadas;
+  - marca "ANULADA" al imprimir y aviso de stock bajo al pasar a cocina.
+- CI en verde 3 de 3 veces, con IT-DB-08 e IT-DB-09. Issue cerrado y tarea 🟨.
+
+---
+
+## 2026-12-16 · alertas · Claude Code – Sonnet 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** antes de dormir, Jorge pidió seguir trabajando sin esperar aprobaciones manuales, salvo los PR.
+
+**Respuesta del agente / plan propuesto:**
+- Evaluador puro de alertas de margen (BR-22) y de stock (BR-23) que se activan y se resuelven solas, sin duplicados gracias al índice único parcial (BR-24), y aviso por SMTP con Nodemailer que nunca bloquea la operación (BR-25).
+- La evaluación se conecta a los eventos de ingredientes, inventario, platos y configuración. Incluye un centro de alertas y un contador en la navegación, recortados por rol.
+
+**Resultado:**
+- Una sesión se cortó por el límite de uso de 5 h y se retomó donde estaba.
+- Ante reglas ambiguas, el trabajador eligió la opción más conservadora: el correo solo va al administrador, lo desactivado resuelve su alerta, un costo incompleto no evalúa y un stock 0 con mínimo 0 sí alerta. Quedan anotadas para que Jorge las ratifique.
+- El revisor no encontró bloqueantes. En el issue #14 (mismo modelo) se corrigió: el correo se envía en segundo plano con timeouts de 3 s y un resumen único en las evaluaciones masivas; las altas de ingredientes y platos ahora evalúan; se eliminó un N+1; y el filtro por rol se aplica también en inventario.
+- 995 pruebas locales y el CI en verde, con IT-DB-09 (12 activaciones simultáneas, una sola ganadora). Issue cerrado, tarea 🟨.
+
+---
+
+## 2026-12-16 · rrhh + gastos-fijos · Claude Code – Sonnet 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge pidió seguir repartiendo el trabajo entre Sonnet y Opus; el coordinador lanzó las dos tareas de S3 en un mismo worktree.
+
+**Respuesta del agente / plan propuesto:**
+- Dominio puro de planilla (prorrateo por días activos, horas × tarifa, cargas CSS, SE y RP desde configuración) y de gastos fijos (anual ÷ 12, vigencia), con decimal exacto y "hoy" en America/Panama.
+- API y pantallas de empleados, jornadas, planilla del mes y gastos fijos, con `MonthSwitcher`.
+
+**Resultado:**
+- El rebase chocó con `inventario` en los puntos de conexión; el coordinador autorizó resolverlo y renumerar las pruebas de BD (IT-DB-06/07).
+- El trabajador propuso tres reglas nuevas. Jorge las aprobó y cambió una: **se aceptan horas dentro del período laboral aunque el empleado esté desactivado**, porque así se paga la última quincena.
+- La revisión no encontró bloqueantes, pero sí que reactivar volvía a cobrar meses pasados. Jorge decidió rechazarlo si la salida ya pasó, documentar que editar montos recalcula el historial y prohibir horas a empleados fijos (BR-26, BR-27, BR-30, BR-45).
+- Issue #12 (mismo modelo): esas reglas, `AppDeps` obligatorios, migración que endurece el monto del empleado, pruebas de febrero y bordes. CI en verde con IT-DB-06/07. Issue cerrado, tareas 🟨.
+
+---
+
+## 2026-12-16 · inventario · Claude Code – Sonnet 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** con el cupo de Go agotado, Jorge pidió repartir el trabajo entre Sonnet y Opus; el coordinador lanzó `inventario` en paralelo con la corrección de `s1-ui`.
+
+**Respuesta del agente / plan propuesto:**
+- API de stock y kardex con saldo acumulado (función de ventana), merma y ajuste con motivo, y una función transaccional reutilizable para que facturación registre salidas por preparación.
+- Stock nunca negativo (BR-21b) también con solicitudes simultáneas: bloqueo de filas en orden de id antes de leer el stock, todo o nada. Pantalla de inventario con detalle y diálogo "¿qué pasó?".
+
+**Resultado:**
+- El rebase chocó solo en `TESTS.md`; el coordinador autorizó resolverlo conservando ambos lados.
+- El revisor no encontró bloqueantes. Issue #11 (mismo modelo): redondeo a 3 decimales antes de comparar (dos salidas de −0.0005 podían dejar el stock en −0.001), validación de la función reutilizable, listener de alertas protegido tras el commit, recargas sin perder datos y `FOR NO KEY UPDATE`. Prueba de carrera real en PostgreSQL (IT-DB-05, 6 casos) y CI en verde. Issue cerrado, tarea 🟨.
+
+---
+
+## 2026-12-16 · s1-ui · Claude Code – Opus 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge pidió repartir el trabajo entre Sonnet y Opus mientras el cupo de Go está agotado.
+
+**Respuesta del agente / plan propuesto:**
+- `s1-ui` es la pantalla central de la demo, así que se asignó a Opus: ingredientes, compras con vista previa del costo, platos ordenados por margen, detalle tipo "cuenta" y editor de receta con costo estimado en vivo (decimal.js, sin aritmética de punto flotante). Revisión visual con Playwright en 1280 y 375 px.
+
+**Resultado:**
+- El revisor confirmó el contrato con la API, BR-02 y AC-AUTH-04 (nada de precio ni margen en el DOM de INVENTARIO), sin bloqueantes.
+- Issue #10 (mismo modelo): foco inicial y retorno en `Dialog`, aviso de errores de recarga con datos en pantalla, errores 400 de campos no visibles, contraste medido en filas resaltadas (de 4.3:1 a más de 7.7:1), lista de platos sin truncar y pruebas de diálogo, recursos, errores y combobox; de paso corrigió un bug real en `fieldErrors`. 576 pruebas locales y CI en verde. Issue cerrado, tarea 🟨.
+
+---
+
+## 2026-12-16 · semilla-demo · Claude Code – Sonnet 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge mergeó el PR #8 (v0.1.0) y, con el cupo semanal de OpenCode Go agotado, pidió repartir el trabajo entre Sonnet y Opus.
+
+**Respuesta del agente / plan propuesto:**
+- `semilla-demo` (Sonnet) y `s1-ui` (Opus) en paralelo. La semilla debía cerrar el hueco detectado al preparar el PR: la imagen no creaba el primer ADMIN.
+
+**Resultado:**
+- "Fonda La Tinaja Demo": 24 ingredientes, 46 compras registradas por el servicio (BR-05, BR-20), 13 platos (2 bajo el margen y 1 INCOMPLETO), empleados, jornadas y gastos fijos; idempotente. La imagen compila un `bootstrap` con esbuild que crea los usuarios y siembra la demo con `SEED_DEMO=true`; el CI inicia sesión con los tres roles.
+- Issue #9: contraseñas de ejemplo rechazadas en producción y, si faltan, generadas al azar y mostradas una vez en el log; semilla reanudable tras un fallo a medias. De paso se corrigió el volumen de PostgreSQL 18 en `compose.yaml`, que impedía arrancar la contingencia local. Issue cerrado, tarea 🟨.
+
+---
+
 ## 2026-12-16 · platos-api · OpenCode – GLM 5.4 → Claude Code – Sonnet 5.5 · trabajadores (revisó Claude Code – Opus 5.5)
 
 **Mensaje recibido del usuario:** Jorge decidió que una compra de un ingrediente desactivado se rechaza con `409` (BR-45, AC-S1-11) y pidió lanzar `platos-api`.

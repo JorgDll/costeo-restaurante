@@ -4,6 +4,27 @@
 
 ## [Sin publicar]
 
+## [0.2.0] - 2026-12-16 · S1, S2 (inventario) y S3
+
+### Agregado
+- Semilla "Fonda La Tinaja Demo" con datos ficticios (13 platos, dos bajo el margen y uno con costo incompleto), usuarios de los tres roles y contraseñas generadas en el primer arranque si no se definen (`semilla-demo`).
+- Pantallas de ingredientes, compras con vista previa del costo, platos ordenados por margen, detalle tipo cuenta y editor de receta con costo estimado en vivo; INVENTARIO no ve precio ni margen (`s1-ui`).
+- Inventario: stock por ingrediente, kardex con saldo, merma y ajuste con motivo; el stock nunca queda negativo, también con solicitudes simultáneas (`inventario`).
+- Empleados, jornadas y planilla del mes con prorrateo y cargas patronales (`rrhh`); gastos fijos con prorrateo anual y vigencia (`gastos-fijos`).
+- Alertas de margen y de stock que se activan y se resuelven solas, sin duplicados, con aviso por correo en segundo plano, centro de alertas y contador en la navegación (`alertas`).
+- Órdenes con ciclo de vida, vista de cocina, paso a cocina atómico con salida de inventario y precio y costo congelados, facturas con impuesto según alcohol, anulación y reporte de pérdidas (`facturacion`).
+- Dashboard del mes con costo operativo desglosado, ventas por día, platos más y menos rentables y pérdidas; exportación a Excel y PDF con los mismos totales; ventas ficticias en la semilla (`reportes`, `exportacion`).
+- Diagramas de arquitectura exportados a PNG y borrador de la presentación (`diagramas-finales`, `presentacion`).
+
+### Cambiado
+
+- BR-34 y BR-36: no se factura con líneas `TOMADA`, una factura por orden; un plato desactivado tras cocina sí se factura (decisión del coordinador, pendiente de ratificar por Jorge).
+- BR-26: el tipo de pago de un empleado no se cambia después de crearlo (aprobado por Jorge).
+- BR-27: se aceptan horas dentro del período laboral aunque el empleado esté desactivado; fuera de ese período, `400` (aprobado por Jorge).
+- BR-30: un gasto fijo cuenta el mes completo si su vigencia toca algún día del mes (aprobado por Jorge).
+- BR-45: reactivar un empleado o gasto fijo solo deshace una desactivación con fecha de hoy o futura; con fecha pasada, `400` (aprobado por Jorge).
+- BR-26 y BR-27: sin horas para empleados de salario fijo; no se cambian fechas que dejen jornadas fuera del período; editar montos recalcula meses pasados (limitación documentada) (aprobado por Jorge).
+
 ## [0.1.0] - 2026-12-16 · S0 completa y backend de S1
 
 ### Agregado

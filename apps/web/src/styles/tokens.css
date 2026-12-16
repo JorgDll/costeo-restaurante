@@ -40,6 +40,13 @@
   --color-bad: oklch(52% 0.18 27);
   --color-bad-subtle: oklch(96% 0.02 27);
   --color-bad-text: oklch(32% 0.16 27); /* contraste AA sobre bad-subtle */
+  /*
+   * Filas resaltadas (.row--alert: bad-subtle 70 % + surface; .row--warn:
+   * warn-subtle 60 % + surface). text-muted baja ahí a 4.47:1 y 4.53:1 (claro)
+   * y 4.46:1 y 4.34:1 (oscuro), justo en el límite, así que dentro de esas filas
+   * el texto atenuado usa text-secondary: 8.48:1 y 8.61:1 (claro), 7.92:1 y
+   * 7.70:1 (oscuro).
+   */
 
   /* Bordes fuertes — 3.08:1 sobre surface (WCAG 1.4.11, ≥3:1 para UI) */
   --color-border-strong: oklch(41% 0.012 75);
@@ -102,6 +109,10 @@
   /* Sombras sutiles (modo claro) */
   --shadow-sm: 0 1px 2px oklch(0% 0 0 / 0.04);
   --shadow-md: 0 2px 8px oklch(0% 0 0 / 0.06);
+  --shadow-lg: 0 12px 32px oklch(0% 0 0 / 0.16); /* diálogos */
+  --shadow-popover: 0 8px 24px oklch(0% 0 0 / 0.12); /* listas desplegables */
+  --shadow-bar: 0 -4px 16px oklch(0% 0 0 / 0.05); /* barra fija inferior */
+  --color-scrim: oklch(20% 0.01 60 / 0.45); /* fondo detrás de un modal */
 
   /* ──────────────────────────────────────────────
    * TRANSICIONES
@@ -157,6 +168,10 @@
 
     --shadow-sm: 0 1px 2px oklch(0% 0 0 / 0.2);
     --shadow-md: 0 2px 8px oklch(0% 0 0 / 0.3);
+    --shadow-lg: 0 12px 32px oklch(0% 0 0 / 0.5);
+    --shadow-popover: 0 8px 24px oklch(0% 0 0 / 0.4);
+    --shadow-bar: 0 -4px 16px oklch(0% 0 0 / 0.3);
+    --color-scrim: oklch(5% 0.01 60 / 0.6);
   }
 }
 

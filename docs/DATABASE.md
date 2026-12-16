@@ -218,17 +218,21 @@ erDiagram
 | `purchases.unit_cost_base` | Se guarda al registrar: `total_price / (quantity × factor)` (BR-05), redondeado en el dominio a los 6 decimales de la columna (half-up) antes de persistir, para que el repositorio de pruebas y PostgreSQL guarden el mismo valor; si ese redondeo diera `0` la compra se rechaza con 400 (BR-05/BR-08). El costo vigente de un ingrediente es el `unit_cost_base` de su compra más reciente (`purchased_at DESC, created_at DESC`, BR-06). |
 | `purchases.quantity`, `purchases.total_price` | `CHECK (quantity > 0)` y `CHECK (total_price > 0)` (BR-05): una compra a $0 no existe; lo recibido sin costo entra como `AJUSTE` con motivo. `unit_cost_base >= 0`. |
 | `purchases.*` | Inmutable: no se edita ni se borra (BR-07). Para corregir, se registra un `AJUSTE` y una compra nueva. |
-| `inventory_movements.quantity_base` | Positivo en `ENTRADA`; negativo en las salidas (`SALIDA_PREPARACION` se crea en la misma transacción que el paso de la línea a `EN_COCINA`); `AJUSTE` con signo libre y `reason` obligatoria. Stock = `SUM(quantity_base)` (BR-20) y **nunca < 0** (BR-21b): el servicio bloquea las filas del ingrediente (`SELECT … FOR UPDATE`), verifica el saldo y rechaza el movimiento dentro de la misma transacción. |
+| `inventory_movements.quantity_base` | Positivo en `ENTRADA`; negativo en las salidas (`SALIDA_PREPARACION` se crea en la misma transacción que el paso de la línea a `EN_COCINA`); `AJUSTE` con signo libre y `reason` obligatoria. Stock = `SUM(quantity_base)` (BR-20) y **nunca < 0** (BR-21b): el servicio bloquea las filas del ingrediente (`SELECT … FOR NO KEY UPDATE`, en orden de id: serializa los movimientos del mismo ingrediente sin frenar las compras), verifica el saldo y rechaza el movimiento dentro de la misma transacción. Cada cantidad se redondea a 3 decimales half-up **antes** de sumar y comparar, y se guarda ese mismo valor; un movimiento que queda en 0 se rechaza. |
 | `recipe_items` | `UNIQUE (dish_id, ingredient_id)`; `net_quantity_base > 0`. |
 | `dishes.sale_price` | `CHECK (sale_price > 0)` (BR-16). Los campos costo y margen **no existen**: son derivados (BR-14). |
 | `alerts` | Índice único parcial `(type, ingredient_id) WHERE status='ACTIVA'` y `(type, dish_id) WHERE status='ACTIVA'`: una alerta activa por objeto y tipo (BR-24). Se crea con SQL en la migración. `CHECK` de coherencia: `MARGEN_BAJO` exige `dish_id` e `ingredient_id` nulo, y `STOCK_BAJO` al revés. |
-| `work_logs` | `UNIQUE (employee_id, work_date)`; `hours > 0 AND hours <= 24`; `work_date <= CURRENT_DATE` (BR-27). |
-| `employees` | `CHECK` coherente: `FIJO` ⇒ `monthly_salary NOT NULL`; `POR_HORA` ⇒ `hourly_rate NOT NULL`. |
+| `work_logs` | `UNIQUE (employee_id, work_date)`; `hours > 0 AND hours <= 24`; `work_date <= CURRENT_DATE` (BR-27). `CURRENT_DATE` usa la zona horaria de la sesión de PostgreSQL (UTC en el contenedor), mientras que la API valida contra el día de **America/Panama**: la API rechaza primero el futuro y el `CHECK` queda como red de seguridad, pero entre las 19:00 y las 24:00 de Panamá (ya es mañana en UTC) el `CHECK` es más permisivo que la API. El período laboral (ingreso a salida, BR-27) lo valida la API, no la BD. |
+| `employees` | `employees_pay_type_amount`: `FIJO` ⇒ `monthly_salary NOT NULL` **y** `hourly_rate NULL`; `POR_HORA` ⇒ `hourly_rate NOT NULL` **y** `monthly_salary NULL` (migración `endurece_monto_empleado`). `employees_terminated_after_hired`: `terminated_at IS NULL OR terminated_at >= hired_at`. El monto vive en el empleado, no por mes: editar `monthly_salary` o `hourly_rate` recalcula también la planilla de los meses pasados (limitación conocida de BR-26; no hay historial de salarios). **Desactivar** (`active = false`) fija `terminated_at` en hoy (Panamá) si no tenía; **reactivar** solo la borra si es hoy o futura: una salida que ya pasó responde `400` y se registra un nuevo ingreso (BR-45). |
+| `fixed_expenses` | `fixed_expenses_amount_positive`: `amount > 0`. `fixed_expenses_period`: `ends_on IS NULL OR ends_on >= starts_on`. Un gasto cuenta el mes completo si su vigencia lo toca (BR-30); anual = `amount ÷ 12` por mes vigente. Igual que el empleado, el monto y la periodicidad viven en el gasto: editarlos recalcula los meses pasados (BR-30). Desactivar fija `ends_on` en hoy (Panamá); reactivar solo la borra si es hoy o futura; si ya pasó, `400` y se registra un nuevo gasto (BR-45). |
 | `order_lines.status` | Solo las transiciones de BR-21a; se validan en el dominio y con `CHECK` (`loss_reason NOT NULL` si `status='PERDIDA'`; `unit_price`/`unit_cost NOT NULL` si `status IN ('EN_COCINA','FACTURADA','PERDIDA')`). |
 | `orders` | Se cierra (`CERRADA`) cuando todas sus líneas están `FACTURADA`, `CANCELADA` o `PERDIDA`. |
 | `inventory_movements` (CHECK) | Signo según el tipo (`ENTRADA` > 0, salidas < 0, `AJUSTE` ≠ 0 con motivo no vacío); toda `ENTRADA` tiene `purchase_id` y toda `SALIDA_PREPARACION` tiene `order_line_id`. El stock no negativo **no** es un `CHECK` (es una suma): lo garantiza el servicio (BR-21b). |
 | `invoices` (índice parcial) | `UNIQUE (order_number) WHERE status = 'EMITIDA'`: a lo sumo una factura emitida por orden; `ANULADA` exige `void_reason`. |
 | `invoices.number` | Secuencia (`autoincrement`), sin huecos visibles al usuario. Una orden tiene a lo sumo una factura emitida. |
+| `invoices.updated_at` | La factura solo se actualiza al anularla, así que en una `ANULADA` es el momento de la anulación (`voidedAt` en la API). |
+| `orders` (bloqueo) | Toda escritura sobre una orden (agregar líneas, pasar a cocina, cancelar, perder, facturar) bloquea antes su fila con `SELECT … FOR UPDATE` y revisa el estado de las líneas dentro de la transacción; el paso a cocina lo hace dentro de la misma transacción que la `SALIDA_PREPARACION` (`recordMovements` con `withinTransaction`), después de bloquear los ingredientes. La anulación bloquea la fila de la factura. |
+| `order_lines.created_at` / `invoice_lines.created_at` | Se fijan con +1 ms por línea al crearlas: conservan el orden en que se tomaron. |
 | `invoice_lines.unit_price / unit_cost` | `unit_cost` y `line_cost` son `numeric(14,6)`. Se copian de la línea de orden, congelados al pasar a `EN_COCINA` (BR-35); no se recalculan nunca. |
 | `settings.tax_rate_pct` | Se aplica solo si `sells_alcohol = true`; si no, la factura guarda 0 % (BR-34). |
 | `settings` | Una sola fila (`CHECK (id = 1)`), creada por la semilla. `CHECK (min_margin_pct >= 0 AND min_margin_pct < 100)` (BR-18). |
@@ -240,6 +244,7 @@ erDiagram
 - **Rentabilidad de un periodo:** agregación sobre `invoice_lines` ⨝ `invoices` con `status='EMITIDA'` y `issued_at` en el rango (BR-38).
 - **Pérdidas de un periodo:** `order_lines` con `status='PERDIDA'` y `sent_to_kitchen_at` en el rango, agrupadas por `loss_reason` y plato (BR-38b).
 - Índices: `purchases (ingredient_id, purchased_at DESC)`, `inventory_movements (ingredient_id)`, `invoices (issued_at)`, `order_lines (status, sent_to_kitchen_at)`, `work_logs (work_date)`.
+- **Mejora pendiente (kardex):** el kardex ordena por `(occurred_at, created_at, id)` y calcula el saldo con una ventana sobre el historial del ingrediente. Hoy `inventory_movements (ingredient_id)` basta para un restaurante (cientos de movimientos por ingrediente); si creciera, convendría un índice `(ingredient_id, occurred_at, created_at, id)` con su migración. El desempate dentro de una transacción ya es determinista: cada fila lleva un `occurred_at` distinto (+1 ms) y no depende del UUID.
 
 ## 6. Migraciones
 
@@ -250,16 +255,23 @@ erDiagram
 
 ## 7. Semillas (restaurante de ejemplo)
 
-`apps/api/prisma/seed.ts` crea el restaurante ficticio **"Fonda La Tinaja Demo"** (BR-46):
+El restaurante ficticio **"Fonda La Tinaja Demo"** (BR-46) se define en `apps/api/src/seed/demo-data.ts` y lo aplica `seedDemo` (`apps/api/src/seed/demo.ts`). Qué crea:
 
-- 3 usuarios, uno por rol (credenciales en `.env.example`, solo para la demo);
-- configuración: margen mínimo 30 %, no vende alcohol (impuesto 0 %; tasa configurada 7 %), CSS 13.25 %, seguro educativo 1.50 %, riesgo profesional 2.10 %;
-- unos 25 ingredientes con compras de dos fechas (para que haya historial de precios), la mayoría con la merma de referencia de [MERMA.md](MERMA.md), uno con merma ajustada por la cocina y uno "sin definir";
-- unos 12 platos panameños típicos con receta (sancocho, arroz con pollo, ropa vieja, patacones…); al menos uno queda **bajo el margen mínimo** y uno **sin precio de ingrediente**;
-- 6 empleados (fijos y por hora) con horas del mes;
-- gastos fijos: alquiler, electricidad, gas, agua e internet, más uno anual;
-- unas 150 órdenes del mes en curso, casi todas facturadas, con algunas líneas canceladas antes de cocina y unas pocas perdidas (cliente que se fue, *dine and dash*), para alimentar el dashboard, los reportes y el dato de pérdidas;
-- una orden abierta con una línea `TOMADA` y otra `EN_COCINA`, para mostrar el ciclo en la demo;
-- un ingrediente cerca del stock mínimo, para mostrar la alerta en vivo durante la demo.
+- hasta 3 usuarios, uno por rol (ADMIN, INVENTARIO, RRHH); las contraseñas vienen de variables de entorno (`SEED_ADMIN_*`, `SEED_INVENTARIO_*`, `SEED_RRHH_*`, ver `.env.example`) y nunca del repo; si faltan se genera una aleatoria que el log muestra una sola vez al crear el usuario; una de menos de 8 caracteres, o de ejemplo con `NODE_ENV=production`, omite al usuario con un aviso;
+- configuración (`settings`, id 1) con los valores por defecto del esquema: margen mínimo 30 %, no vende alcohol (tasa configurada 7 %), CSS 13.25 %, seguro educativo 1.50 %, riesgo profesional 2.10 %; no pisa lo que el administrador haya cambiado;
+- 24 ingredientes: casi todos con la merma de referencia de [MERMA.md](MERMA.md) (`wasteReferenceKey`), uno con merma ajustada por la cocina (repollo, 18 %, PERSONALIZADA), uno "sin definir" (queso blanco) y uno **sin ninguna compra** (chile habanero);
+- 46 compras en dos fechas (hace 28 y 6 días respecto de la corrida, con el precio subiendo un poco) para tener historial de precios (BR-07); pasan por `registerPurchase`, el mismo servicio de la API, así que el costo por unidad base (BR-05) y el movimiento `ENTRADA` (BR-20) salen de la misma lógica; camarón queda con el stock igual a su mínimo para mostrar la alerta de stock;
+- alertas iniciales (BR-22, BR-23): al terminar, la semilla de PostgreSQL evalúa todos los platos y ingredientes y deja activas las que correspondan (platos bajo el margen mínimo, ingredientes en su mínimo o sin stock con mínimo 0), sin enviar correo; reejecutarla no las duplica (BR-24);
+- 13 platos panameños típicos con receta (sancocho, arroz con pollo, ropa vieja, patacones…): **corvina frita** y **camarones al ajillo** quedan bajo el margen mínimo y **pollo picante con habanero** queda con costo INCOMPLETO por el ingrediente sin compra (BR-08);
+- 6 empleados (3 de salario fijo y 3 por hora) con las jornadas del mes en curso de los de por hora (hasta ayer, sin lunes; BR-27) y 6 gastos fijos: alquiler, electricidad, gas, agua e internet, más uno anual.
 
-La semilla es idempotente (`upsert`) y se ejecuta con `pnpm --filter api db:seed`.
+- ventas ficticias (`apps/api/src/seed/sales.ts`, `seedDemoSales`): del primer día del mes anterior hasta ayer (sin lunes), 15 a 20 órdenes por día (unas 670 en total) con 1 a 3 platos y 1 a 4 porciones cada uno, del menú (sin mariscos, corvina ni el plato de habanero: el stock de la demo no alcanza); algunas con una línea cancelada, unas pocas con una línea perdida (`CLIENTE_SE_FUE`) y unas pocas facturas anuladas (`FACTURA_ANULADA`). Más dos órdenes abiertas de hoy: una `TOMADA` y otra `EN_COCINA`. Salen por los mismos servicios que la API (tomar, pasar a cocina con su `SALIDA_PREPARACION`, facturar, anular) con el reloj fijado en el momento de cada venta, así el inventario y los valores congelados (BR-35) quedan coherentes; es determinista (sin azar) y **solo corre sobre una base sin órdenes**: reejecutar la semilla, o sembrar sobre una base con órdenes, no agrega nada. Si falla, el arranque avisa y sigue (las ventas son adorno de la demo). Corre antes de las alertas iniciales, que no cambian (el stock de arroz, pollo y carne queda por encima de su mínimo).
+
+**Idempotencia y reanudación.** Cada elemento se busca por su clave natural (correo, nombre del ingrediente o del plato, nombre del empleado, descripción del gasto, empleado + día) y solo se crea si falta. Las compras se comparan por cantidad, unidad y precio (no por fecha, que cambia con el día de la corrida) y solo se registran las que faltan; un plato con receta conserva su receta y su precio, y uno sin líneas (corrida interrumpida) recibe su receta. Correrla dos veces no duplica nada y una corrida interrumpida se completa en la siguiente. Las compras no tienen clave natural única: arranca una sola réplica.
+
+**Cómo se ejecuta.**
+
+| Dónde | Cómo |
+|-------|------|
+| Desarrollo | `pnpm --filter api db:seed` (`prisma/seed.ts`, usa tu `.env`); `db:create-admin` crea solo el ADMIN |
+| Contenedor | Automático al arrancar con `SEED_DEMO=true` (`docker/entrypoint.sh` → `dist/bootstrap.js`); sin esa variable solo se asegura el ADMIN |

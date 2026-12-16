@@ -1,5 +1,6 @@
 import { ChefHat, LogOut } from "lucide-react";
 import { NavLink, useNavigate } from "react-router";
+import { NavCount } from "../features/alerts/NavCount";
 import { logout } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { filterNavByRole, roleLabel } from "../lib/navigation";
@@ -41,6 +42,7 @@ export function Sidebar() {
           >
             <item.icon size={18} aria-hidden="true" />
             <span>{item.label}</span>
+            {item.path === "/alerts" && <NavCount />}
           </NavLink>
         ))}
       </nav>
