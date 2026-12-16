@@ -10,6 +10,7 @@ import { createPrismaSettingsRepository } from "../modules/settings/repository";
 import { createPrismaUserRepository } from "../modules/users/repository";
 import { ensureAdmin } from "../modules/users/service";
 import { type DemoSeedSummary, type DemoUserInput, seedDemo } from "./demo";
+import { DEMO_DISHES, DEMO_INGREDIENTS } from "./demo-data";
 import { createPrismaDemoPayrollRepository } from "./payroll";
 
 /**
@@ -147,10 +148,18 @@ export async function seedDemoOnDatabase(
     settings: repositories.settings,
     notifier: null,
   });
-  const initialAlerts = [
-    ...(await evaluator.evaluateAllDishes()),
-    ...(await evaluator.evaluateAllStock()),
-  ];
+  // Solo los platos e ingredientes de la demo: la base puede traer otros datos que no son de la semilla.
+  const demoDishes = new Set<string>(DEMO_DISHES.map((dish) => dish.name));
+  const demoIngredients = new Set<string>(DEMO_INGREDIENTS.map((ingredient) => ingredient.name));
+  const initialAlerts = [];
+  for (const dish of await repositories.dishes.list({})) {
+    if (demoDishes.has(dish.name)) initialAlerts.push(...(await evaluator.evaluateDish(dish.id)));
+  }
+  for (const entry of await createPrismaInventoryRepository(getClient).listStock()) {
+    if (demoIngredients.has(entry.ingredient.name)) {
+      initialAlerts.push(...(await evaluator.evaluateStock(entry.ingredient.id)));
+    }
+  }
   log(`Alertas iniciales: ${initialAlerts.length} nuevas (margen bajo y stock bajo).`);
   log(
     `Demo "Fonda La Tinaja": ${summary.users} usuarios, ${summary.ingredients} ingredientes, ` +
