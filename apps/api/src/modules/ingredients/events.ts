@@ -1,27 +1,98 @@
+import type { AffectedDishDto } from "@costeo/shared";
+
 /**
  * Puntos de extensión del módulo de ingredientes.
  *
- * Esta tarea (S1) persiste compras, costo vigente y stock, pero **no**
- * implementa las alertas ni el recálculo de platos: llegan con las tareas
- * `alertas` y `platos-api` (resultado O2). Estos hooks les dan un punto de
- * enganche claro: `createApp` los recibe en `AppDeps.ingredientEvents` y el
- * servicio los invoca **después** de que la escritura tuvo éxito, dentro de
- * la misma petición (await: quien enganche decide si aísla sus fallos).
+ * El servicio de ingredientes invoca estos hooks **después** de que la
+ * escritura tuvo éxito, dentro de la misma petición. Cada hook puede devolver
+ * lo que provocó el cambio, y la respuesta de la petición lo informa.
  *
- * Hoy no hay ningún consumidor registrado; las respuestas de compra devuelven
- * `affectedDishes: []` y `alertsTriggered: []` hasta que se enganchen.
+ * - `platos-api` engancha aquí el cálculo de los platos afectados (BR-15):
+ *   `createDishRecalculationEvents`, en `modules/dishes/events.ts`, devuelve
+ *   los platos activos que usan el ingrediente con su costo ya recalculado.
+ *   El costo de los platos es derivado y se recalcula al consultar (BR-14):
+ *   este hook solo lo informa.
+ * - `alertas` enganchará aquí la reevaluación de alertas de stock y de margen
+ *   (BR-22, BR-23) devolviendo `alertsTriggered`. Para sumarse a los platos sin
+ *   reemplazarlos se compone con `mergeIngredientEvents`.
  */
+
+/** Dato de un ingrediente que cambió y que puede mover costos o umbrales. */
+export type IngredientChange =
+  /** La merma (BR-10, BR-11): cambia el costo efectivo de las recetas que lo usan. */
+  | "waste"
+  /** El stock mínimo (BR-23): cambia el umbral de la alerta de stock. */
+  | "minStock";
+
+/** Lo que un suscriptor devolvió al procesar un evento. */
+export interface IngredientEventOutcome {
+  /** Platos activos que usan el ingrediente (BR-15). */
+  readonly affectedDishes?: readonly AffectedDishDto[];
+  /** Alertas activadas o resueltas; las llena la tarea `alertas` (BR-22, BR-23). */
+  readonly alertsTriggered?: readonly unknown[];
+}
+
+type IngredientEventResult =
+  IngredientEventOutcome | undefined | Promise<IngredientEventOutcome | undefined>;
+
 export interface IngredientEvents {
   /**
-   * Se registró una compra: cambió el costo vigente (BR-06) y el stock subió
-   * por la ENTRADA (BR-20). Engancha aquí la reevaluación de alertas de stock
-   * y de margen de los platos afectados (BR-15, BR-22, BR-23).
+   * Se registró una compra: el costo vigente (BR-06) y el stock (BR-20) pueden
+   * haber cambiado. Devuelve los platos afectados por el nuevo precio y, con
+   * la tarea `alertas`, las alertas de stock y de margen reevaluadas.
    */
-  onPurchaseRegistered?(event: { ingredientId: string; purchaseId: string }): void | Promise<void>;
+  onPurchaseRegistered?(event: { ingredientId: string; purchaseId: string }): IngredientEventResult;
   /**
    * Cambió un dato que afecta costos o umbrales: la merma (BR-10, BR-11) o el
-   * stock mínimo (BR-23). El costo de los platos es derivado y se recalcula
-   * al consultar (BR-14); lo que toca reevaluar son las alertas (BR-15).
+   * stock mínimo (BR-23). `changes` dice cuáles, para que cada suscriptor
+   * decida si le corresponde reevaluar.
    */
-  onIngredientUpdated?(event: { ingredientId: string }): void | Promise<void>;
+  onIngredientUpdated?(event: {
+    ingredientId: string;
+    changes: readonly IngredientChange[];
+  }): IngredientEventResult;
+}
+
+/** Una escritura ya confirmada no se deshace si un hook falla: quien engancha decide si aísla sus fallos. */
+type Subscriber = NonNullable<IngredientEvents>;
+
+function mergeOutcomes(
+  outcomes: readonly (IngredientEventOutcome | undefined)[],
+): IngredientEventOutcome {
+  const affectedById = new Map<string, AffectedDishDto>();
+  const alertsTriggered: unknown[] = [];
+  for (const outcome of outcomes) {
+    // Sin repetir un plato aunque más de un suscriptor lo informe.
+    for (const dish of outcome?.affectedDishes ?? []) affectedById.set(dish.id, dish);
+    alertsTriggered.push(...(outcome?.alertsTriggered ?? []));
+  }
+  return {
+    affectedDishes: [...affectedById.values()],
+    ...(alertsTriggered.length > 0 ? { alertsTriggered } : {}),
+  };
+}
+
+/**
+ * Reúne varios suscriptores en un solo `IngredientEvents`: se ejecutan todos
+ * por evento y sus resultados se combinan. Los suscriptores ausentes
+ * (`undefined`) se ignoran.
+ */
+export function mergeIngredientEvents(
+  ...subscribers: readonly (IngredientEvents | undefined)[]
+): IngredientEvents {
+  const active: Subscriber[] = subscribers.filter(
+    (subscriber): subscriber is Subscriber => subscriber !== undefined,
+  );
+  return {
+    async onPurchaseRegistered(event) {
+      return mergeOutcomes(
+        await Promise.all(active.map((subscriber) => subscriber.onPurchaseRegistered?.(event))),
+      );
+    },
+    async onIngredientUpdated(event) {
+      return mergeOutcomes(
+        await Promise.all(active.map((subscriber) => subscriber.onIngredientUpdated?.(event))),
+      );
+    },
+  };
 }

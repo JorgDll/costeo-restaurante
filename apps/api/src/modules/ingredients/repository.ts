@@ -1,5 +1,5 @@
 import type { BaseUnit, PurchaseUnit, WasteOrigin } from "@costeo/shared";
-import type { PrismaClient } from "../../../generated/prisma/client";
+import { Prisma, type PrismaClient } from "../../../generated/prisma/client";
 
 /**
  * Filas tal como las guarda la BD, con los decimales ya serializados como
@@ -112,6 +112,13 @@ export interface IngredientRepository {
   ): Promise<{ items: PurchaseRecord[]; total: number }>;
   /** Todas las compras de los ingredientes indicados (historial, BR-07). */
   purchasesOf(ingredientIds: readonly string[]): Promise<PurchaseRecord[]>;
+  /** Varios ingredientes por id en una sola consulta (p. ej. para validar una receta). Los inexistentes no aparecen. */
+  findByIds(ids: readonly string[]): Promise<IngredientRecord[]>;
+  /**
+   * Costo vigente por ingrediente (BR-06) en una sola consulta: el de su
+   * compra más reciente. Los ingredientes sin compras no aparecen (BR-08).
+   */
+  currentUnitCosts(ingredientIds: readonly string[]): Promise<Map<string, string>>;
   /**
    * Σ movimientos por ingrediente en unidad base (BR-20). Los ingredientes sin
    * movimientos no aparecen en el mapa: el servicio los trata como stock 0.
@@ -191,6 +198,12 @@ function errorCode(error: unknown): string | undefined {
     : undefined;
 }
 
+/** Fila de `v_ingredient_current_cost`: costo vigente de cada ingrediente (BR-06). */
+type CurrentCostRow = {
+  ingredient_id: string;
+  unit_cost_base: { toString(): string };
+};
+
 /** Implementación sobre Prisma (PostgreSQL). */
 export function createPrismaIngredientRepository(
   getClient: () => PrismaClient,
@@ -207,6 +220,11 @@ export function createPrismaIngredientRepository(
     async findById(id) {
       const row = await getClient().ingredient.findUnique({ where: { id } });
       return row === null ? null : toIngredientRecord(row);
+    },
+    async findByIds(ids) {
+      if (ids.length === 0) return [];
+      const rows = await getClient().ingredient.findMany({ where: { id: { in: [...ids] } } });
+      return rows.map(toIngredientRecord);
     },
     async create(data) {
       try {
@@ -269,6 +287,17 @@ export function createPrismaIngredientRepository(
         orderBy: [{ purchasedAt: "desc" }, { createdAt: "desc" }],
       });
       return purchases.map(toPurchaseRecord);
+    },
+    async currentUnitCosts(ingredientIds) {
+      if (ingredientIds.length === 0) return new Map();
+      // BR-06 en una sola consulta, con el índice de compras: la vista trae la
+      // compra más reciente de cada ingrediente (DATABASE.md §5).
+      const rows = await getClient().$queryRaw<CurrentCostRow[]>`
+        SELECT "ingredient_id", "unit_cost_base"
+        FROM "v_ingredient_current_cost"
+        WHERE "ingredient_id" IN (${Prisma.join([...ingredientIds])})
+      `;
+      return new Map(rows.map((row) => [row.ingredient_id, row.unit_cost_base.toString()]));
     },
     async movementSums(ingredientIds) {
       if (ingredientIds.length === 0) return new Map();

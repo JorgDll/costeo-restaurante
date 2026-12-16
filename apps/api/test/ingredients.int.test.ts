@@ -789,7 +789,10 @@ describe("Puntos de extensión de ingredientes (tareas alertas y platos, O2)", (
       .send({ wastePct: "8" })
       .expect(200);
     expect(events.onIngredientUpdated).toHaveBeenCalledTimes(1);
-    expect(events.onIngredientUpdated).toHaveBeenCalledWith({ ingredientId: id });
+    expect(events.onIngredientUpdated).toHaveBeenCalledWith({
+      ingredientId: id,
+      changes: ["waste"],
+    });
 
     // El stock mínimo también puede activar una alerta de stock (BR-23).
     await request(app)
@@ -798,6 +801,10 @@ describe("Puntos de extensión de ingredientes (tareas alertas y platos, O2)", (
       .send({ minStock: "5" })
       .expect(200);
     expect(events.onIngredientUpdated).toHaveBeenCalledTimes(2);
+    expect(events.onIngredientUpdated).toHaveBeenLastCalledWith({
+      ingredientId: id,
+      changes: ["minStock"],
+    });
   });
 
   it("INVENTARIO también registra compras y crea ingredientes (BR-42)", async () => {

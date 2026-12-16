@@ -1,4 +1,5 @@
 import type {
+  AffectedDishDto,
   IngredientCreateInput,
   IngredientDto,
   IngredientUpdateInput,
@@ -22,7 +23,7 @@ import {
   toDecimal,
 } from "../../domain/costing";
 import { ApiError } from "../../middleware/errors";
-import type { IngredientEvents } from "./events";
+import type { IngredientChange, IngredientEvents } from "./events";
 import {
   IngredientInUseError,
   IngredientNameTakenError,
@@ -192,13 +193,20 @@ export async function createIngredient(
  * (invalidaría stock y compras); la familia de la unidad de compra se comprueba
  * contra la almacenada (BR-04). La merma solo cambia si se envía `wastePct` o
  * `wasteReferenceKey` (BR-11); el resto de los campos ausentes queda igual.
+ * La respuesta informa los platos activos afectados cuando cambió la merma
+ * (BR-15): su costo es derivado y ya se calcula con el valor nuevo.
  */
+export interface IngredientUpdateResult extends IngredientDto {
+  /** Platos activos que usan el ingrediente, solo si cambió su merma (BR-15); si no, vacío. */
+  affectedDishes: AffectedDishDto[];
+}
+
 export async function updateIngredient(
   repo: IngredientRepository,
   events: IngredientEvents | undefined,
   id: string,
   input: IngredientUpdateInput,
-): Promise<IngredientDto> {
+): Promise<IngredientUpdateResult> {
   const current = await repo.findById(id);
   if (current === null) throw new ApiError(404, "NOT_FOUND", NOT_FOUND);
 
@@ -244,11 +252,21 @@ export async function updateIngredient(
   }
   if (updated === null) throw new ApiError(404, "NOT_FOUND", NOT_FOUND);
 
-  // Punto de extensión (events.ts): la reevaluación de alertas llega con O2.
-  if (waste !== null || input.minStock !== undefined) {
-    await events?.onIngredientUpdated?.({ ingredientId: id });
-  }
-  return ingredientState(repo, updated);
+  // Punto de extensión (events.ts): la merma cambia el costo de los platos que
+  // usan el ingrediente (BR-15) y el stock mínimo, el umbral de su alerta
+  // (BR-23). Cada suscriptor decide qué reevaluar según `changes`.
+  const changes: IngredientChange[] = [];
+  if (waste !== null) changes.push("waste");
+  if (input.minStock !== undefined) changes.push("minStock");
+  const outcome =
+    changes.length === 0
+      ? undefined
+      : await events?.onIngredientUpdated?.({ ingredientId: id, changes });
+
+  return {
+    ...(await ingredientState(repo, updated)),
+    affectedDishes: [...(outcome?.affectedDishes ?? [])],
+  };
 }
 
 /**
@@ -298,14 +316,14 @@ export interface PurchaseRegistration {
   /** Estado ya actualizado: costo vigente (BR-06) y stock (BR-20). */
   ingredient: IngredientDto;
   /**
-   * Platos afectados por el nuevo precio. **Punto de extensión**: los llena la
-   * tarea `platos-api` al engancharse en `IngredientEvents` (O2, BR-15); hoy
-   * se responden vacíos.
+   * Platos activos que usan el ingrediente, con su costo recalculado con el
+   * precio vigente (BR-15). Los informan los suscriptores de `IngredientEvents`
+   * (`platos-api`); sin platos que lo usen, va vacío.
    */
-  affectedDishes: unknown[];
+  affectedDishes: AffectedDishDto[];
   /**
    * Alertas activadas o resueltas. **Punto de extensión**: las llena la tarea
-   * `alertas` (O2, BR-22/BR-23); hoy se responden vacías.
+   * `alertas` (O2, BR-22/BR-23) desde `IngredientEvents`; hoy va vacío.
    */
   alertsTriggered: unknown[];
 }
@@ -364,13 +382,14 @@ export async function registerPurchase(
     createdById: actorId,
   });
 
-  // Punto de extensión (events.ts): la reevaluación de alertas llega con O2.
-  await events?.onPurchaseRegistered?.({ ingredientId, purchaseId: purchase.id });
+  // Punto de extensión (events.ts): los platos que usan el ingrediente informan
+  // su costo recalculado (BR-15); las alertas (BR-22, BR-23) las llena `alertas`.
+  const outcome = await events?.onPurchaseRegistered?.({ ingredientId, purchaseId: purchase.id });
 
   return {
     purchase: toPurchaseDto(purchase),
     ingredient: await ingredientState(repo, record),
-    affectedDishes: [],
-    alertsTriggered: [],
+    affectedDishes: [...(outcome?.affectedDishes ?? [])],
+    alertsTriggered: [...(outcome?.alertsTriggered ?? [])],
   };
 }
