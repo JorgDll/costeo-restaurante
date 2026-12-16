@@ -11,13 +11,14 @@ import { hashPassword } from "../src/modules/auth/password";
 import { createPrismaDishRepository } from "../src/modules/dishes/repository";
 import { createPrismaEmployeeRepository } from "../src/modules/employees/repository";
 import { createPrismaIngredientRepository } from "../src/modules/ingredients/repository";
+import { createPrismaInventoryRepository } from "../src/modules/inventory/repository";
 import { createPrismaSettingsRepository } from "../src/modules/settings/repository";
 import { createPrismaUserRepository } from "../src/modules/users/repository";
 import { fakeEnv } from "./helpers/fakeEnv";
 import { TEST_PASSWORD } from "./helpers/memory";
 
 /**
- * IT-DB-05: RRHH contra un PostgreSQL real (docs/TESTS.md). En
+ * IT-DB-06: RRHH contra un PostgreSQL real (docs/TESTS.md). En
  * el CI hay un PostgreSQL 18 con las migraciones aplicadas; sin BD alcanzable
  * la suite se omite sola. Cubre lo que la memoria no puede: el `UNIQUE
  * (employee_id, work_date)` real, los decimales `numeric` de las columnas, la
@@ -49,7 +50,7 @@ async function probeDatabase(url: string): Promise<boolean> {
 
 const dbReachable = DATABASE_URL !== "" && (await probeDatabase(DATABASE_URL));
 
-describe.skipIf(!dbReachable)("IT-DB-05: RRHH contra PostgreSQL real", () => {
+describe.skipIf(!dbReachable)("IT-DB-06: RRHH contra PostgreSQL real", () => {
   const RUN = randomUUID().slice(0, 8);
   const employeeIds: string[] = [];
 
@@ -84,6 +85,7 @@ describe.skipIf(!dbReachable)("IT-DB-05: RRHH contra PostgreSQL real", () => {
       settings: createPrismaSettingsRepository(() => client, env.smtp.alertEmailTo),
       ingredients: createPrismaIngredientRepository(() => client),
       dishes: createPrismaDishRepository(() => client),
+      inventory: createPrismaInventoryRepository(() => client),
       employees: createPrismaEmployeeRepository(() => client),
     };
     app = createApp(env, deps, { loginRateLimit: false, serveWeb: false });
