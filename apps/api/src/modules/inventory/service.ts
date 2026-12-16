@@ -15,7 +15,8 @@ import {
   serializeQuantity,
   toDecimal,
 } from "../../domain/costing";
-import { ApiError } from "../../middleware/errors";
+import { InvalidMovementError, normalizeMovement } from "../../domain/inventory/movements";
+import { ApiError, describeErrorForLog } from "../../middleware/errors";
 import type { IngredientRecord } from "../ingredients/repository";
 import type { InventoryEvents } from "./events";
 import {
@@ -153,9 +154,26 @@ export async function recordStockMovements(
   entries: readonly NewMovement[],
   options: RecordOptions,
 ): Promise<RecordResult & { alertsTriggered: unknown[] }> {
+  // Sin movimientos no hay nada que bloquear ni guardar (evita un `IN ()` en la BD).
+  if (entries.length === 0) return { movements: [], changes: [], alertsTriggered: [] };
+
+  // Validación y redondeo a 3 decimales ANTES de agregar y comparar: BR-21b se
+  // decide con el mismo valor que se guarda (numeric(12,3)).
+  let normalized: NewMovement[];
+  try {
+    normalized = entries.map((entry) => normalizeMovement(entry));
+  } catch (error) {
+    if (error instanceof InvalidMovementError) {
+      throw new ApiError(400, "VALIDATION_ERROR", "Hay datos inválidos en la solicitud.", [
+        { rule: error.rule, message: error.message },
+      ]);
+    }
+    throw error;
+  }
+
   let result: RecordResult;
   try {
-    result = await deps.inventory.recordMovements(entries, options);
+    result = await deps.inventory.recordMovements(normalized, options);
   } catch (error) {
     if (error instanceof InsufficientStockError) {
       throw new ApiError(
@@ -184,15 +202,22 @@ export async function recordStockMovements(
   // Punto de extensión: tras el commit, las alertas de stock (BR-23) se reevalúan.
   const alertsTriggered: unknown[] = [];
   for (const change of result.changes) {
-    const outcome = await deps.events?.onStockChanged?.({
-      ingredientId: change.ingredientId,
-      stockBefore: change.before,
-      stockAfter: change.after,
-      movementTypes: result.movements
-        .filter((movement) => movement.ingredientId === change.ingredientId)
-        .map((movement) => movement.type),
-    });
-    alertsTriggered.push(...(outcome?.alertsTriggered ?? []));
+    // El movimiento ya está guardado: si un suscriptor falla se registra y se
+    // responde éxito (como el SMTP en BR-25). Un 500 aquí haría que el cliente
+    // reintente y duplique la merma.
+    try {
+      const outcome = await deps.events?.onStockChanged?.({
+        ingredientId: change.ingredientId,
+        stockBefore: change.before,
+        stockAfter: change.after,
+        movementTypes: result.movements
+          .filter((movement) => movement.ingredientId === change.ingredientId)
+          .map((movement) => movement.type),
+      });
+      alertsTriggered.push(...(outcome?.alertsTriggered ?? []));
+    } catch (error) {
+      console.error("[inventory] onStockChanged falló tras el commit:", describeErrorForLog(error));
+    }
   }
   return { ...result, alertsTriggered };
 }

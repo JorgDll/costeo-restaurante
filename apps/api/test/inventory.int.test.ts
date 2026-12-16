@@ -1,8 +1,9 @@
 import type { Express } from "express";
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
+import { toDecimal } from "../src/domain/costing";
 import type { InventoryEvents } from "../src/modules/inventory/events";
-import { recordStockMovements } from "../src/modules/inventory/service";
+import { recordStockMovements, stockStatus } from "../src/modules/inventory/service";
 import { buildTestApp } from "./helpers/memory";
 
 /**
@@ -245,9 +246,9 @@ describe("IT-S2-01: movimientos manuales (AC-S2-02, BR-20, BR-04)", () => {
     });
     expect(ingredients.allMovements().map((m) => m.quantityBase)).toEqual([
       "1000",
-      "30",
-      "-130",
-      "-500",
+      "30.000",
+      "-130.000",
+      "-500.000",
     ]);
   });
 
@@ -506,5 +507,167 @@ describe("IT-S2-01: punto de extensión de alertas (BR-23)", () => {
       422,
     );
     expect(onStockChanged).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("IT-S2-01: robustez de recordStockMovements (refs #11)", () => {
+  const linea = "0d1f9d6e-5b1c-4a6e-9d3a-0000000000aa";
+
+  it("BR-21b redondea cada cantidad a 3 decimales ANTES de comparar: dos salidas de -0.0005 no se cuelan", async () => {
+    const { app, auth, ingredients, inventory, seeded } = await admin();
+    const id = await crearIngrediente(app, auth);
+    await mover(app, auth, {
+      ingredientId: id,
+      type: "AJUSTE",
+      quantity: "0.001",
+      reason: "Conteo mínimo",
+    }).expect(201);
+    const ajuste = () => ({
+      ingredientId: id,
+      type: "AJUSTE" as const,
+      quantityBase: "-0.0005",
+      reason: "Conteo",
+      createdById: seeded.admin.id,
+    });
+    await expect(
+      recordStockMovements({ inventory }, [ajuste(), ajuste()], { requireActive: true }),
+    ).rejects.toMatchObject({
+      statusCode: 422,
+      details: [{ rule: "BR-21b", required: "0.002", available: "0.001" }],
+    });
+    expect(ingredients.allMovements()).toHaveLength(1);
+
+    // Una sola cabe y se guarda ya redondeada (la BD guarda numeric(12,3)).
+    const ok = await recordStockMovements({ inventory }, [ajuste()], { requireActive: true });
+    expect(ok.movements[0]?.quantityBase).toBe("-0.001");
+    expect(ok.changes[0]).toMatchObject({ before: "0.001", after: "0" });
+  });
+
+  it("una solicitud vacía devuelve un resultado vacío sin tocar nada", async () => {
+    const { inventory } = await admin();
+    await expect(recordStockMovements({ inventory }, [], { requireActive: true })).resolves.toEqual(
+      {
+        movements: [],
+        changes: [],
+        alertsTriggered: [],
+      },
+    );
+  });
+
+  it("valida la entrada: signo por tipo, línea de orden y cantidad que redondea a 0 dan 400, no 500", async () => {
+    const { app, auth, inventory, seeded } = await admin();
+    const id = await crearIngrediente(app, auth);
+    await comprar(app, auth, id);
+    const entry = (overrides: Record<string, unknown>) => ({
+      ingredientId: id,
+      type: "SALIDA_PREPARACION" as const,
+      quantityBase: "-5",
+      reason: "Orden",
+      orderLineId: linea,
+      createdById: seeded.admin.id,
+      ...overrides,
+    });
+    for (const bad of [
+      entry({ quantityBase: "5" }),
+      entry({ orderLineId: null }),
+      entry({ type: "AJUSTE", quantityBase: "0.0004", reason: "x" }),
+      entry({ type: "AJUSTE", reason: " " }),
+    ]) {
+      await expect(
+        recordStockMovements({ inventory }, [bad], { requireActive: false }),
+      ).rejects.toMatchObject({
+        statusCode: 400,
+        code: "VALIDATION_ERROR",
+        details: [{ rule: "BR-20" }],
+      });
+    }
+  });
+
+  it("un movimiento del lote falla antes de guardar: ninguno se aplica", async () => {
+    const { app, auth, ingredients, inventory, seeded } = await admin();
+    const id = await crearIngrediente(app, auth);
+    await comprar(app, auth, id);
+    await expect(
+      recordStockMovements(
+        { inventory },
+        [
+          {
+            ingredientId: id,
+            type: "AJUSTE",
+            quantityBase: "-5",
+            reason: "ok",
+            createdById: seeded.admin.id,
+          },
+          {
+            ingredientId: id,
+            type: "SALIDA_MERMA",
+            quantityBase: "3",
+            reason: "mal",
+            createdById: seeded.admin.id,
+          },
+        ],
+        { requireActive: true },
+      ),
+    ).rejects.toMatchObject({ statusCode: 400 });
+    expect(ingredients.allMovements()).toHaveLength(1);
+  });
+
+  it("un listener de alertas que falla tras el commit no rompe la respuesta: 201 y el movimiento queda", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const events: InventoryEvents = {
+      onStockChanged: async () => {
+        throw new Error("el notificador se cayó");
+      },
+    };
+    const { app, auth, ingredients } = await admin({ inventoryEvents: events });
+    const id = await crearIngrediente(app, auth);
+    await comprar(app, auth, id);
+
+    const res = await mover(app, auth, {
+      ingredientId: id,
+      type: "SALIDA_MERMA",
+      quantity: "10",
+    }).expect(201);
+    expect(res.body.alertsTriggered).toEqual([]);
+    expect(ingredients.allMovements()).toHaveLength(2);
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it("el kardex conserva el orden de inserción de las filas de una misma solicitud", async () => {
+    const { app, auth, inventory, seeded } = await admin();
+    const id = await crearIngrediente(app, auth);
+    await comprar(app, auth, id);
+    const draft = (q: string) => ({
+      ingredientId: id,
+      type: "AJUSTE" as const,
+      quantityBase: q,
+      reason: q,
+      createdById: seeded.admin.id,
+    });
+    await recordStockMovements({ inventory }, [draft("-1"), draft("-2"), draft("-3")], {
+      requireActive: true,
+    });
+    const res = await request(app).get(`/api/v1/inventory/${id}/movements`).set(auth).expect(200);
+    expect(res.body.data.map((m: { reason: string }) => m.reason)).toEqual([
+      "-3",
+      "-2",
+      "-1",
+      "Compra",
+    ]);
+    expect(res.body.data[0].balanceAfter).toBe("994.000");
+  });
+});
+
+describe("UT-INV-02: stockStatus (BR-23)", () => {
+  it("con mínimo 0: sin existencias es SIN_STOCK y con existencias es OK", () => {
+    expect(stockStatus(toDecimal("0"), toDecimal("0"))).toBe("SIN_STOCK");
+    expect(stockStatus(toDecimal("0.001"), toDecimal("0"))).toBe("OK");
+  });
+
+  it("BR-23 igual al mínimo es BAJO y por encima es OK", () => {
+    expect(stockStatus(toDecimal("10"), toDecimal("10"))).toBe("BAJO");
+    expect(stockStatus(toDecimal("10.001"), toDecimal("10"))).toBe("OK");
+    expect(stockStatus(toDecimal("5"), toDecimal("10"))).toBe("BAJO");
   });
 });

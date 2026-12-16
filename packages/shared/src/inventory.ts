@@ -143,5 +143,9 @@ export interface MovementRegistration {
   /** Estado del ingrediente ya con el movimiento aplicado. */
   item: InventoryItemDto;
   /** Alertas activadas o resueltas; las llena la tarea `alertas` (BR-23). */
+  /**
+   * Punto de extensión: hoy siempre vacía. La tarea `alertas` la llenará con
+   * las alertas de stock activadas o resueltas por este movimiento (BR-23).
+   */
   alertsTriggered: unknown[];
 }

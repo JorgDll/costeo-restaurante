@@ -274,7 +274,8 @@ export function createPrismaInventoryRepository(
     async recordMovements(entries, options) {
       const ids = [...new Set(entries.map((entry) => entry.ingredientId))].sort();
       return getClient().$transaction(async (tx) => {
-        // BR-21b contra carreras: se bloquean las filas de los ingredientes
+        // BR-21b contra carreras (FOR NO KEY UPDATE: serializa a quien mueve el
+        // mismo ingrediente sin frenar las compras, cuya FK solo pide KEY SHARE): se bloquean las filas de los ingredientes
         // (en orden de id: dos solicitudes que comparten ingredientes nunca
         // se esperan en círculo) y SOLO ENTONCES se lee el stock. Una
         // solicitud simultánea espera aquí hasta el commit de la anterior y
@@ -286,7 +287,7 @@ export function createPrismaInventoryRepository(
           SELECT "id", "name", "base_unit", "active" FROM "ingredients"
           WHERE "id" IN (${Prisma.join(ids)})
           ORDER BY "id"
-          FOR UPDATE
+          FOR NO KEY UPDATE
         `;
         const byId = new Map(locked.map((row) => [row.id, row]));
         for (const id of ids) {
@@ -336,9 +337,13 @@ export function createPrismaInventoryRepository(
         // ningún movimiento parcial.
         if (shortages.length > 0) throw new InsufficientStockError(shortages);
 
-        const occurredAt = new Date();
+        // Una marca de tiempo distinta por fila (+1 ms cada una): `created_at`
+        // vale igual dentro de una transacción y el kardex desempataría por un
+        // UUID aleatorio; así el orden de inserción es el orden del kardex.
+        const startedAt = Date.now();
         const created: MovementRecord[] = [];
-        for (const entry of entries) {
+        for (const [index, entry] of entries.entries()) {
+          const occurredAt = new Date(startedAt + index);
           const row = await tx.inventoryMovement.create({
             data: {
               ingredientId: entry.ingredientId,

@@ -356,8 +356,9 @@ export function createMemoryInventoryRepository(
       }
       // Todo o nada: si algo no alcanza no se escribe ningún movimiento.
       if (shortages.length > 0) throw new InsufficientStockError(shortages);
-      const occurredAt = now();
-      const created = entries.map((entry): MemoryMovement => {
+      const startedAt = now().getTime();
+      const created = entries.map((entry, index): MemoryMovement => {
+        const occurredAt = new Date(startedAt + index);
         const movement: MemoryMovement = {
           id: randomUUID(),
           ingredientId: entry.ingredientId,

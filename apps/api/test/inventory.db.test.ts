@@ -24,7 +24,7 @@ import { TEST_PASSWORD } from "./helpers/memory";
  * IT-DB-05: inventario contra un PostgreSQL real (docs/TESTS.md). En el CI hay
  * un PostgreSQL 18 con las migraciones aplicadas (AC-INF-02); sin BD alcanzable
  * la suite se omite sola. Cubre lo que la memoria no puede probar: el bloqueo
- * de la fila del ingrediente (`SELECT … FOR UPDATE`) contra solicitudes
+ * de la fila del ingrediente (`SELECT … FOR NO KEY UPDATE`) contra solicitudes
  * simultáneas, la transacción todo o nada y el saldo acumulado del kardex
  * calculado en la BD (BR-20, BR-21b; AC-S2-08).
  */
@@ -252,5 +252,51 @@ describe.skipIf(!dbReachable)("IT-DB-05: inventario contra PostgreSQL real", () 
     const list = await request(app).get("/api/v1/inventory?q=Harina IT-DB").set(auth).expect(200);
     const mine = list.body.data.find((i: { ingredientId: string }) => i.ingredientId === id);
     expect(mine).toMatchObject({ stock: "625.500", status: "OK" });
+  });
+
+  it("solicitudes con los mismos ingredientes en orden cruzado no se interbloquean (refs #11)", async () => {
+    const a = await ingredienteConStock(1000);
+    const b = await ingredienteConStock(1000);
+    const lote = (first: string, second: string) =>
+      recordStockMovements(
+        { inventory },
+        [first, second].map((ingredientId) => ({
+          ingredientId,
+          type: "AJUSTE" as const,
+          quantityBase: "-10",
+          reason: "Conteo cruzado IT-DB",
+          createdById: userId,
+        })),
+        { requireActive: true },
+      );
+    const results = await Promise.all(
+      Array.from({ length: 10 }, (_, i) => (i % 2 === 0 ? lote(a, b) : lote(b, a))),
+    );
+    expect(results).toHaveLength(10);
+    expect(await stockDe(a)).toBe("900");
+    expect(await stockDe(b)).toBe("900");
+  });
+
+  it("BR-21b el redondeo a 3 decimales ocurre antes de comparar y la BD guarda el valor redondeado (refs #11)", async () => {
+    const id = await ingredienteConStock(100);
+    await request(app)
+      .post("/api/v1/inventory/movements")
+      .set(auth)
+      .send({ ingredientId: id, type: "AJUSTE", quantity: "-99.999", reason: "Deja 0.001" })
+      .expect(201);
+    expect(await stockDe(id)).toBe("0.001");
+    const ajuste = () => ({
+      ingredientId: id,
+      type: "AJUSTE" as const,
+      quantityBase: "-0.0005",
+      reason: "Medio miligramo IT-DB",
+      createdById: userId,
+    });
+    await expect(
+      recordStockMovements({ inventory }, [ajuste(), ajuste()], { requireActive: true }),
+    ).rejects.toMatchObject({ statusCode: 422 });
+    expect(await stockDe(id)).toBe("0.001");
+    await recordStockMovements({ inventory }, [ajuste()], { requireActive: true });
+    expect(await stockDe(id)).toBe("0");
   });
 });
