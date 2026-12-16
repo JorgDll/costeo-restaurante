@@ -80,8 +80,8 @@
 
 | ID | Regla | Estado |
 |----|-------|--------|
-| **BR-26** | Un empleado es **de salario fijo** (monto mensual) o **por hora** (tarifa × horas registradas en el mes). | ✅ |
-| **BR-27** | Las horas se registran por día trabajado; una jornada no puede superar 24 h ni registrarse en el futuro. | ✅ |
+| **BR-26** | Un empleado es **de salario fijo** (monto mensual) o **por hora** (tarifa × horas registradas en el mes). El tipo de pago no se cambia después de crear al empleado: si cambia, se desactiva y se crea de nuevo, para no alterar los meses pasados. | ✅ |
+| **BR-27** | Las horas se registran por día trabajado; una jornada no puede superar 24 h ni registrarse en el futuro. Se aceptan horas de cualquier día dentro del período laboral (de la fecha de ingreso a la de salida, inclusive), aunque el empleado ya esté desactivado, para poder anotar tarde las últimas jornadas; un día fuera de ese período → `400`. | ✅ |
 | **BR-28** | **Costo de personal del mes** = Σ salarios fijos **prorrateados** + Σ (horas del mes × tarifa) de los empleados por hora. Prorrateo: salario mensual × días activos en el mes ÷ días del mes (cuenta desde la fecha de ingreso y hasta la de salida, ambas incluidas). | ✅ |
 | **BR-29** | Se admiten **cargas patronales**, configurables por separado y aplicadas sobre la planilla del mes (BR-28): **CSS 13.25 %**, **seguro educativo 1.50 %** y **riesgo profesional 2.10 %** (por defecto; 16.85 % en total). Son valores de referencia tomados de tasas vigentes o rangos estándar del rubro, para la demo; no representan una actividad comercial real ni son asesoría legal. | ✅ |
 
@@ -89,7 +89,7 @@
 
 | ID | Regla | Estado |
 |----|-------|--------|
-| **BR-30** | Un gasto fijo tiene categoría (alquiler, electricidad, gas, agua, internet, otros), monto, periodicidad **mensual** o **anual** y fecha de inicio (y de fin opcional). Un gasto anual se prorratea en 12 meses. | ✅ |
+| **BR-30** | Un gasto fijo tiene categoría (alquiler, electricidad, gas, agua, internet, otros), monto, periodicidad **mensual** o **anual** y fecha de inicio (y de fin opcional). Un gasto anual se prorratea en 12 meses. Un gasto cuenta el mes completo si su vigencia toca algún día de ese mes (no se prorratea por días). | ✅ |
 
 ## 11. Costo operativo
 
