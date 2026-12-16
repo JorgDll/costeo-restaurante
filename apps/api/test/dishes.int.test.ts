@@ -419,6 +419,41 @@ describe("AC-AUTH-04 y BR-42: permisos de platos", () => {
     for (const field of prohibidos) expect(receta.body).not.toHaveProperty(field);
   });
 
+  it("BR-42 ordenar por margen no filtra el margen a INVENTARIO (3 platos con orden distinto al de nombre)", async () => {
+    const { app, admin, inventario } = await contexto();
+    const { carne } = await ingredientesBase(app, admin);
+    const lines = [{ ingredientId: carne, quantity: "250" }]; // costo 2.64
+    // Por nombre: Alfa, Beta, Gama. Por margen (desc): Gama 64.8 %, Alfa 47.1 %, Beta -31.9 %.
+    await crearPlatoActivo(app, admin, "Alfa", lines, "5.00");
+    await crearPlatoActivo(app, admin, "Beta", lines, "2.00");
+    await crearPlatoActivo(app, admin, "Gama", lines, "7.50");
+    const nombres = (res: { body: { data: { name: string }[] } }) =>
+      res.body.data.map((dish) => dish.name);
+
+    // ADMIN: el orden por margen sí difiere del orden por nombre.
+    const adminDesc = await request(app)
+      .get("/api/v1/dishes?sort=margin:desc")
+      .set(admin)
+      .expect(200);
+    const adminAsc = await request(app)
+      .get("/api/v1/dishes?sort=margin:asc")
+      .set(admin)
+      .expect(200);
+    expect(nombres(adminDesc)).toEqual(["Gama", "Alfa", "Beta"]);
+    expect(nombres(adminAsc)).toEqual(["Beta", "Alfa", "Gama"]);
+
+    // INVENTARIO: ambos sentidos devuelven el orden de name:asc.
+    const porNombre = await request(app)
+      .get("/api/v1/dishes?sort=name:asc")
+      .set(inventario)
+      .expect(200);
+    expect(nombres(porNombre)).toEqual(["Alfa", "Beta", "Gama"]);
+    for (const sort of ["margin:desc", "margin:asc"]) {
+      const res = await request(app).get(`/api/v1/dishes?sort=${sort}`).set(inventario).expect(200);
+      expect(nombres(res)).toEqual(["Alfa", "Beta", "Gama"]);
+    }
+  });
+
   it("INVENTARIO no crea ni edita platos (sale_pricing) y RRHH no entra a nada", async () => {
     const { app, admin, inventario, rrhh } = await contexto();
     const id = await crearPlato(app, admin, "Bistec");
