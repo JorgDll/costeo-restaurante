@@ -33,9 +33,17 @@ Node 24 + Express 5 + Prisma 7 + PostgreSQL 18 en el backend; React + Vite + Cha
 ### Opción A: contenedores (recomendada para la demo)
 
 ```bash
-cp .env.example .env              # ajusta secretos si quieres
-docker compose up -d --build      # o: podman compose up -d --build
+cp .env.example .env                          # 1. copia la configuración
+openssl rand -base64 48                       # 2. genera un secreto JWT
+#    (edita .env y pega el secreto en JWT_SECRET; también pon una
+#     contraseña en POSTGRES_PASSWORD y SEED_ADMIN_PASSWORD)
+docker compose up -d --build                  # 3. o: podman compose up -d --build
 ```
+
+El compose **exige** `JWT_SECRET`, `POSTGRES_PASSWORD` y `SEED_ADMIN_PASSWORD`:
+si falta alguno, se niega a arrancar y dice cuál. No hay secretos de ejemplo
+en el repo: el valor de `.env.example` solo vale para desarrollo local y la
+app lo rechaza en producción (BR-44).
 
 - App: http://localhost:3006 (usuarios de demo en `.env.example`)
 - Bandeja de correo (Mailpit, solo en esta contingencia local): http://localhost:8025
@@ -44,9 +52,12 @@ Qué hace el compose:
 
 | Servicio | Qué es | Puerto en el host |
 |----------|--------|--------------------|
-| `app` | La imagen del `Dockerfile`: la API y el build de la web en el mismo contenedor | 3006 → 3000 |
+| `app` | La imagen del `Dockerfile`: la API y el build de la web en el mismo contenedor | 127.0.0.1:3006 → 3000 |
 | `db` | PostgreSQL 18 con volumen `costeo-db` | ninguno (5433 si lo descomentas) |
-| `mailpit` | Bandeja de correo de la demo | 8025 (web) y 1025 (SMTP) |
+| `mailpit` | Bandeja de correo de la demo | 127.0.0.1:8025 (web) y 127.0.0.1:1025 (SMTP) |
+
+Los puertos se publican solo en `127.0.0.1`: la app no queda expuesta a la red
+local, se accede por el proxy (en el homelab) o por el túnel de Tailscale.
 
 Al arrancar, el contenedor aplica las migraciones (`prisma migrate deploy`) y
 solo después levanta la API; espera a que PostgreSQL esté sano. Para ver los
@@ -54,10 +65,6 @@ registros: `docker compose logs -f app` (o `podman compose logs -f app`).
 
 La imagen es la misma que se despliega en el homelab: una sola, con la API
 sirviendo también el build de la web.
-
-> El compose de la demo usa el secreto JWT de ejemplo de `.env.example`
-> (`ALLOW_EXAMPLE_JWT_SECRET=true`). En el homelab eso no se hace: allí el
-> secreto real es obligatorio y la app rechaza el de ejemplo al arrancar.
 
 ### Producción (homelab)
 

@@ -43,6 +43,8 @@ Desde la tarea `esquema-bd`, las pruebas de integración requieren además el cl
 
 El CI usa un `services: postgres:18` y se define en [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (AC-INF-02). Corre en cada push a `dev` y en cada pull request hacia `main` o `dev`, sobre `ubuntu-latest`, con Node 24 y la versión de pnpm del `packageManager`: instala con `--frozen-lockfile` y luego ejecuta, en este orden, `prisma generate`, `pnpm lint`, `pnpm typecheck`, `prisma migrate deploy` (valida que la migración inicial se aplica en un PostgreSQL 18 limpio), `pnpm test`, la cobertura del dominio y `pnpm build`.
 
+Además hay un job `contenedor` que construye la imagen del `Dockerfile`, valida el compose, la arranca contra el PostgreSQL del runner (con `--add-host=host.docker.internal:host-gateway`, porque el runner no resuelve ese nombre), comprueba que responde en `/api/v1/health`, que carga `argon2` y que corre como usuario no root (MV-INF-04).
+
 ## 3. Matriz de trazabilidad
 
 Estado: ⬜ por escribir · ✅ pasando · ❌ fallando.
@@ -91,8 +93,8 @@ Estado: ⬜ por escribir · ✅ pasando · ❌ fallando.
 | IT-S4-03 | `test/profitability.int.test.ts` | Ranking por ganancia total | O5, AC-S4-06 | BR-38, BR-39 | ⬜ |
 | IT-S4-04 | `test/export.int.test.ts` | Los totales del xlsx y del PDF coinciden con el JSON | O5, AC-S4-07 | BR-40 | ⬜ |
 | IT-INF-01 | `test/health.int.test.ts` · `test/env.test.ts` | `/health`, formato de errores (ApiError, ZodError, JSON mal formado, payload grande), cabeceras de helmet, CORS solo para `CORS_ORIGIN`, roles en runtime y validación de variables de entorno (sin BD) | AC-INF-03, 04 | — | ✅ |
-| IT-INF-02 | `test/static-web.int.test.ts` | En producción Express sirve el build de la SPA: `/` y las rutas de la SPA devuelven el `index.html`, los assets con hash se sirven como estáticos con `immutable`, las rutas `/api…` y `/health` nunca reciben el `index.html` (JSON o 404), sin build la API sigue respondiendo y no se puede escapar de la raíz con `..` | AC-INF-01 | — | ✅ |
-| IT-INF-03 | `test/trust-proxy.int.test.ts` · `test/env.test.ts` | `TRUST_PROXY` acepta `'false'`, `'true'`, un número de saltos o una lista de IP/CIDR (y rechaza lo demás nombrando la variable); con `TRUST_PROXY=1` el límite de login cuenta la IP de `X-Forwarded-For` (cada IP tiene su cupo) y sin él cuenta la del socket | AC-INF-04 | BR-44 | ✅ |
+| IT-INF-02 | `test/static-web.int.test.ts` | En producción Express sirve el build de la SPA: `/` y las rutas de la SPA devuelven el `index.html`, los assets con hash se sirven como estáticos con `immutable`, las rutas `/api…` y `/health` nunca reciben el `index.html` (JSON o 404), una ruta con extensión de archivo que no existe responde 404 (no el `index.html`), sin build la API sigue respondiendo y no se puede escapar de la raíz con `..` | AC-INF-01 | — | ✅ |
+| IT-INF-03 | `test/trust-proxy.int.test.ts` · `test/env.test.ts` | `TRUST_PROXY` acepta `'false'`, `'true'`, `'0'` (igual que `false`), un número de saltos o una lista de IP/CIDR (IPv4 e IPv6; y rechaza lo demás nombrando la variable); con `TRUST_PROXY=1` o `true` el límite de login cuenta la IP de `X-Forwarded-For` (cada IP tiene su cupo) y sin él cuenta la del socket | AC-INF-04 | BR-44 | ✅ |
 | IT-DB-01 | `test/schema.test.ts` | Modelo de datos sin BD: 15 tablas en snake_case, enums (sin `REVERSO_ANULACION`, `SALIDA_VENTA` ni `STOCK_NEGATIVO`), precisión Decimal, ids, `onDelete: Restrict` y los `CHECK`, índices parciales y vistas de la migración inicial (compra con precio y cantidad > 0, margen mínimo 0 ≤ x < 100, merma, signo de movimientos, línea PERDIDA, fila única de settings) | AC-INF-02 | BR-02, BR-05, BR-09, BR-18, BR-20, BR-21a, BR-24, BR-45 | ✅ |
 
 ### Otras verificaciones
@@ -103,6 +105,6 @@ Estado: ⬜ por escribir · ✅ pasando · ❌ fallando.
 | MV-INF-01 | Contingencia con compose | Levantar en una máquina limpia con Docker y con Podman, cronometrado | AC-INF-01 | ⬜ |
 | MV-INF-02 | Correo real en el homelab | Disparar una alerta en producción y verla en el webmail de `admin@` | AC-INF-06 | ⬜ |
 | MV-INF-03 | Humo del bundle compilado | `pnpm --filter api smoke` (build + arranque de `dist/server.js` con el entorno de `.env.example`, puerto 3001; detecta si `@costeo/shared` quedó como import externo) | AC-INF-01 | ✅ (2026-12-15) |
-| MV-INF-04 | Imagen del contenedor | Job `contenedor` del CI: `docker build` de la imagen y arranque con respuesta en `/api/v1/health` | AC-INF-01, AC-INF-04 | ✅ (en CI) |
+| MV-INF-04 | Imagen del contenedor | Job `contenedor` del CI: `docker build` de la imagen, arranque con migraciones aplicadas, respuesta en `/api/v1/health`, carga de `argon2` y usuario no root | AC-INF-01, AC-INF-04 | ⬜ (pendiente el job en verde) |
 | MV-UX-01 | Responsivo y accesibilidad | Checklist de DESIGN §10, capturas a 375 y 1280 px | AC-UX-01 a 04 | ⬜ |
 | MV-DEMO-01 | Demo O1 y O3 | Cronometrar O1; comparar O3 con la hoja manual | O1, O3 | ⬜ |
