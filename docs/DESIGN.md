@@ -127,28 +127,40 @@ Los tokens están definidos en `apps/web/src/styles/tokens.css` y se aplican aut
 
   /* Bordes */
   --color-border: oklch(88% 0.008 80);
-  --color-border-strong: oklch(78% 0.012 75);
+  --color-border-strong: oklch(41% 0.012 75);   /* 3.08:1 sobre surface (WCAG 1.4.11) */
 
   /* Acento (achiote / terracota) */
   --color-accent: oklch(55% 0.15 45);
   --color-accent-hover: oklch(50% 0.16 45);
   --color-accent-contrast: oklch(99% 0 0);
 
-  /* Semánticos */
-  --color-ok: oklch(52% 0.14 150);              /* Verde: bien */
-  --color-warn: oklch(68% 0.14 75);             /* Ámbar: cerca del mínimo */
-  --color-bad: oklch(52% 0.18 27);              /* Rojo: bajo el mínimo */
+  /* Semánticos — tono (icono) y texto (badge/toast) */
+  --color-ok: oklch(52% 0.14 150);
+  --color-ok-text: oklch(30% 0.12 150);         /* 4.54:1 sobre ok-subtle */
+  --color-warn: oklch(68% 0.14 75);
+  --color-warn-text: oklch(30% 0.12 75);        /* 4.95:1 sobre warn-subtle */
+  --color-bad: oklch(52% 0.18 27);
+  --color-bad-text: oklch(32% 0.16 27);
 }
 ```
 
 Modo oscuro activado automáticamente con `@media (prefers-color-scheme: dark)`.
+Los valores de `-text` también tienen contraste ≥ 4.5:1 en modo oscuro.
+
+### Contraste verificado (WCAG AA)
+
+| Par | Modo claro | Modo oscuro |
+|-----|-----------|-------------|
+| warn-text sobre warn-subtle | 4.95:1 | 4.52:1 |
+| ok-text sobre ok-subtle | 4.54:1 | 4.64:1 |
+| border-strong sobre surface | 3.08:1 | 3.07:1 |
 
 ### Tipografía
 
 ```css
 :root {
-  /* Fuentes del sistema (sin dependencias externas) */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  /* Fuentes del sistema (sin dependencias externas, sin emojis) */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Code", monospace;
 
   /* Escala modular 1.2 */
@@ -219,16 +231,18 @@ Los componentes base están en `apps/web/src/components/` y se exportan desde `i
 |------------|-----------|-------------|
 | `AppLayout` | `components/AppLayout.tsx` | Layout principal con sidebar (escritorio) y bottom-nav (móvil). |
 | `Sidebar` | `components/Sidebar.tsx` | Barra lateral de navegación (≥768px). Filtra ítems por rol (BR-42). |
-| `BottomNav` | `components/BottomNav.tsx` | Navegación inferior para móvil (<768px). Máximo 5 ítems. |
-| `ProtectedRoute` | `components/ProtectedRoute.tsx` | Ruta protegida: redirige a /login si no hay sesión. |
+| `BottomNav` | `components/BottomNav.tsx` | Navegación inferior para móvil (<768px). Máximo 4 ítems + botón "Más" con hoja accesible (foco atrapado, cierra con Esc). |
+| `ProtectedRoute` | `components/ProtectedRoute.tsx` | Ruta protegida: redirige a /login si no hay sesión. Muestra ErrorState con reintentar ante error de red. |
+| `RequireModule` | `components/ProtectedRoute.tsx` | Guarda por módulo (BR-42): redirige a la primera ruta legible del rol si no tiene `read`. |
 
 ### Utilidades
 
 | Función | Ubicación | Descripción |
 |---------|-----------|-------------|
-| `formatCurrency(amount)` | `components/MetricCard.tsx` | Formatea números como moneda USD con locale es-PA. |
+| `formatCurrency(amount)` | `components/MetricCard.tsx` | Formatea números o strings decimales (BR-02) como moneda USD con locale es-PA. |
 | `formatPercent(value, decimals)` | `components/MetricCard.tsx` | Formatea números como porcentaje. |
 | `filterNavByRole(role)` | `lib/navigation.ts` | Filtra la navegación según el rol (BR-42). Usa PERMISSION_MATRIX de @costeo/shared. |
+| `defaultRouteForRole(role)` | `lib/navigation.ts` | Primera ruta legible del rol (ADMIN→/dashboard, INVENTARIO→/ingredients, RRHH→/employees). |
 
 ### Uso
 
@@ -267,7 +281,8 @@ Cada vista define cuatro estados: **vacío, cargando, error y con datos**.
 El cliente HTTP maneja:
 - Token en memoria + sessionStorage (no localStorage por seguridad)
 - Header `Authorization: Bearer <token>` automático
-- Redirección a `/login` ante 401
+- `onUnauthorized(cb)` para notificar a los suscriptores ante un 401 (sin recargar la página)
+- Distinción entre errores de red (status 0) y errores HTTP
 - Manejo de errores con códigos de la API (ERROR_CODES)
 
 ```tsx
@@ -303,15 +318,18 @@ function MiComponente() {
   const { user, loading, error, setUser, refresh } = useAuth();
   
   if (loading) return <Skeleton />;
+  if (error) return <ErrorState message={error} onRetry={refresh} />;
   if (!user) return <Navigate to="/login" />;
   
   return <p>Hola, {user.fullName}</p>;
 }
 ```
 
+El AuthProvider se suscribe a `onUnauthorized` para limpiar la sesión sin recargar cuando cualquier petición recibe un 401. Distingue error de red (muestra ErrorState con reintentar) de 401 (limpia el token).
+
 ### Router (`router.tsx`)
 
-React Router v7 con rutas protegidas:
+React Router v7 con rutas protegidas y guarda por módulo:
 
 ```tsx
 import { router } from "./router";
@@ -321,29 +339,34 @@ import { router } from "./router";
 
 Rutas principales:
 - `/login` — público
-- `/dashboard`, `/ingredients`, `/dishes`, `/orders`, `/kitchen`, `/alerts`, `/employees`, `/expenses`, `/settings` — protegidas
+- `/` — `SmartRedirect` según el rol (ADMIN→/dashboard, INVENTARIO→/ingredients, RRHH→/employees)
+- `/dashboard`, `/ingredients`, `/dishes`, etc. — `RequireModule` verifica `read` en el módulo (BR-42)
 
 ### Navegación filtrada por rol (BR-42)
 
 La navegación se filtra automáticamente según el rol del usuario usando `PERMISSION_MATRIX` de `@costeo/shared`:
 
 ```tsx
-import { filterNavByRole } from "./lib/navigation";
+import { filterNavByRole, defaultRouteForRole } from "./lib/navigation";
 
 const navItems = filterNavByRole(user.role);
-// ADMIN ve todos los módulos
-// INVENTARIO ve: ingredientes, platos (L), cocina, alertas (L_STOCK)
-// RRHH ve: empleados
+const home = defaultRouteForRole(user.role);
+// ADMIN ve todos los módulos → /dashboard
+// INVENTARIO ve: ingredientes, platos (L), cocina, alertas (L_STOCK) → /ingredients
+// RRHH ve: empleados → /employees
 ```
+
+"Platos" acepta `modules: PermissionModule[]` porque el costo se rige por `dish_cost` y el precio por `sale_pricing` (BR-42).
 
 **Nota:** Ocultar botones en la interfaz no es control (BR-43). La API valida en cada endpoint.
 
 ## 10. Accesibilidad (WCAG 2.2 AA)
 
-- Contraste ≥ 4.5:1 para texto y ≥ 3:1 para componentes de interfaz.
-- Foco visible propio (`:focus-visible`), orden lógico, *skip link*.
+- Contraste ≥ 4.5:1 para texto y ≥ 3:1 para componentes de interfaz (WCAG 1.4.11).
+- Foco visible con `:focus-visible` (no `outline: none`), orden lógico, *skip link*.
 - Formularios con `<label>` explícito, errores asociados con `aria-describedby` y `aria-invalid`.
-- Diálogos con `<dialog>` nativo y gestión de foco.
+- Diálogos con `<dialog>` nativo y gestión de foco (la hoja "Más" del BottomNav usa `role="dialog"` con `aria-modal` y cierra con Escape).
+- Toast: `role="status"` para info/success/warning, `role="alert"` para errores.
 - Gráficas con resumen textual o una tabla alternativa.
 - Respetar `prefers-reduced-motion`.
 
