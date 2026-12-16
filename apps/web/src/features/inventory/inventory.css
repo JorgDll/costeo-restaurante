@@ -63,6 +63,7 @@
 }
 
 .stock-preview__value--bad {
+  font-size: var(--text-base);
   color: var(--color-bad-text);
 }
 
@@ -70,4 +71,17 @@
   grid-column: 1 / -1;
   font-size: var(--text-sm);
   color: var(--color-text-muted);
+}
+
+/* "Qué pasó" en el kardex: tipo y motivo, alineados a la izquierda */
+.movement-what {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.movement-what__reason {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
 }

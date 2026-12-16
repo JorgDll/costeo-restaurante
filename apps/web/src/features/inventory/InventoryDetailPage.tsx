@@ -262,9 +262,11 @@ function Kardex({ ingredientId, unit }: { ingredientId: string; unit: Ingredient
             key: "type",
             header: "Qué pasó",
             render: (m) => (
-              <span className="cell-stack">
+              <span className="movement-what">
                 <span>{MOVEMENT_LABEL[m.type]}</span>
-                <span className="cell-stack__sub">{m.reason}</span>
+                {m.reason !== MOVEMENT_LABEL[m.type] && (
+                  <span className="movement-what__reason">{m.reason}</span>
+                )}
               </span>
             ),
           },
