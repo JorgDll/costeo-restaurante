@@ -220,6 +220,44 @@ describe("IT-S3-03: gastos fijos (BR-30)", () => {
     expect(alta.body).toMatchObject({ active: true, endsOn: null });
   });
 
+  it("BR-45 reactivar no deshace un fin que ya pasó: 400 y los meses intermedios no cambian", async () => {
+    const { app, admin } = await contexto();
+    const { body } = await request(app)
+      .post("/api/v1/fixed-expenses")
+      .set(admin)
+      .send(gasto({ startsOn: "2026-01-01", endsOn: "2026-06-30" }))
+      .expect(201);
+    await request(app)
+      .patch(`/api/v1/fixed-expenses/${body.id}`)
+      .set(admin)
+      .send({ active: false })
+      .expect(200);
+    const antes = await request(app)
+      .get("/api/v1/fixed-expenses?month=2026-09")
+      .set(admin)
+      .expect(200);
+
+    const res = await request(app)
+      .patch(`/api/v1/fixed-expenses/${body.id}`)
+      .set(admin)
+      .send({ active: true })
+      .expect(400);
+    expect(res.body.error.details[0].path).toBe("active");
+    expect(res.body.error.details[0].message).toMatch(/nuevo gasto/);
+
+    const despues = await request(app)
+      .get("/api/v1/fixed-expenses?month=2026-09")
+      .set(admin)
+      .expect(200);
+    expect(despues.body.monthTotal).toBe("0.00");
+    expect(despues.body.monthTotal).toBe(antes.body.monthTotal);
+    const junio = await request(app)
+      .get("/api/v1/fixed-expenses?month=2026-06")
+      .set(admin)
+      .expect(200);
+    expect(junio.body.monthTotal).toBe("1200.00");
+  });
+
   it("404 si no existe, 400 si el id o el cuerpo no valen", async () => {
     const { app, admin } = await contexto();
     await request(app)

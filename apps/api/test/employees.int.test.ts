@@ -155,6 +155,55 @@ describe("IT-S3-01: empleados (BR-26)", () => {
     expect(alta.body).toMatchObject({ active: true, terminatedAt: null });
   });
 
+  it("BR-45 reactivar no deshace una salida que ya pasó: 400 y la planilla de los meses intermedios no cambia", async () => {
+    const { app, rrhh } = await contexto();
+    const { body } = await crearEmpleado(app, rrhh, {
+      payType: "FIJO",
+      monthlySalary: "3000",
+      hiredAt: "2026-01-01",
+      terminatedAt: "2026-06-30",
+    }).expect(201);
+    await request(app)
+      .patch(`/api/v1/employees/${body.id}`)
+      .set(rrhh)
+      .send({ active: false })
+      .expect(200);
+    const antes = await request(app).get("/api/v1/payroll?month=2026-09").set(rrhh).expect(200);
+
+    const res = await request(app)
+      .patch(`/api/v1/employees/${body.id}`)
+      .set(rrhh)
+      .send({ active: true })
+      .expect(400);
+    expect(res.body.error.details[0].path).toBe("active");
+    expect(res.body.error.details[0].message).toMatch(/nuevo ingreso/);
+
+    const detalle = await request(app).get(`/api/v1/employees/${body.id}`).set(rrhh).expect(200);
+    expect(detalle.body).toMatchObject({ active: false, terminatedAt: "2026-06-30" });
+    const despues = await request(app).get("/api/v1/payroll?month=2026-09").set(rrhh).expect(200);
+    expect(despues.body).toEqual(antes.body);
+    expect(despues.body.employees).toEqual([]);
+    const junio = await request(app).get("/api/v1/payroll?month=2026-06").set(rrhh).expect(200);
+    expect(junio.body.subtotal).toBe("3000.00");
+  });
+
+  it("BR-27 cambiar el ingreso o la salida no puede dejar jornadas fuera (400 con el campo)", async () => {
+    const { app, rrhh } = await contexto();
+    const { body } = await crearEmpleado(app, rrhh, { hiredAt: "2026-03-10" }).expect(201);
+    await registrarHoras(app, rrhh, body.id, "2026-03-15", "8").expect(201);
+    await registrarHoras(app, rrhh, body.id, "2026-04-20", "8").expect(201);
+    const patch = (data: object) =>
+      request(app).patch(`/api/v1/employees/${body.id}`).set(rrhh).send(data);
+
+    const ingreso = await patch({ hiredAt: "2026-03-16" }).expect(400);
+    expect(ingreso.body.error.details[0].path).toBe("hiredAt");
+    const salida = await patch({ terminatedAt: "2026-04-19" }).expect(400);
+    expect(salida.body.error.details[0].path).toBe("terminatedAt");
+    await patch({ hiredAt: "2026-03-15", terminatedAt: "2026-04-20" }).expect(200);
+    // Sin cambiar fechas, desactivar sigue funcionando.
+    await patch({ fullName: "Otro nombre (demo)" }).expect(200);
+  });
+
   it("la fecha de salida no puede ser anterior al ingreso", async () => {
     const { app, rrhh } = await contexto();
     const { body } = await crearEmpleado(app, rrhh).expect(201);
@@ -302,6 +351,79 @@ describe("IT-S3-01: planilla del mes (AC-S3-02, BR-28, BR-29)", () => {
     expect(enero.body.total).toBe("0.00");
     const noviembre = await request(app).get("/api/v1/payroll?month=2026-11").set(rrhh).expect(200);
     expect(noviembre.body.subtotal).toBe("3100.00");
+  });
+
+  it("BR-28 prorrata en febrero: 28 días en 2027 y 29 en el bisiesto 2028", async () => {
+    const { app, rrhh } = await contexto();
+    await crearEmpleado(app, rrhh, {
+      payType: "FIJO",
+      monthlySalary: "2800",
+      fullName: "Febrero (demo)",
+      hiredAt: "2027-02-15",
+    }).expect(201);
+    const f2027 = await request(app).get("/api/v1/payroll?month=2027-02").set(rrhh).expect(200);
+    // 14 de 28 días.
+    expect(f2027.body.employees[0]).toMatchObject({ activeDays: 14, cost: "1400.00" });
+    expect(f2027.body.subtotal).toBe("1400.00");
+
+    await crearEmpleado(app, rrhh, {
+      payType: "FIJO",
+      monthlySalary: "2900",
+      fullName: "Bisiesto (demo)",
+      hiredAt: "2028-02-15",
+    }).expect(201);
+    const f2028 = await request(app).get("/api/v1/payroll?month=2028-02").set(rrhh).expect(200);
+    const bisiesto = f2028.body.employees.find(
+      (e: { fullName: string }) => e.fullName === "Bisiesto (demo)",
+    );
+    // 15 de 29 días.
+    expect(bisiesto).toMatchObject({ activeDays: 15, cost: "1500.00" });
+  });
+
+  it("BR-28 quien ingresa y sale el mismo día cuenta un día", async () => {
+    const { app, rrhh } = await contexto();
+    await crearEmpleado(app, rrhh, {
+      payType: "FIJO",
+      monthlySalary: "3100",
+      hiredAt: "2026-12-10",
+      terminatedAt: "2026-12-10",
+    }).expect(201);
+    const res = await request(app).get("/api/v1/payroll?month=2026-12").set(rrhh).expect(200);
+    expect(res.body.employees[0]).toMatchObject({ activeDays: 1, cost: "100.00" });
+  });
+
+  it("BR-28 un empleado por hora que sale a mitad de mes cobra solo lo trabajado", async () => {
+    const { app, rrhh } = await contexto();
+    const { body } = await crearEmpleado(app, rrhh, {
+      hourlyRate: "3.25",
+      terminatedAt: "2026-12-10",
+    }).expect(201);
+    await registrarHoras(app, rrhh, body.id, "2026-12-05", "8").expect(201);
+    await registrarHoras(app, rrhh, body.id, "2026-12-10", "4").expect(201);
+    // Después de su salida no se aceptan horas (BR-27).
+    await registrarHoras(app, rrhh, body.id, "2026-12-11", "4").expect(400);
+    const res = await request(app).get("/api/v1/payroll?month=2026-12").set(rrhh).expect(200);
+    expect(res.body.employees[0]).toMatchObject({ hours: "12.000", cost: "39.00" });
+  });
+
+  it("el redondeo se hace por línea: tres salarios prorrateados pueden diferir 1 centavo del subtotal", async () => {
+    const { app, rrhh } = await contexto();
+    for (const n of [1, 2, 3]) {
+      await crearEmpleado(app, rrhh, {
+        payType: "FIJO",
+        monthlySalary: "100",
+        fullName: `Redondeo ${n} (demo)`,
+        hiredAt: "2026-12-16",
+      }).expect(201);
+    }
+    const res = await request(app).get("/api/v1/payroll?month=2026-12").set(rrhh).expect(200);
+    // Cada línea: 100 × 16 ÷ 31 = 51.6129… → 51.61; el subtotal se calcula sin redondear antes.
+    expect(res.body.employees.map((e: { cost: string }) => e.cost)).toEqual([
+      "51.61",
+      "51.61",
+      "51.61",
+    ]);
+    expect(res.body.subtotal).toBe("154.84");
   });
 
   it("valida el mes", async () => {

@@ -69,6 +69,8 @@ export interface EmployeeRepository {
   }): Promise<WorkLogRecord>;
   /** Borrado de una jornada equivocada. `false` si no existe. */
   deleteWorkLog(id: string): Promise<boolean>;
+  /** Primera y última jornada del empleado; `null` si no tiene ninguna (BR-27). */
+  workLogSpan(employeeId: string): Promise<{ first: Date; last: Date } | null>;
   /** Σ horas por empleado entre dos días, ambos incluidos. Quien no trabajó no aparece. */
   hoursByEmployee(from: Date, to: Date): Promise<Map<string, string>>;
 }
@@ -178,6 +180,16 @@ export function createPrismaEmployeeRepository(getClient: () => PrismaClient): E
         if (errorCode(error) === "P2025") return false;
         throw error;
       }
+    },
+    async workLogSpan(employeeId) {
+      const result = await getClient().workLog.aggregate({
+        where: { employeeId },
+        _min: { workDate: true },
+        _max: { workDate: true },
+      });
+      const first = result._min.workDate;
+      const last = result._max.workDate;
+      return first === null || last === null ? null : { first, last };
     },
     async hoursByEmployee(from, to) {
       const groups = await getClient().workLog.groupBy({

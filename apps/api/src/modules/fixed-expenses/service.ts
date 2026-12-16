@@ -115,13 +115,22 @@ export async function updateFixedExpense(
   if (current === null) throw new ApiError(404, "NOT_FOUND", NOT_FOUND);
 
   const startsOn = input.startsOn === undefined ? current.startsOn : dayToDate(input.startsOn);
+  const today = dayToDate(todayIso(deps.clock()));
   let endsOn: Date | null;
   if (input.endsOn !== undefined) {
     endsOn = input.endsOn === null ? null : dayToDate(input.endsOn);
   } else if (input.active === false && current.active && current.endsOn === null) {
-    const today = dayToDate(todayIso(deps.clock()));
     endsOn = new Date(Math.max(today.getTime(), startsOn.getTime()));
   } else if (input.active === true && !current.active) {
+    // BR-45: un fin ya pasado no se borra al reactivar (reescribiría meses pasados).
+    if (current.endsOn !== null && current.endsOn < today) {
+      throw new ApiError(400, "VALIDATION_ERROR", "Hay datos inválidos en la solicitud.", [
+        {
+          path: "active",
+          message: `Terminó el ${dateToDay(current.endsOn)}: no se reactiva, registra un nuevo gasto (BR-45).`,
+        },
+      ]);
+    }
     endsOn = null;
   } else {
     endsOn = current.endsOn;

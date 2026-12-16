@@ -157,6 +157,14 @@ describe("IT-S3-01: jornadas (AC-S3-01)", () => {
     await registrarHoras(app, rrhh, empleado, "2025-08-31", "8").expect(400);
   });
 
+  it("BR-26 un empleado de salario fijo no registra horas (400)", async () => {
+    const { app, rrhh } = await contexto();
+    const fijo = (await crearEmpleado(app, rrhh, { payType: "FIJO" }).expect(201)).body.id;
+    const res = await registrarHoras(app, rrhh, fijo, "2026-12-08", "8").expect(400);
+    expect(res.body.error.details[0].path).toBe("employeeId");
+    expect(res.body.error.details[0].message).toMatch(/BR-26/);
+  });
+
   it("exige el mes al listar", async () => {
     const { app, rrhh, empleado } = await contexto();
     await request(app).get(`/api/v1/employees/${empleado}/work-logs`).set(rrhh).expect(400);

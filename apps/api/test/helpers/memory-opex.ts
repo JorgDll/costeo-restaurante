@@ -97,6 +97,15 @@ export function createMemoryEmployeeRepository(
     async deleteWorkLog(id) {
       return logs.delete(id);
     },
+    async workLogSpan(employeeId) {
+      const days = [...logs.values()]
+        .filter((log) => log.employeeId === employeeId)
+        .map((log) => log.workDate)
+        .sort((a, b) => day(a) - day(b));
+      const first = days[0];
+      const last = days.at(-1);
+      return first === undefined || last === undefined ? null : { first, last };
+    },
     async hoursByEmployee(from, to) {
       const sums = new Map<string, Decimal>();
       for (const log of logs.values()) {

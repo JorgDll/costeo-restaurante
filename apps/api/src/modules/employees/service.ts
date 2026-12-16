@@ -144,19 +144,43 @@ export async function updateEmployee(
   }
 
   const hiredAt = input.hiredAt === undefined ? current.hiredAt : dayToDate(input.hiredAt);
+  const today = dayToDate(todayIso(deps.clock()));
   let terminatedAt: Date | null;
   if (input.terminatedAt !== undefined) {
     terminatedAt = input.terminatedAt === null ? null : dayToDate(input.terminatedAt);
   } else if (input.active === false && current.active && current.terminatedAt === null) {
-    const today = dayToDate(todayIso(deps.clock()));
     terminatedAt = new Date(Math.max(today.getTime(), hiredAt.getTime()));
   } else if (input.active === true && !current.active) {
+    // BR-45: reactivar solo deshace una desactivación reciente; una salida ya
+    // pasada no se borra (reescribiría la planilla de los meses intermedios).
+    if (current.terminatedAt !== null && current.terminatedAt < today) {
+      throw invalid(
+        "active",
+        `Su salida fue el ${dateToDay(current.terminatedAt)}: no se reactiva, registra un nuevo ingreso (BR-45).`,
+      );
+    }
     terminatedAt = null;
   } else {
     terminatedAt = current.terminatedAt;
   }
   if (terminatedAt !== null && terminatedAt < hiredAt) {
     throw invalid("terminatedAt", "La salida no puede ser anterior al ingreso.");
+  }
+  if (input.hiredAt !== undefined || input.terminatedAt !== undefined) {
+    // BR-27: las jornadas ya registradas deben seguir dentro del período laboral.
+    const span = await deps.employees.workLogSpan(id);
+    if (span !== null && span.first < hiredAt) {
+      throw invalid(
+        "hiredAt",
+        `Tiene horas desde el ${dateToDay(span.first)}, antes de ese ingreso: bórralas primero (BR-27).`,
+      );
+    }
+    if (span !== null && terminatedAt !== null && span.last > terminatedAt) {
+      throw invalid(
+        "terminatedAt",
+        `Tiene horas hasta el ${dateToDay(span.last)}, después de esa salida: bórralas primero (BR-27).`,
+      );
+    }
   }
 
   const updated = await deps.employees.update(id, {
@@ -198,6 +222,9 @@ export async function createWorkLog(
   input: WorkLogCreateInput,
 ): Promise<WorkLogDto> {
   const employee = await requireEmployee(deps.employees, employeeId);
+  if (employee.payType !== "POR_HORA") {
+    throw invalid("employeeId", "Un empleado de salario fijo no registra horas (BR-26).");
+  }
   if (input.workDate > todayIso(deps.clock())) {
     throw invalid("workDate", "No se puede registrar una jornada en el futuro (BR-27).");
   }
