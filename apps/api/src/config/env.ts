@@ -31,6 +31,83 @@ const optionalEnvBoolean = z.preprocess(
 /** Valor de ejemplo de .env.example: público, no sirve como secreto real en producción. */
 export const EXAMPLE_JWT_SECRET = "cambia-esto-por-un-secreto-ficticio-largo-de-desarrollo";
 
+/**
+ * `TRUST_PROXY` (opcional) le dice a Express qué proxies de reenvío son de
+ * fiar, para que `req.ip` sea la IP real del cliente y no la del proxy
+ * (documentación de Express, "Behind proxies"). Sin esto, el límite de
+ * intentos de login (BR-44) cuenta la IP del Nginx Proxy Manager y bloquea a
+ * todos los usuarios a la vez.
+ *
+ * Acepta (todo en minúsculas, sin espacios):
+ * - `false` (valor por defecto): la app habla directo con el cliente.
+ * - `true`: confía en el valor más a la izquierda de `X-Forwarded-For`.
+ * - un número de saltos: `1` = el proxy más cercano.
+ * - una lista de IP o CIDR separada por comas: `loopback, 10.0.0.0/8`.
+ */
+export type TrustProxySetting = boolean | number | string | string[];
+
+/** Valor por defecto: sin proxy de confianza (la app ve al cliente directo). */
+export const DEFAULT_TRUST_PROXY: TrustProxySetting = false;
+
+/**
+ * Ruta por defecto del build de la SPA que Express sirve en producción. En la
+ * imagen de contenedor es `/app/apps/web/dist`; en local se puede apuntar con
+ * `WEB_DIST_PATH`.
+ */
+export const DEFAULT_WEB_DIST_PATH = "/app/apps/web/dist";
+
+const TRUST_PROXY_IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
+
+/**
+ * Un elemento de la lista de `TRUST_PROXY` es válido si es un nombre de
+ * subred predefinido de Express (`loopback`, `linklocal`, `uniquelocal`), una
+ * IPv4, un CIDR IPv4 (`10.0.0.0/8`) o una IPv6 (con su CIDR opcional).
+ */
+function isValidTrustProxyEntry(entry: string): boolean {
+  if (["loopback", "linklocal", "uniquelocal"].includes(entry)) return true;
+  const [address, prefix, ...rest] = entry.split("/");
+  if (rest.length > 0) return false;
+  if (prefix !== undefined && !/^\d{1,3}$/.test(prefix)) return false;
+  if (address.includes(":")) {
+    // IPv6 (con CIDR opcional): la valida Express al aplicar la lista.
+    return /^[0-9a-f:]+$/.test(address);
+  }
+  if (!TRUST_PROXY_IPV4.test(address)) return false;
+  return address.split(".").every((octet) => Number(octet) <= 255);
+}
+
+/**
+ * Normaliza `TRUST_PROXY` al valor que acepta `app.set("trust proxy", …)`:
+ * booleano, número de saltos o lista de IP/CIDR.
+ */
+export function parseTrustProxy(raw: string | undefined): TrustProxySetting {
+  if (raw === undefined) return DEFAULT_TRUST_PROXY;
+  const value = raw.trim();
+  if (value === "") return DEFAULT_TRUST_PROXY;
+  const lower = value.toLowerCase();
+  if (lower === "true") return true;
+  if (lower === "false") return false;
+  if (/^\d+$/.test(value)) {
+    const hops = Number(value);
+    if (hops > 0) return hops;
+    return DEFAULT_TRUST_PROXY;
+  }
+  const entries = value
+    .split(",")
+    .map((entry) => entry.trim().toLowerCase())
+    .filter((entry) => entry.length > 0);
+  if (entries.length === 0) return DEFAULT_TRUST_PROXY;
+  if (!entries.every(isValidTrustProxyEntry)) {
+    throw new EnvValidationError(
+      "Variables de entorno inválidas o faltantes (ver .env.example):\n" +
+        "  - TRUST_PROXY: debe ser 'false', 'true', un número de saltos o una lista de IP/CIDR",
+      [{ variable: "TRUST_PROXY", message: "valor no válido" }],
+    );
+  }
+  // Una sola entrada se deja como cadena; varias, como lista.
+  return entries.length === 1 ? entries[0] : entries;
+}
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -48,6 +125,10 @@ const envSchema = z
       .default("8h"),
     CORS_ORIGIN: z.string().min(1),
     PUBLIC_URL: z.string().min(1),
+    // Opcional: le dice a Express qué proxy de reenvío es de fiar (req.ip).
+    TRUST_PROXY: z.string().optional(),
+    // Ruta del build de la SPA que sirve Express en producción (contenedor).
+    WEB_DIST_PATH: z.string().min(1).optional(),
     SMTP_HOST: z.string().min(1),
     SMTP_PORT: z.coerce.number().int().min(1).max(65_535),
     SMTP_SECURE: requiredEnvBoolean,
@@ -78,6 +159,10 @@ export interface Env {
   jwtExpiresIn: string;
   corsOrigins: string[];
   publicUrl: string;
+  /** Proxies de reenvío de fiar para `app.set("trust proxy", …)`. */
+  trustProxy: TrustProxySetting;
+  /** Ruta del build de la SPA que Express sirve en producción. */
+  webDistPath: string;
   smtp: {
     host: string;
     port: number;
@@ -139,6 +224,8 @@ export function parseEnv(raw: Record<string, string | undefined>): Env {
       .map((origin) => origin.trim())
       .filter((origin) => origin.length > 0),
     publicUrl: value.PUBLIC_URL,
+    trustProxy: parseTrustProxy(value.TRUST_PROXY),
+    webDistPath: value.WEB_DIST_PATH ?? DEFAULT_WEB_DIST_PATH,
     smtp: {
       host: value.SMTP_HOST,
       port: value.SMTP_PORT,

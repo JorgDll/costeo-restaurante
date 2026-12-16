@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { EnvValidationError, EXAMPLE_JWT_SECRET, parseEnv } from "../src/config/env";
+import {
+  DEFAULT_TRUST_PROXY,
+  EnvValidationError,
+  EXAMPLE_JWT_SECRET,
+  parseEnv,
+  parseTrustProxy,
+} from "../src/config/env";
 import { fakeEnv } from "./helpers/fakeEnv";
 
 describe("JWT_SECRET y JWT_EXPIRES_IN (AC-INF-04, BR-44)", () => {
@@ -79,5 +85,63 @@ describe("validación de variables de entorno (AC-INF-04)", () => {
 
   it("las contraseñas de semilla demasiado cortas fallan (BR-44)", () => {
     expect(() => parseEnv(fakeEnv({ SEED_ADMIN_PASSWORD: "corta" }))).toThrow(EnvValidationError);
+  });
+});
+
+describe("TRUST_PROXY (proxy de reenvío, docs/ARCHITECTURE.md §6)", () => {
+  it("es opcional: si no está, la app no confía en ningún proxy", () => {
+    expect(parseEnv(fakeEnv()).trustProxy).toBe(DEFAULT_TRUST_PROXY);
+    expect(parseEnv(fakeEnv()).trustProxy).toBe(false);
+    expect(parseEnv(fakeEnv({ TRUST_PROXY: undefined })).trustProxy).toBe(false);
+  });
+
+  it("la cadena vacía cuenta como variable ausente (compose con ${X:-})", () => {
+    expect(parseEnv(fakeEnv({ TRUST_PROXY: "" })).trustProxy).toBe(false);
+  });
+
+  it("acepta 'true' y 'false' sin distinguir mayúsculas", () => {
+    expect(parseEnv(fakeEnv({ TRUST_PROXY: "true" })).trustProxy).toBe(true);
+    expect(parseEnv(fakeEnv({ TRUST_PROXY: "TRUE" })).trustProxy).toBe(true);
+    expect(parseEnv(fakeEnv({ TRUST_PROXY: "false" })).trustProxy).toBe(false);
+    expect(parseEnv(fakeEnv({ TRUST_PROXY: "False" })).trustProxy).toBe(false);
+  });
+
+  it("acepta un número de saltos", () => {
+    expect(parseEnv(fakeEnv({ TRUST_PROXY: "1" })).trustProxy).toBe(1);
+    expect(parseEnv(fakeEnv({ TRUST_PROXY: "2" })).trustProxy).toBe(2);
+  });
+
+  it("acepta una IP suelta, un CIDR y una lista separada por comas", () => {
+    expect(parseEnv(fakeEnv({ TRUST_PROXY: "192.168.87.30" })).trustProxy).toBe("192.168.87.30");
+    expect(parseEnv(fakeEnv({ TRUST_PROXY: "10.0.0.0/8" })).trustProxy).toBe("10.0.0.0/8");
+    expect(parseEnv(fakeEnv({ TRUST_PROXY: "loopback, 10.0.0.0/8" })).trustProxy).toEqual([
+      "loopback",
+      "10.0.0.0/8",
+    ]);
+    expect(parseEnv(fakeEnv({ TRUST_PROXY: "loopback,linklocal" })).trustProxy).toEqual([
+      "loopback",
+      "linklocal",
+    ]);
+  });
+
+  it("rechaza un valor que no es 'true', 'false', un número ni una lista de IP/CIDR", () => {
+    for (const valor of ["quizás", "1.5", "-1", "10.0.0.0/8/8", "999.1.1.1"]) {
+      expect(() => parseEnv(fakeEnv({ TRUST_PROXY: valor }))).toThrow(/TRUST_PROXY/);
+    }
+  });
+
+  it("parseTrustProxy es puro y acepta valores ya normalizados", () => {
+    expect(parseTrustProxy(undefined)).toBe(false);
+    expect(parseTrustProxy(" 1 ")).toBe(1);
+    expect(parseTrustProxy("0")).toBe(false);
+    expect(parseTrustProxy("loopback, 10.0.0.0/8")).toEqual(["loopback", "10.0.0.0/8"]);
+    expect(() => parseTrustProxy("no-es-una-ip")).toThrow(EnvValidationError);
+  });
+});
+
+describe("WEB_DIST_PATH (build de la SPA que sirve Express)", () => {
+  it("tiene un valor por defecto y se puede sobrescribir", () => {
+    expect(parseEnv(fakeEnv()).webDistPath).toBe("/app/apps/web/dist");
+    expect(parseEnv(fakeEnv({ WEB_DIST_PATH: "/srv/web" })).webDistPath).toBe("/srv/web");
   });
 });

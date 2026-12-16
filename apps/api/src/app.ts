@@ -11,6 +11,7 @@ import { createAuthRouter } from "./modules/auth/router";
 import { healthRouter } from "./modules/health/router";
 import { createSettingsRouter } from "./modules/settings/router";
 import { createUsersRouter } from "./modules/users/router";
+import { mountStaticWeb } from "./server/static-web";
 
 /**
  * Arma la app Express pura, sin arrancar el servidor: testeable con Supertest.
@@ -20,6 +21,8 @@ import { createUsersRouter } from "./modules/users/router";
 export interface AppOptions {
   /** Límite de intentos de login; `false` lo desactiva (pruebas). */
   loginRateLimit?: LoginRateLimitOptions | false;
+  /** Sirve el build de la SPA desde Express (producción / contenedor). */
+  serveWeb?: boolean;
 }
 
 export function createApp(
@@ -28,6 +31,11 @@ export function createApp(
   options: AppOptions = {},
 ): Express {
   const app = express();
+
+  // Confianza en el proxy de reenvío (Nginx Proxy Manager en el homelab):
+  // sin esto `req.ip` sería la IP del proxy y el límite de login (BR-44)
+  // bloquearía a todos los usuarios a la vez. Ver docs/ARCHITECTURE.md §6.
+  app.set("trust proxy", env.trustProxy);
 
   // Roles compartidos con la web (BR-41), usados en runtime: así el bundle
   // empaqueta @costeo/shared y dist/server.js no importa el TS del paquete (refs #1).
@@ -56,6 +64,13 @@ export function createApp(
     "/api/v1/settings",
     createSettingsRouter({ settings: deps.settings, requireAuth: authenticate }),
   );
+
+  // En producción la misma imagen sirve el build de la SPA (una sola imagen
+  // para API y web, ADR 3). El build no existe en desarrollo: entonces la
+  // web la sirve el dev server de Vite y aquí no se monta nada.
+  if (options.serveWeb !== false) {
+    mountStaticWeb(app, { distPath: env.webDistPath });
+  }
 
   // 404 con el formato de errores de docs/API.md.
   app.use((req, res) => {
