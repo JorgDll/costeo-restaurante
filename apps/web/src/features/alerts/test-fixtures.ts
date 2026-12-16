@@ -9,7 +9,7 @@ export function alertDto(overrides: Partial<AlertDto> = {}): AlertDto {
     dishId: null,
     ingredientId: "i-camaron",
     targetName: "Camarón",
-    message: "El stock de «Camarón» es 500.000 G, igual o por debajo del mínimo de 500.000 G.",
+    message: "El stock de «Camarón» es 500 g, igual o por debajo del mínimo de 500 g.",
     observedValue: "500.000",
     threshold: "500.000",
     triggeredAt: "2026-12-10T15:00:00.000Z",

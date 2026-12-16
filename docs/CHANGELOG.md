@@ -4,6 +4,10 @@
 
 ## [Sin publicar]
 
+### Corregido
+
+- El texto de las alertas de stock muestra la cantidad como "10,000 g" en vez de "10000.000 G" (miles, sin ceros de relleno, unidad en minúscula).
+
 ## [0.2.0] - 2026-12-16 · S1, S2 (inventario) y S3
 
 ### Agregado

@@ -25,7 +25,7 @@ const alert: AlertRecord = {
   ingredientId: "i1",
   dishId: null,
   targetName: "Camarón",
-  message: "El stock de «Camarón» es 500.000 g, igual o por debajo del mínimo de 500.000 g.",
+  message: "El stock de «Camarón» es 500 g, igual o por debajo del mínimo de 500 g.",
   observedValue: "500",
   threshold: "500",
   triggeredAt: new Date("2026-12-10T15:00:00.000Z"),
