@@ -1,8 +1,11 @@
 import { randomBytes } from "node:crypto";
 import type { PrismaClient } from "../../generated/prisma/client";
 import { EXAMPLE_SEED_PASSWORDS } from "../config/env";
+import { createPrismaAlertRepository } from "../modules/alerts/repository";
+import { createAlertEvaluator } from "../modules/alerts/service";
 import { createPrismaDishRepository } from "../modules/dishes/repository";
 import { createPrismaIngredientRepository } from "../modules/ingredients/repository";
+import { createPrismaInventoryRepository } from "../modules/inventory/repository";
 import { createPrismaSettingsRepository } from "../modules/settings/repository";
 import { createPrismaUserRepository } from "../modules/users/repository";
 import { ensureAdmin } from "../modules/users/service";
@@ -123,16 +126,32 @@ export async function seedDemoOnDatabase(
 ): Promise<DemoSeedSummary> {
   const users = demoUsersFromEnv(env, { warn: log });
   const alertEmail = env.ALERT_EMAIL_TO ?? "admin@demo.local";
+  const repositories = {
+    users: createPrismaUserRepository(getClient),
+    ingredients: createPrismaIngredientRepository(getClient),
+    dishes: createPrismaDishRepository(getClient),
+    settings: createPrismaSettingsRepository(getClient, alertEmail),
+  };
   const summary = await seedDemo(
-    {
-      users: createPrismaUserRepository(getClient),
-      ingredients: createPrismaIngredientRepository(getClient),
-      dishes: createPrismaDishRepository(getClient),
-      settings: createPrismaSettingsRepository(getClient, alertEmail),
-      payroll: createPrismaDemoPayrollRepository(getClient),
-    },
+    { ...repositories, payroll: createPrismaDemoPayrollRepository(getClient) },
     { users, onUserCreated: logGenerated(log) },
   );
+  // BR-22, BR-23: la demo arranca con las alertas que ya le corresponden (platos
+  // bajo el margen mínimo, ingredientes en su mínimo). Sin correo: nadie lo espera
+  // al sembrar y el SMTP puede no estar disponible. Es idempotente (BR-24).
+  const evaluator = createAlertEvaluator({
+    alerts: createPrismaAlertRepository(getClient),
+    dishes: repositories.dishes,
+    ingredients: repositories.ingredients,
+    inventory: createPrismaInventoryRepository(getClient),
+    settings: repositories.settings,
+    notifier: null,
+  });
+  const initialAlerts = [
+    ...(await evaluator.evaluateAllDishes()),
+    ...(await evaluator.evaluateAllStock()),
+  ];
+  log(`Alertas iniciales: ${initialAlerts.length} nuevas (margen bajo y stock bajo).`);
   log(
     `Demo "Fonda La Tinaja": ${summary.users} usuarios, ${summary.ingredients} ingredientes, ` +
       `${summary.purchases} compras, ${summary.dishes} platos, ${summary.employees} empleados, ` +
