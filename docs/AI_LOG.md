@@ -15,6 +15,20 @@
 
 ---
 
+## 2026-12-15 · ingredientes-api · OpenCode – GLM 5.3 · trabajador (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge pidió lanzar `ingredientes-api` al terminar la revisión de `diseno-base`.
+
+**Respuesta del agente / plan propuesto:**
+- CRUD de ingredientes, catálogo `/waste-references`, compras con historial y movimiento ENTRADA en la misma transacción, autorización por la matriz BR-42 y pruebas de integración con repositorios en memoria. Alertas y recálculo de platos fuera de alcance, con un punto de extensión (`IngredientEvents`).
+
+**Resultado:**
+- El revisor no encontró bloqueantes, pero sí tres entradas que pasaban Zod y reventaban en PostgreSQL con 500 (merma con más de 2 decimales, costo unitario con más de 6 o redondeado a 0, cantidades que desbordan `numeric(12,3)`), invisibles para el repositorio en memoria. Se confirmó que los 4 decimales del costo unitario en las respuestas son de presentación (BR-02).
+- Issue #6: el mismo modelo lo corrigió en 8 commits y agregó IT-DB-02, una prueba del repositorio Prisma que corre contra el Postgres 18 del CI (6 pruebas ejecutadas, se omite en local sin BD). 409 pruebas locales, lint sin avisos y CI en verde. Issue cerrado, tarea 🟨.
+- Queda para Jorge decidir si se aceptan compras de ingredientes desactivados (hoy se permiten).
+
+---
+
 ## 2026-12-15 · diseno-base · OpenCode – Qwen 3.7 Plus · trabajador (revisó Claude Code – Opus 5.5)
 
 **Mensaje recibido del usuario:** Jorge pidió lanzar `diseno-base` junto con `contenedor` y, al terminar la revisión, seguir con `ingredientes-api`.
