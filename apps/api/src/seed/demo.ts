@@ -9,7 +9,7 @@ import { DEMO_DISHES, DEMO_EMPLOYEES, DEMO_FIXED_EXPENSES, DEMO_INGREDIENTS } fr
 import type { DemoPayrollRepository } from "./payroll";
 
 /**
- * Semilla de la demo "Fonda La Tinaja Demo" (docs/DATABASE.md §7, BR-46).
+ * Semilla de la demo "Taberna El Olivar Demo" (docs/DATABASE.md §7, BR-46).
  *
  * Trabaja sobre los repositorios y servicios de la API, no sobre Prisma: las
  * compras pasan por `registerPurchase`, así el costo por unidad base (BR-05) y
@@ -65,12 +65,12 @@ function daysAgo(now: Date, days: number): string {
 }
 
 /**
- * Jornadas del mes en curso (BR-27): solo hasta ayer, nunca en el futuro, con
- * los lunes libres y 6 u 8 horas según el día. Determinista.
+ * Jornadas del mes anterior completo y del mes en curso (BR-27): solo hasta ayer,
+ * nunca en el futuro, con los lunes libres y 6 u 8 horas según el día. Determinista.
  */
 function monthlyWorkDays(now: Date): { day: string; hours: string }[] {
   const days: { day: string; hours: string }[] = [];
-  const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+  const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1);
   const yesterday = Math.floor(now.getTime() / MS_PER_DAY) * MS_PER_DAY - MS_PER_DAY;
   for (let t = monthStart; t <= yesterday; t += MS_PER_DAY) {
     const date = new Date(t);

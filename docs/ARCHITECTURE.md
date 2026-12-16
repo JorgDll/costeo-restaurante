@@ -4,121 +4,15 @@
 
 ## 1. Diagramas
 
-- **Original** (enviado al profesor): [diagrams/arquitectura-original.png](diagrams/arquitectura-original.png).
-- **Diagrama 1, la aplicación:** cómo se organiza el sistema por dentro.
-- **Diagrama 2, la aplicación en el homelab:** desarrollo multiagente, GitHub, servidor y contingencia.
+Los diagramas se editan en **draw.io**: el `.drawio` es la fuente y el `.png` es la exportación para las láminas. Se exportan con `draw.io.exe -x -f png -s 2 -b 20 -o <archivo>.png <archivo>.drawio`.
 
-Exportados a PNG para las láminas: [diagrams/arquitectura-aplicacion.png](diagrams/arquitectura-aplicacion.png) y [diagrams/arquitectura-homelab.png](diagrams/arquitectura-homelab.png) (mermaid-cli 12.2, tema neutral). Si cambian los Mermaid, se vuelven a exportar.
+| Diagrama | Fuente | Imagen | Para qué |
+|----------|--------|--------|----------|
+| **Original**, el que se envió al profesor | — | [arquitectura-original.png](diagrams/arquitectura-original.png) | Punto de partida. No se modifica. |
+| **Final simplificada** | [.drawio](diagrams/arquitectura-final-simplificada.drawio) | [.png](diagrams/arquitectura-final-simplificada.png) | La que se presenta. Muestra usuarios, acceso, el contenedor único (web, API y motor de costos), PostgreSQL, correo y desarrollo con IA. |
+| **Final detallada** | [.drawio](diagrams/arquitectura-final-detallada.drawio) | [.png](diagrams/arquitectura-final-detallada.png) | Referencia técnica. Muestra el middleware, los 10 módulos, el dominio puro, los eventos, la infraestructura del homelab (DNS, proxy, monitoreo, respaldos, webmail), el flujo multiagente, el CI, la contingencia y el despliegue. |
 
-### Diagrama 1: arquitectura de la aplicación
-
-```mermaid
-flowchart LR
-  subgraph U[Usuarios]
-    A[Dueño / Administrador]
-    I[Encargado de cocina<br/>e inventario]
-    R[Encargado de RRHH]
-  end
-
-  subgraph APP["Contenedor costeo (una imagen)"]
-    direction LR
-    subgraph WEB["Frontend: React + Vite + Chart.js"]
-      SPA[SPA responsiva<br/>servida como estáticos]
-    end
-    subgraph API["Backend: API REST, Node 24 + Express 5 + TypeScript"]
-      MW[Middleware<br/>helmet · CORS · JWT · rol · Zod]
-      AUTH[Auth y usuarios]
-      ING[Ingredientes y compras]
-      REC[Recetas y platos]
-      INV[Inventario]
-      RH[RRHH]
-      GF[Gastos fijos]
-      FAC[Órdenes y facturación simulada]
-      REP[Dashboard y reportes<br/>Excel / PDF]
-      subgraph DOM["Dominio puro (sin E/S)"]
-        COST[Motor de costos<br/>unidades · merma · margen]
-        OPEX[Costo operativo]
-        RULES[Evaluador de alertas]
-      end
-      NOTI[Notificador<br/>Nodemailer]
-    end
-  end
-
-  DB[(PostgreSQL 18<br/>Prisma ORM 7)]
-  SMTP[[Servidor SMTP<br/>Stalwart · 465 TLS<br/>Mailpit solo en contingencia local]]
-
-  U -->|HTTPS| SPA
-  SPA -->|"REST JSON /api/v1"| MW
-  MW --> AUTH & ING & REC & INV & RH & GF & FAC & REP
-  ING & REC & INV & FAC --> COST
-  REP --> COST & OPEX
-  ING & REC & INV --> RULES
-  RULES --> NOTI
-  AUTH & ING & REC & INV & RH & GF & FAC & REP -->|Prisma| DB
-  NOTI -->|SMTP| SMTP
-```
-
-### Diagrama 2: aplicación + homelab + flujo de desarrollo
-
-```mermaid
-flowchart TB
-  subgraph DEV["PC de desarrollo (Windows, LeanTsuki)"]
-    J([Jorge<br/>director del proyecto])
-    CO[Coordinador<br/>Claude Code · Opus 5.5<br/>checkout principal en dev]
-    subgraph WT["Worktrees ../proyecto-final-wt/*"]
-      W1[Trabajador<br/>OpenCode Go]
-      W2[Trabajador<br/>OpenCode gratis]
-      W3[Trabajador respaldo<br/>Claude Sonnet / Opus]
-    end
-    CT["Contingencia<br/>docker / podman compose<br/>app + postgres + mailpit"]
-  end
-
-  subgraph GH["GitHub (repo privado)"]
-    DEVB[(rama dev)]
-    MAINB[(rama main)]
-    ISS[Issues de feedback]
-    PR[PR dev → main]
-  end
-
-  subgraph LAN["Homelab · red local · *.home.tessdra.com (HTTPS)"]
-    subgraph DEB["srv-debian · 192.168.87.30"]
-      NPM[Nginx Proxy Manager<br/>certificado comodín *.home.tessdra.com<br/>https://costeo.home.tessdra.com]
-      KUMA[Uptime Kuma]
-      ADG[AdGuard DNS]
-    end
-    subgraph FED["srv-fedora · 192.168.87.31 · Podman rootless"]
-      Q["Quadlet costeo.container<br/>:3006"]
-      PG[(PostgreSQL 18<br/>red apps, compartido)]
-      STW[[Stalwart · SMTP 465<br/>mail.home.tessdra.com<br/>red apps · host stalwart]]
-      WM[SnappyMail webmail<br/>webmail.home.tessdra.com]
-      BK[pg-dump 3:10 + Restic 3:30]
-    end
-  end
-
-  TS{{Tailscale VPN}}
-  USR([Usuarios remotos])
-
-  J -->|instrucciones| CO
-  CO -->|crea worktree y asigna modelo| W1 & W2 & W3
-  W1 & W2 & W3 -->|git push HEAD:dev| DEVB
-  CO -->|revisa dev| DEVB
-  CO -->|abre| ISS
-  ISS -->|feedback al mismo modelo| W1
-  CO -->|abre| PR
-  J -->|aprueba y mergea| PR
-  PR --> MAINB
-  MAINB -->|git pull + podman build| Q
-  Q --> PG
-  Q -->|"SMTPS 465 (alertas@)"| STW
-  WM -->|IMAP| STW
-  USR -.->|"ve la alerta (admin@)"| WM
-  PG --> BK
-  ADG -.->|DNS| NPM
-  NPM -->|proxy| Q
-  KUMA -.->|monitorea| Q
-  USR --> TS --> NPM
-  MAINB -.->|si el homelab falla| CT
-```
+![Arquitectura final simplificada](diagrams/arquitectura-final-simplificada.png)
 
 ## 2. Stack
 
@@ -279,7 +173,7 @@ Las reglas del flujo están en [AGENTS.md](../AGENTS.md#trabajo-multiagente).
 Detalles del compose:
 
 - **Orden de arranque:** `app` declara `depends_on: db: condition: service_healthy`, así que espera a que PostgreSQL acepte conexiones antes de empezar. El `entrypoint.sh` del contenedor aplica las migraciones (`prisma migrate deploy`, con reintentos si la base todavía no responde) y solo después arranca la API con `node apps/api/dist/server.js`.
-- **Semilla:** tras migrar, `entrypoint.sh` ejecuta `apps/api/dist/bootstrap.js` (compilado con esbuild junto al servidor: la imagen no lleva `tsx`). Crea el primer ADMIN con `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` si no existe (sin contraseña, genera una aleatoria y la muestra una sola vez en el log; con `NODE_ENV=production` rechaza las contraseñas de ejemplo, también en `env.ts`) y, solo con `SEED_DEMO=true`, siembra "Fonda La Tinaja Demo" (DATABASE.md §7). Ambos pasos son idempotentes; si fallan, la API arranca igual y el error queda en el log. El CI comprueba el login del ADMIN y `GET /dishes` sobre la imagen sembrada.
+- **Semilla:** tras migrar, `entrypoint.sh` ejecuta `apps/api/dist/bootstrap.js` (compilado con esbuild junto al servidor: la imagen no lleva `tsx`). Crea el primer ADMIN con `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` si no existe (sin contraseña, genera una aleatoria y la muestra una sola vez en el log; con `NODE_ENV=production` rechaza las contraseñas de ejemplo, también en `env.ts`) y, solo con `SEED_DEMO=true`, siembra "Taberna El Olivar Demo" (DATABASE.md §7). Ambos pasos son idempotentes; si fallan, la API arranca igual y el error queda en el log. El CI comprueba el login del ADMIN y `GET /dishes` sobre la imagen sembrada.
 - **Secretos:** todos vienen de `.env` (fichero no versionado, valores ficticios de ejemplo en `.env.example`). `JWT_SECRET` en producción no puede ser el valor de ejemplo (`apps/api/src/config/env.ts` lo rechaza) y no hay bandera que lo permita: el compose **exige** `JWT_SECRET` y `POSTGRES_PASSWORD` (sintaxis `:?` de compose), así que se niega a arrancar si falta alguno. Genera el secreto con `openssl rand -base64 48`.
 - **Puertos:** se publican solo en `127.0.0.1` (`127.0.0.1:3006:3000`, `127.0.0.1:8025:8025`, `127.0.0.1:1025:1025`): la app y la bandeja de correo no quedan expuestas a la red local. En el homelab el proxy publica el 3006.
 - **Correo:** el compose apunta al Mailpit (`SMTP_HOST=mailpit`, puerto 1025, sin TLS ni autenticación). En el homelab se cambia a Stalwart por SMTPS 465.

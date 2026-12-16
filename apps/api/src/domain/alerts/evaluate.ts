@@ -1,10 +1,4 @@
-import {
-  type Decimal,
-  type DecimalInput,
-  serializePercentage,
-  serializeQuantity,
-  toDecimal,
-} from "../costing";
+import { type Decimal, type DecimalInput, serializePercentage, toDecimal } from "../costing";
 
 /**
  * Evaluador puro de alertas (BR-22, BR-23, BR-24). No toca la BD ni envía
@@ -90,6 +84,24 @@ export function evaluateMarginAlert(input: MarginAlertInput): AlertDecision {
   };
 }
 
+/** Nombre corto de la unidad base para el texto de la alerta (BR-04). */
+const UNIT_LABEL: Readonly<Record<string, string>> = { G: "g", ML: "ml", U: "u" };
+
+/**
+ * Cantidad para leer en una alerta o un correo, al estilo es-PA: separador de
+ * miles, sin ceros de relleno y a lo sumo 3 decimales (`10000.000` → `10,000`,
+ * `1250.500` → `1,250.5`). Solo presenta: la comparación usa el valor exacto.
+ */
+export function formatQuantityForMessage(value: DecimalInput): string {
+  const fixed = toDecimal(value).toDecimalPlaces(3).toFixed(3);
+  const negative = fixed.startsWith("-");
+  const [intPart = "0", fracPart = ""] = (negative ? fixed.slice(1) : fixed).split(".");
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const frac = fracPart.replace(/0+$/, "");
+  const text = frac ? `${grouped}.${frac}` : grouped;
+  return negative && text !== "0" ? `-${text}` : text;
+}
+
 export interface StockAlertInput {
   readonly ingredientName: string;
   /** Un ingrediente desactivado no se repone: no genera alerta (BR-45). */
@@ -109,7 +121,7 @@ export interface StockAlertInput {
 export function evaluateStockAlert(input: StockAlertInput): AlertDecision {
   const stock = toDecimal(input.stock);
   const min = toDecimal(input.minStock);
-  const unit = input.baseUnit;
+  const unit = UNIT_LABEL[input.baseUnit] ?? input.baseUnit.toLowerCase();
   if (!input.ingredientActive) {
     return {
       action: input.hasActiveAlert ? "RESOLVE" : "NONE",
@@ -124,7 +136,7 @@ export function evaluateStockAlert(input: StockAlertInput): AlertDecision {
     observedValue: stock.toString(),
     threshold: min.toString(),
     message: low
-      ? `El stock de «${input.ingredientName}» es ${serializeQuantity(stock)} ${unit}, igual o por debajo del mínimo de ${serializeQuantity(min)} ${unit}.`
-      : `El stock de «${input.ingredientName}» volvió a ${serializeQuantity(stock)} ${unit}, por encima del mínimo de ${serializeQuantity(min)} ${unit}.`,
+      ? `El stock de «${input.ingredientName}» es ${formatQuantityForMessage(stock)} ${unit}, igual o por debajo del mínimo de ${formatQuantityForMessage(min)} ${unit}.`
+      : `El stock de «${input.ingredientName}» volvió a ${formatQuantityForMessage(stock)} ${unit}, por encima del mínimo de ${formatQuantityForMessage(min)} ${unit}.`,
   };
 }

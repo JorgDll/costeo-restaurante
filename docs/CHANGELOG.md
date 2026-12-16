@@ -4,7 +4,18 @@
 
 ## [Sin publicar]
 
-## [0.2.0] - 2026-12-16 · S1, S2 (inventario) y S3
+### Cambiado
+
+- La demo ahora es "Taberna El Olivar Demo": tapas españolas ficticias con 13 platos, 33 ingredientes con precio y merma, 6 empleados, gastos fijos de zona turística y jornadas de noviembre y diciembre (`semilla-taberna`).
+- Diagramas de arquitectura rehechos en draw.io: versión final simplificada, que es la que se presenta, y versión detallada. Se retiran los PNG de Mermaid (`diagramas-finales`).
+
+## [0.2.1] - 2026-12-16 · Formato de las alertas de stock
+
+### Corregido
+
+- El texto de las alertas de stock muestra la cantidad como "10,000 g" en vez de "10000.000 G" (miles, sin ceros de relleno, unidad en minúscula).
+
+## [0.2.0] - 2026-12-16 · S1 a S4
 
 ### Agregado
 - Semilla "Fonda La Tinaja Demo" con datos ficticios (13 platos, dos bajo el margen y uno con costo incompleto), usuarios de los tres roles y contraseñas generadas en el primer arranque si no se definen (`semilla-demo`).

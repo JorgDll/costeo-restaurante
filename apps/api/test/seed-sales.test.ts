@@ -18,7 +18,7 @@ import { createMemoryOrderRepository } from "./helpers/memory-orders";
  * quedan coherentes (BR-21, BR-35). La prueba contra PostgreSQL está en seed.db.test.ts.
  */
 
-// Unas 670 órdenes por los servicios reales: con cobertura tarda más que los 5 s por defecto.
+// Unas 600 órdenes por los servicios reales: con cobertura tarda más que los 5 s por defecto.
 const SEED_TIMEOUT_MS = 60_000;
 
 const NOW = new Date("2026-12-16T15:00:00.000Z");

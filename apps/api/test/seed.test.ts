@@ -138,13 +138,13 @@ describe("semilla de la demo (memoria)", () => {
     expect(new Set(dates)).toEqual(new Set(["2026-11-18", "2026-12-10"]));
   });
 
-  it("BR-27 las jornadas son del mes en curso y nunca de hoy ni del futuro", async () => {
+  it("BR-27 las jornadas son del mes anterior y del mes en curso, y nunca de hoy ni del futuro", async () => {
     const deps = build();
     await seedDemo(deps, { users: USERS, now: () => NOW });
     expect(deps.payroll.logs.size).toBeGreaterThan(0);
     for (const entry of deps.payroll.logs) {
       const day = entry.split("|")[1] ?? "";
-      expect(day.startsWith("2026-12-")).toBe(true);
+      expect(day.startsWith("2026-11-") || day.startsWith("2026-12-")).toBe(true);
       expect(day < "2026-12-16").toBe(true);
     }
   });
@@ -152,11 +152,11 @@ describe("semilla de la demo (memoria)", () => {
   it("BR-45 no pisa lo que ya existe: un plato editado conserva su precio", async () => {
     const deps = build();
     await seedDemo(deps, { users: USERS, now: () => NOW });
-    const dish = (await deps.dishes.list({ q: "Sancocho" }))[0];
+    const dish = (await deps.dishes.list({ q: "Patatas" }))[0];
     expect(dish).toBeDefined();
     await deps.dishes.update(dish?.id ?? "", { salePrice: "9.99" });
     await seedDemo(deps, { users: USERS, now: () => NOW });
-    expect((await deps.dishes.list({ q: "Sancocho" }))[0]?.salePrice).toBe("9.99");
+    expect((await deps.dishes.list({ q: "Patatas" }))[0]?.salePrice).toBe("9.99");
   });
 });
 

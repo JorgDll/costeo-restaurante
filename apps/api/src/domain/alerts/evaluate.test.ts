@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evaluateMarginAlert, evaluateStockAlert } from "./evaluate";
+import { evaluateMarginAlert, evaluateStockAlert, formatQuantityForMessage } from "./evaluate";
 
 const margin = (
   marginPct: string | null,
@@ -95,7 +95,33 @@ describe("evaluateStockAlert", () => {
     expect(decision.action).toBe("ACTIVATE");
     expect(decision.observedValue).toBe("500");
     expect(decision.threshold).toBe("500");
-    expect(decision.message).toContain("500.000 g");
+    expect(decision.message).toContain("es 500 g, igual o por debajo del mínimo de 500 g");
+  });
+
+  it("BR-23 el texto usa miles, sin ceros de relleno y la unidad en minúscula", () => {
+    const decision = evaluateStockAlert({
+      ingredientName: "Camarón",
+      ingredientActive: true,
+      stock: "10000",
+      minStock: "10000",
+      baseUnit: "G",
+      hasActiveAlert: false,
+    });
+    expect(decision.message).toBe(
+      "El stock de «Camarón» es 10,000 g, igual o por debajo del mínimo de 10,000 g.",
+    );
+    expect(decision.observedValue).toBe("10000");
+  });
+});
+
+describe("formatQuantityForMessage", () => {
+  it("BR-02 presenta sin perder exactitud", () => {
+    expect(formatQuantityForMessage("0")).toBe("0");
+    expect(formatQuantityForMessage("1250.500")).toBe("1,250.5");
+    expect(formatQuantityForMessage("1234567.0004")).toBe("1,234,567");
+    expect(formatQuantityForMessage("0.125")).toBe("0.125");
+    expect(formatQuantityForMessage("-2500.25")).toBe("-2,500.25");
+    expect(formatQuantityForMessage("-0.0001")).toBe("0");
   });
 
   it("BR-23 activa con el stock por debajo del mínimo y en cero", () => {

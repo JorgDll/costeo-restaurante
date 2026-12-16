@@ -68,10 +68,10 @@ export async function expectCoherentDemo(deps: {
     DEMO_DISHES.map((dish) => dish.name).sort(),
   );
   const incomplete = dishes.data.filter((dish) => dish.costStatus === "INCOMPLETO");
-  expect(incomplete.map((dish) => dish.name)).toEqual(["Pollo picante con habanero"]);
-  expect(incomplete[0]?.missing.map((m) => m.name)).toEqual(["Chile habanero"]);
+  expect(incomplete.map((dish) => dish.name)).toEqual(["Arroz negro de marisco con alioli"]);
+  expect(incomplete[0]?.missing.map((m) => m.name)).toEqual(["Tinta de calamar"]);
   const below = dishes.data.filter((dish) => dish.belowMinMargin).map((dish) => dish.name);
-  expect(below.sort()).toEqual(["Camarones al ajillo", "Corvina frita"]);
+  expect(below.sort()).toEqual(["Camarones al ajillo", "Pulpo a la gallega"]);
   for (const dish of dishes.data.filter((d) => d.costStatus === "COMPLETO")) {
     expect(Number(dish.cost), `costo de ${dish.name}`).toBeGreaterThan(0);
   }

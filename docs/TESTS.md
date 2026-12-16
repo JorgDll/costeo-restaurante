@@ -72,7 +72,7 @@ Estado: ⬜ por escribir · ✅ pasando · ❌ fallando.
 | UT-ORD-03 | `domain/orders/kitchen.test.ts` | Paso a cocina: congela el precio y el costo exacto a 6 decimales, consumo bruto por porciones en negativo por ingrediente; plato inactivo, sin precio, sin receta o inexistente rechazado con BR-36 (todos a la vez) | AC-S4-02, 03, 04 | BR-21, BR-35, BR-36 | ✅ |
 | UT-FAC-02 | `domain/orders/transitions.test.ts` | Qué se factura: solo las líneas `EN_COCINA`; con líneas `TOMADA` pendientes o sin líneas en cocina → BR-34 | AC-S4-01 | BR-34 | ✅ |
 | UT-ALR-01 | `domain/alerts/evaluate.test.ts` | Activar y resolver la alerta de margen | AC-S2-04, O4 | BR-22 | ✅ |
-| UT-ALR-02 | `domain/alerts/evaluate.test.ts` | Activar y resolver la alerta de stock (≤ mínimo) | AC-S2-03, O4 | BR-23 | ✅ |
+| UT-ALR-02 | `domain/alerts/evaluate.test.ts` | Activar y resolver la alerta de stock (≤ mínimo); el texto muestra la cantidad con miles, sin ceros de relleno y la unidad en minúscula ("10,000 g") | AC-S2-03, O4 | BR-23 | ✅ |
 | UT-OPX-01 | `domain/opex/payroll.test.ts` | Salario fijo prorrateado por días, por hora, cargas 13.25 + 1.50 + 2.10 % | AC-S3-02 | BR-28, BR-29 | ✅ |
 | UT-OPX-02 | `domain/opex/fixed-expenses.test.ts` | Mensual, anual/12, fuera de vigencia | AC-S3-03 | BR-30 | ✅ |
 | UT-OPX-03 | `domain/reports/operating-cost.test.ts` | Total = ingredientes + personal + gastos fijos redondeados half-up (el total mostrado es la suma de lo mostrado), pesos con 1 decimal, total 0 sin dividir, componentes negativos rechazados | AC-S3-04, O3 | BR-31, BR-32 | ✅ |

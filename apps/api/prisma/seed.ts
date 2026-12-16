@@ -1,4 +1,4 @@
-// Semilla de datos de demo ("Fonda La Tinaja Demo", BR-46): ingredientes con
+// Semilla de datos de demo ("Taberna El Olivar Demo", BR-46): ingredientes con
 // compras, platos con receta, usuarios, personal y gastos fijos. Idempotente.
 // Las contraseñas vienen del .env (SEED_*), nunca del repo.
 // Ejecución: pnpm --filter api db:seed

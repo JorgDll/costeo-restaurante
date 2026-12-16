@@ -11,7 +11,7 @@ import PDFDocument from "pdfkit";
 export const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 export const PDF_MIME = "application/pdf";
 
-const RESTAURANT = "Fonda La Tinaja Demo";
+const RESTAURANT = "Taberna El Olivar Demo";
 const MONEY_FORMAT = "#,##0.00";
 const PCT_FORMAT = '0.0"%"';
 const HEADER_FILL: ExcelJS.Fill = {
