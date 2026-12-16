@@ -241,8 +241,11 @@ export interface TestUsers {
 
 export async function buildTestApp(
   options: AppOptions = {},
-  deps: Omit<Partial<AppDeps>, "users"> & {
+  deps: Omit<Partial<AppDeps>, "users" | "ingredients"> & {
+    /** Repositorio en memoria de usuarios: conserva el helper `all()` de las pruebas. */
     users?: ReturnType<typeof createMemoryUserRepository>;
+    /** Repositorio en memoria de ingredientes: conserva `allMovements()` y `useInRecipe()`. */
+    ingredients?: ReturnType<typeof createMemoryIngredientRepository>;
   } = {},
 ) {
   const env = parseEnv(fakeEnv());
