@@ -3,8 +3,19 @@ import type { Role, SettingsDto } from "@costeo/shared";
 import { type AppOptions, createApp } from "../../src/app";
 import { parseEnv } from "../../src/config/env";
 import type { AppDeps } from "../../src/deps";
+import { Decimal } from "../../src/domain/costing/decimal";
 import { hashPassword } from "../../src/modules/auth/password";
 import { signToken } from "../../src/modules/auth/token";
+import {
+  type CreatePurchaseData,
+  type IngredientCreateData,
+  IngredientNameTakenError,
+  type IngredientRecord,
+  type IngredientRepository,
+  type IngredientUpdateData,
+  type IngredientUsage,
+  type PurchaseRecord,
+} from "../../src/modules/ingredients/repository";
 import type { SettingsRepository } from "../../src/modules/settings/repository";
 import {
   EmailTakenError,
@@ -84,6 +95,140 @@ export function createMemorySettingsRepository(): SettingsRepository {
   };
 }
 
+/** Movimiento de inventario en memoria, para inspeccionar las ENTRADA (BR-20). */
+export interface MemoryMovement {
+  id: string;
+  ingredientId: string;
+  type: "ENTRADA" | "SALIDA_PREPARACION" | "SALIDA_MERMA" | "AJUSTE";
+  quantityBase: string;
+  reason: string;
+  purchaseId: string | null;
+  createdById: string;
+  occurredAt: Date;
+}
+
+/**
+ * Repositorio en memoria de ingredientes y compras. `now` permite fijar el
+ * reloj y probar el desempate de BR-06 por fecha de registro de la compra.
+ */
+export function createMemoryIngredientRepository(
+  options: { now?: () => Date } = {},
+): IngredientRepository & {
+  all(): IngredientRecord[];
+  allPurchases(): PurchaseRecord[];
+  allMovements(): MemoryMovement[];
+  /** Simula que una receta usa el ingrediente, para el 409 del borrado (BR-45). */
+  useInRecipe(ingredientId: string): void;
+} {
+  const rows = new Map<string, IngredientRecord>();
+  const purchases = new Map<string, PurchaseRecord>();
+  const movements: MemoryMovement[] = [];
+  const recipeUse = new Map<string, number>();
+  const now = options.now ?? (() => new Date());
+  const nameTaken = (name: string, exceptId?: string) =>
+    [...rows.values()].some((row) => row.name === name && row.id !== exceptId);
+
+  return {
+    all: () => [...rows.values()],
+    allPurchases: () => [...purchases.values()],
+    allMovements: () => movements,
+    useInRecipe: (ingredientId) =>
+      recipeUse.set(ingredientId, (recipeUse.get(ingredientId) ?? 0) + 1),
+
+    async list({ skip, take }) {
+      const items = [...rows.values()].sort((a, b) =>
+        a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+      );
+      return { items: items.slice(skip, skip + take), total: items.length };
+    },
+    async findById(id) {
+      return rows.get(id) ?? null;
+    },
+    async create(data: IngredientCreateData) {
+      if (nameTaken(data.name)) throw new IngredientNameTakenError();
+      const timestamp = now();
+      const record: IngredientRecord = {
+        id: randomUUID(),
+        active: true,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        ...data,
+      };
+      rows.set(record.id, record);
+      return record;
+    },
+    async update(id, data: IngredientUpdateData) {
+      const current = rows.get(id);
+      if (!current) return null;
+      if (data.name !== undefined && nameTaken(data.name, id)) throw new IngredientNameTakenError();
+      const defined = Object.fromEntries(
+        Object.entries(data).filter(([, value]) => value !== undefined),
+      );
+      const updated = { ...current, ...defined, updatedAt: now() } as IngredientRecord;
+      rows.set(id, updated);
+      return updated;
+    },
+    async usage(id): Promise<IngredientUsage> {
+      return {
+        recipeItems: recipeUse.get(id) ?? 0,
+        purchases: [...purchases.values()].filter((p) => p.ingredientId === id).length,
+        movements: movements.filter((m) => m.ingredientId === id).length,
+        alerts: 0,
+      };
+    },
+    async remove(id) {
+      return rows.delete(id);
+    },
+    async listPurchases(ingredientId, { skip, take }) {
+      const items = [...purchases.values()]
+        .filter((p) => p.ingredientId === ingredientId)
+        .sort(
+          (a, b) =>
+            b.purchasedAt.getTime() - a.purchasedAt.getTime() ||
+            b.createdAt.getTime() - a.createdAt.getTime(),
+        );
+      return { items: items.slice(skip, skip + take), total: items.length };
+    },
+    async purchasesOf(ingredientIds) {
+      const ids = new Set(ingredientIds);
+      return [...purchases.values()].filter((p) => ids.has(p.ingredientId));
+    },
+    async movementSums(ingredientIds) {
+      const sums = new Map<string, string>();
+      for (const id of ingredientIds) {
+        const own = movements.filter((m) => m.ingredientId === id);
+        if (own.length === 0) continue;
+        // BR-20: stock = Σ movimientos, con decimal exacto (BR-02).
+        const total = own.reduce((acc, m) => acc.plus(m.quantityBase), new Decimal("0"));
+        sums.set(id, total.toString());
+      }
+      return sums;
+    },
+    async createPurchase(data: CreatePurchaseData) {
+      const { quantityBase, ...purchase } = data;
+      const timestamp = now();
+      const record: PurchaseRecord = {
+        id: randomUUID(),
+        createdAt: timestamp,
+        ...purchase,
+      };
+      purchases.set(record.id, record);
+      // BR-20: la ENTRADA acompaña a la compra en el mismo registro.
+      movements.push({
+        id: randomUUID(),
+        ingredientId: data.ingredientId,
+        type: "ENTRADA",
+        quantityBase,
+        reason: data.supplier === null ? "Compra" : `Compra a ${data.supplier}`,
+        purchaseId: record.id,
+        createdById: data.createdById,
+        occurredAt: timestamp,
+      });
+      return record;
+    },
+  };
+}
+
 /** Contraseña ficticia de las pruebas (BR-46). */
 export const TEST_PASSWORD = "ClaveDemo12345";
 
@@ -94,7 +239,12 @@ export interface TestUsers {
   inactivo: UserRecord;
 }
 
-export async function buildTestApp(options: AppOptions = {}) {
+export async function buildTestApp(
+  options: AppOptions = {},
+  deps: Omit<Partial<AppDeps>, "users"> & {
+    users?: ReturnType<typeof createMemoryUserRepository>;
+  } = {},
+) {
   const env = parseEnv(fakeEnv());
   const passwordHash = await hashPassword(TEST_PASSWORD);
   const mk = (email: string, role: Role, active = true): UserRecord => ({
@@ -113,13 +263,19 @@ export async function buildTestApp(options: AppOptions = {}) {
     rrhh: mk("rrhh@demo.local", "RRHH"),
     inactivo: mk("baja@demo.local", "RRHH", false),
   };
-  const users = createMemoryUserRepository(Object.values(seeded));
-  const settings = createMemorySettingsRepository();
-  const deps: AppDeps = { users, settings };
-  const app = createApp(env, deps, { loginRateLimit: false, ...options });
+  const users = deps.users ?? createMemoryUserRepository(Object.values(seeded));
+  const settings = deps.settings ?? createMemorySettingsRepository();
+  const ingredients = deps.ingredients ?? createMemoryIngredientRepository();
+  const resolved: AppDeps = {
+    users,
+    settings,
+    ingredients,
+    ...(deps.ingredientEvents === undefined ? {} : { ingredientEvents: deps.ingredientEvents }),
+  };
+  const app = createApp(env, resolved, { loginRateLimit: false, ...options });
 
   /** Token válido firmado como lo hace el login (sin pasar por argon2 en cada prueba). */
   const tokenFor = (user: UserRecord) =>
     signToken({ userId: user.id, role: user.role }, env.jwtSecret, "1h");
-  return { app, env, users, settings, seeded, tokenFor };
+  return { app, env, users, settings, ingredients, seeded, tokenFor };
 }

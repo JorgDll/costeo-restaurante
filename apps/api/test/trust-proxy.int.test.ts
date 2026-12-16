@@ -5,6 +5,7 @@ import { parseEnv } from "../src/config/env";
 import { fakeEnv } from "./helpers/fakeEnv";
 import {
   buildTestApp,
+  createMemoryIngredientRepository,
   createMemorySettingsRepository,
   createMemoryUserRepository,
 } from "./helpers/memory";
@@ -18,7 +19,11 @@ import {
 /** App con el repositorio de usuarios en memoria (sin PostgreSQL). */
 function buildAppConProxy(overrides: Record<string, string | undefined>, loginRateLimit: number) {
   const env = parseEnv(fakeEnv(overrides));
-  const deps = { users: createMemoryUserRepository(), settings: createMemorySettingsRepository() };
+  const deps = {
+    users: createMemoryUserRepository(),
+    settings: createMemorySettingsRepository(),
+    ingredients: createMemoryIngredientRepository(),
+  };
   return createApp(env, deps, { loginRateLimit: { limit: loginRateLimit, windowMs: 60_000 } });
 }
 

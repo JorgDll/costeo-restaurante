@@ -9,6 +9,7 @@ import { errorHandler } from "./middleware/errors";
 import { createLoginRateLimiter, type LoginRateLimitOptions } from "./middleware/rate-limit";
 import { createAuthRouter } from "./modules/auth/router";
 import { healthRouter } from "./modules/health/router";
+import { createIngredientsRouter, createWasteReferencesRouter } from "./modules/ingredients/router";
 import { createSettingsRouter } from "./modules/settings/router";
 import { createUsersRouter } from "./modules/users/router";
 import { mountStaticWeb } from "./server/static-web";
@@ -64,6 +65,15 @@ export function createApp(
     "/api/v1/settings",
     createSettingsRouter({ settings: deps.settings, requireAuth: authenticate }),
   );
+  app.use(
+    "/api/v1/ingredients",
+    createIngredientsRouter({
+      ingredients: deps.ingredients,
+      events: deps.ingredientEvents,
+      requireAuth: authenticate,
+    }),
+  );
+  app.use("/api/v1/waste-references", createWasteReferencesRouter({ requireAuth: authenticate }));
 
   // En producción la misma imagen sirve el build de la SPA (una sola imagen
   // para API y web, ADR 3). El build no existe en desarrollo: entonces la

@@ -1,6 +1,7 @@
-import type { ErrorCode } from "@costeo/shared";
+import { type ErrorCode, WasteReferenceError } from "@costeo/shared";
 import type { NextFunction, Request, Response } from "express";
 import { ZodError } from "zod";
+import { CostingError } from "../domain/costing/errors";
 
 /** Mensaje genérico de solicitud inválida (docs/API.md, sección Errores). */
 const INVALID_REQUEST_MESSAGE = "Hay datos inválidos en la solicitud.";
@@ -81,6 +82,20 @@ export function errorHandler(
           path: issue.path.join("."),
           message: issue.message,
         })),
+      },
+    });
+    return;
+  }
+
+  // Reglas del motor rechazadas por datos de entrada: 400 con la regla citada
+  // (AC-S1-01 y AC-S1-02: BR-04 unidad incompatible y BR-05 cantidad o precio
+  // en 0; BR-09/BR-11 de la merma desde `resolveWaste`).
+  if (err instanceof CostingError || err instanceof WasteReferenceError) {
+    res.status(400).json({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: INVALID_REQUEST_MESSAGE,
+        details: [{ rule: err.rule, message: err.message }],
       },
     });
     return;

@@ -6,7 +6,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import { parseEnv } from "../src/config/env";
 import { fakeEnv } from "./helpers/fakeEnv";
-import { createMemorySettingsRepository, createMemoryUserRepository } from "./helpers/memory";
+import {
+  createMemoryIngredientRepository,
+  createMemorySettingsRepository,
+  createMemoryUserRepository,
+} from "./helpers/memory";
 
 /**
  * IT-INF-02: en producción Express sirve el build de la SPA (una sola imagen)
@@ -34,7 +38,11 @@ afterAll(() => {
 
 function buildApp(overrides: Record<string, string | undefined> = {}) {
   const env = parseEnv(fakeEnv({ WEB_DIST_PATH: distPath, ...overrides }));
-  const deps = { users: createMemoryUserRepository(), settings: createMemorySettingsRepository() };
+  const deps = {
+    users: createMemoryUserRepository(),
+    settings: createMemorySettingsRepository(),
+    ingredients: createMemoryIngredientRepository(),
+  };
   return createApp(env, deps, { loginRateLimit: false });
 }
 
@@ -83,6 +91,7 @@ describe("IT-INF-02: Express sirve el build de la web", () => {
     const deps = {
       users: createMemoryUserRepository(),
       settings: createMemorySettingsRepository(),
+      ingredients: createMemoryIngredientRepository(),
     };
     const app = createApp(env, deps, { loginRateLimit: false });
     await request(app).get("/api/v1/health").expect(200);
