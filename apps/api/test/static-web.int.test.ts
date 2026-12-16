@@ -9,8 +9,11 @@ import { fakeEnv } from "./helpers/fakeEnv";
 import { createMemorySettingsRepository, createMemoryUserRepository } from "./helpers/memory";
 
 /**
- * IT-INF-01: en producción Express sirve el build de la SPA (una sola imagen)
+ * IT-INF-02: en producción Express sirve el build de la SPA (una sola imagen)
  * y devuelve el `index.html` en las rutas que no son de la API.
+ *
+ * Además, una ruta con extensión de archivo que no existe (un asset roto)
+ * responde 404 en vez de devolver el `index.html` (refs #4).
  */
 
 let distPath: string;
@@ -35,7 +38,7 @@ function buildApp(overrides: Record<string, string | undefined> = {}) {
   return createApp(env, deps, { loginRateLimit: false });
 }
 
-describe("IT-INF-01: Express sirve el build de la web", () => {
+describe("IT-INF-02: Express sirve el build de la web", () => {
   it("una ruta de la SPA (no /api ni /health) devuelve el index.html", async () => {
     const app = buildApp();
     const res = await request(app).get("/platos").expect(200);
@@ -85,6 +88,35 @@ describe("IT-INF-01: Express sirve el build de la web", () => {
     await request(app).get("/api/v1/health").expect(200);
     const res = await request(app).get("/platos").expect(404);
     expect(res.body.error.code).toBe("NOT_FOUND");
+  });
+
+  it("un asset que no existe responde 404, no el index.html (refs #4)", async () => {
+    const app = buildApp();
+    const res = await request(app).get("/assets/app-no-existe.js").expect(404);
+    expect(res.text).not.toContain('<div id="root">');
+    expect(res.body.error.code).toBe("NOT_FOUND");
+  });
+
+  it("cualquier ruta con extensión de archivo que no existe responde 404 (refs #4)", async () => {
+    const app = buildApp();
+    for (const ruta of [
+      "/assets/roto-abc123.css",
+      "/datos.json",
+      "/favicon.ico",
+      "/robots.txt",
+      "/manifest.webmanifest",
+    ]) {
+      const res = await request(app).get(ruta).expect(404);
+      expect(res.text).not.toContain('<div id="root">');
+      expect(res.body.error.code).toBe("NOT_FOUND");
+    }
+  });
+
+  it("una ruta de la SPA sin extensión sigue recibiendo el index.html (refs #4)", async () => {
+    const app = buildApp();
+    // Con punto pero sin extensión conocida: es una ruta del enrutador.
+    const res = await request(app).get("/platos.principal").expect(200);
+    expect(res.text).toContain('<div id="root">');
   });
 
   it("no se puede escapar de la raíz del build con ..", async () => {

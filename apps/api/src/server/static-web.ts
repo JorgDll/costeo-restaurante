@@ -10,6 +10,9 @@ import express, { type Express, type Request, type Response } from "express";
  * - Las rutas que empiezan por `/api` o `/health` nunca devuelven el
  *   `index.html`: son de la API y deben responder JSON (o 404 con el formato
  *   de errores de docs/API.md).
+ * - Las rutas con extensión de archivo que no existe (un asset roto)
+ *   tampoco reciben el `index.html`: responden 404. Si no, el navegador
+ *   interpretaría el HTML como el asset pedido (refs #4).
  * - Las demás rutas que no corresponden a un archivo del build devuelven el
  *   `index.html`, para que el enrutador del cliente (React Router) resuelva.
  * - Si el build no existe, la app responde un mensaje claro en vez de un 500
@@ -18,6 +21,49 @@ import express, { type Express, type Request, type Response } from "express";
 
 /** Prefijos que pertenecen a la API: nunca reciben el `index.html`. */
 const API_PREFIXES = ["/api", "/health"];
+
+/**
+ * Extensiones que delatan un archivo: si la ruta termina en una de ellas, es
+ * un archivo (un asset, un `.json`, un `.txt`…), no una ruta del enrutador
+ * del cliente. Un archivo que no existe debe responder 404, no el
+ * `index.html`: si no, un asset roto devuelve HTML y el navegador lo
+ * interpreta como JavaScript (refs #4).
+ */
+const FILE_EXTENSIONS = [
+  ".js",
+  ".mjs",
+  ".cjs",
+  ".css",
+  ".map",
+  ".json",
+  ".txt",
+  ".xml",
+  ".webmanifest",
+  ".svg",
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".webp",
+  ".avif",
+  ".ico",
+  ".woff",
+  ".woff2",
+  ".ttf",
+  ".eot",
+  ".otf",
+  ".pdf",
+  ".wasm",
+  ".html",
+];
+
+/** ¿La ruta parece la de un archivo (tiene extensión de archivo)? */
+export function looksLikeFilePath(path: string): boolean {
+  const lastSegment = path.slice(path.lastIndexOf("/") + 1);
+  const dot = lastSegment.lastIndexOf(".");
+  if (dot <= 0) return false;
+  return FILE_EXTENSIONS.includes(lastSegment.slice(dot).toLowerCase());
+}
 
 /** ¿La ruta es de la API (y por tanto no debe caer en la SPA)? */
 export function isApiPath(path: string): boolean {
@@ -88,6 +134,12 @@ export function mountStaticWeb(app: Express, options: StaticWebOptions): Express
     if (target !== null && existsSync(target) && !existsSync(join(target, "index.html"))) {
       // Es un archivo que existe pero no es el index: lo sirve express.static
       // (este middleware corre después), así que no lo interceptamos.
+      next();
+      return;
+    }
+    // Un archivo que no existe (un asset roto) no debe devolver el
+    // `index.html`: el navegador lo interpretaría como el asset pedido.
+    if (looksLikeFilePath(req.path)) {
       next();
       return;
     }
