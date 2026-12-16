@@ -276,7 +276,10 @@ Rutas de S1: `/ingredients`, `/ingredients/:id` (detalle, compras e historial), 
 | `MovementDialog` | `features/inventory/MovementDialog.tsx` | Diálogo para merma o ajuste. Se elige **qué pasó** en palabras de cocina (merma, el conteo falta, el conteo sobra) y la cantidad se escribe siempre en positivo: el sentido lo da el tipo, así nadie piensa en signos. Muestra "Stock ahora / Quedaría en" antes de guardar (decimal.js) y avisa en rojo "No alcanza: faltarían …". El `422` de BR-21b se explica con las cifras ("Hay 5,000 g de Carne de res y este movimiento sacaría 6,000 g…") y el `409` ofrece "Reactivar". |
 | `.stock-preview` | `features/inventory/inventory.css` | Bloque de dos columnas con el stock actual y el estimado, entre filetes como la vista previa de compra. |
 
-Rutas de S2: `/inventory` (lista) y `/inventory/:ingredientId` (detalle y kardex), visibles para ADMIN e INVENTARIO.
+| Centro de alertas | `features/alerts/AlertsPage.tsx` | Abre en las **activas**. Cada fila: el nombre del plato o ingrediente (enlace), el mensaje que dice qué pasó, el enlace de acción ("Ajustar el precio", "Registrar una compra"), tipo, desde cuándo, estado y, solo para ADMIN, si salió el correo ("No se envió" va en texto y color de aviso). Las resueltas quedan atenuadas con su fecha. Chips de estado (Activas, Resueltas, Todas) y de tipo (solo ADMIN: INVENTARIO solo recibe stock). Vacío: "Sin alertas activas". |
+| Contador de alertas | `features/alerts/AlertCountContext.tsx`, `NavCount.tsx` | Número en el ítem Alertas de la barra lateral y de la hoja móvil, y sobre "Más" en la barra inferior cuando Alertas queda en el menú. Un solo pedido a `/alerts/count` se refresca al navegar, al volver a la pestaña y cada 60 s con la pestaña visible; con cero no se muestra, y el texto oculto dice "3 alertas activas". No se muestra a RRHH. |
+
+Rutas de S2: `/inventory` (lista), `/inventory/:ingredientId` (detalle y kardex) y `/alerts` (centro de alertas), visibles para ADMIN e INVENTARIO (INVENTARIO solo ve alertas de stock).
 
 ### Agregados en S3 (RRHH y gastos fijos)
 
