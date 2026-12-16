@@ -55,7 +55,9 @@ export function Field({
           id={id}
           className="field__input"
           aria-invalid={!!error}
-          aria-describedby={error ? errorId : hint ? hintId : undefined}
+          aria-describedby={
+            [error && errorId, hint && hintId].filter(Boolean).join(" ") || undefined
+          }
           {...props}
         />
         {suffix && (
@@ -69,7 +71,7 @@ export function Field({
           {error}
         </p>
       )}
-      {hint && !error && (
+      {hint && (
         <p id={hintId} className="field__hint">
           {hint}
         </p>

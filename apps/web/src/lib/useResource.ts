@@ -1,4 +1,4 @@
-import { type DependencyList, useCallback, useEffect, useState } from "react";
+import { type DependencyList, useCallback, useEffect, useRef, useState } from "react";
 
 export interface Resource<T> {
   data: T | undefined;
@@ -10,6 +10,19 @@ export interface Resource<T> {
   setData: (value: T) => void;
 }
 
+export interface ResourceOptions {
+  /**
+   * Conservar los datos anteriores mientras se cargan los de otras
+   * dependencias (listas que cambian de orden o de búsqueda). Por defecto se
+   * descartan: en un detalle, los datos de otro id serían de otra cosa.
+   * Con `reload()` siempre se conservan.
+   *
+   * Si la carga falla y hay datos conservados, `error` y `data` llegan juntos:
+   * la pantalla debe avisar que lo que muestra puede estar desactualizado.
+   */
+  keepPrevious?: boolean;
+}
+
 /**
  * Carga de datos con sus cuatro estados (DESIGN.md §8: vacío, cargando,
  * error y con datos). Cancela la petición anterior si cambian las
@@ -18,15 +31,21 @@ export interface Resource<T> {
 export function useResource<T>(
   load: (signal: AbortSignal) => Promise<T>,
   deps: DependencyList,
+  options: ResourceOptions = {},
 ): Resource<T> {
   const [data, setData] = useState<T | undefined>(undefined);
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
   const [version, setVersion] = useState(0);
+  const lastVersion = useRef(version);
+  const keepPrevious = options.keepPrevious ?? false;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: las dependencias las declara quien llama.
   useEffect(() => {
     const controller = new AbortController();
+    const isReload = version !== lastVersion.current;
+    lastVersion.current = version;
+    if (!isReload && !keepPrevious) setData(undefined);
     setLoading(true);
     setError(null);
     load(controller.signal)

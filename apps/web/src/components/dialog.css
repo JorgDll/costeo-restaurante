@@ -7,7 +7,7 @@
   border-radius: var(--radius-container);
   background-color: var(--color-surface);
   color: var(--color-text);
-  box-shadow: 0 12px 32px oklch(0% 0 0 / 0.16);
+  box-shadow: var(--shadow-lg);
 }
 
 /* Contención de scroll bajo el modal (guía "prevent-page-scroll-under-modal-dialog") */
@@ -18,7 +18,7 @@
 .dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background-color: oklch(20% 0.01 60 / 0.45);
+  background-color: var(--color-scrim);
 }
 
 .dialog__panel {

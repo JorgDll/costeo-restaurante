@@ -1,4 +1,4 @@
-import { PURCHASE_FAMILY, type PurchaseUnit } from "@costeo/shared";
+import type { PurchaseUnit } from "@costeo/shared";
 import { Decimal as BaseDecimal } from "decimal.js";
 
 /**
@@ -55,20 +55,17 @@ export function previewPurchaseUnitCost(
   return total.div(qty.mul(PURCHASE_FACTOR[unit])).toFixed(4);
 }
 
-/** Unidad base a la que convierte una unidad de compra (BR-04). */
-export function baseUnitOf(unit: PurchaseUnit) {
-  return PURCHASE_FAMILY[unit];
-}
-
 export interface RecipePreviewLine {
   /** Cantidad neta escrita por la persona (unidad base). */
   quantity: string;
   /** Costo efectivo por unidad base que dio la API (BR-10); null si no tiene precio (BR-08). */
   effectiveUnitCost: string | null;
   /**
-   * Costo de la línea ya calculado por la API (con la precisión completa del
-   * costo guardado) cuando la línea no cambió: así la vista previa coincide
-   * con el valor oficial y solo se estiman las líneas nuevas o editadas.
+   * Costo de la línea ya calculado por la API cuando la línea no cambió. Así
+   * las líneas sin tocar aportan su valor oficial y solo se estiman las nuevas
+   * o editadas. El total estimado puede diferir unos centavos del oficial
+   * (la API redondea con el costo completo, aquí se suman líneas redondeadas):
+   * el valor que cuenta es el que devuelve la API al guardar.
    */
   savedLineCost?: string | null;
 }
@@ -143,9 +140,4 @@ export function marginLevel(
 ): MarginLevel {
   if (belowMinMargin) return "bad";
   return new Decimal(margin).lt(new Decimal(minMargin).add(5)) ? "warn" : "ok";
-}
-
-/** Comparación exacta de dos strings decimales (para ordenar en el cliente). */
-export function compareDecimal(a: string, b: string): number {
-  return new Decimal(a).cmp(b);
 }
