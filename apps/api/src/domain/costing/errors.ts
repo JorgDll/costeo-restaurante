@@ -1,5 +1,6 @@
 export type CostingRule =
   | "BR-02"
+  | "BR-03"
   | "BR-04"
   | "BR-05"
   | "BR-06"

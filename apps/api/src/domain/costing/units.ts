@@ -39,6 +39,20 @@ export function getConversionFactor(purchaseUnit: PurchaseUnit, baseUnit: BaseUn
   return new Decimal(FACTOR_TO_BASE[purchaseUnit]);
 }
 
+/**
+ * BR-03: una receta se expresa en la unidad base de su ingrediente. La unidad
+ * la envía el cliente (línea de receta): fallar aquí es un 400 citando la regla.
+ */
+export function assertBaseUnit(unit: BaseUnit, ingredientBaseUnit: BaseUnit): void {
+  if (unit !== ingredientBaseUnit) {
+    throw new CostingError(
+      "BR-03",
+      `La unidad de la receta debe ser ${ingredientBaseUnit}, la unidad base del ingrediente`,
+      "input",
+    );
+  }
+}
+
 export function convertToBaseUnit(
   quantity: DecimalInput,
   purchaseUnit: PurchaseUnit,
