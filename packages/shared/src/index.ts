@@ -8,6 +8,7 @@ export * from "./ingredients";
 export * from "./inventory";
 export * from "./orders";
 export * from "./permissions";
+export * from "./reports";
 export * from "./roles";
 export * from "./settings";
 export * from "./waste-reference";
