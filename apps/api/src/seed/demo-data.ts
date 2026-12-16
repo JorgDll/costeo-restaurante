@@ -35,16 +35,29 @@ const CARNES = "Proveedor Demo Carnes";
 const MARES = "Proveedor Demo Mariscos";
 const ABARROTES = "Proveedor Demo Abarrotes";
 
+/**
+ * Las ventas de la demo (seed/sales.ts) consumen unos 600 platos en dos meses: las
+ * compras se hacen por lotes de reposición `RESTOCK` veces mayores, con el mismo
+ * precio por unidad, para que el stock nunca falte. El camarón y el chile habanero
+ * no se reponen a propósito: dan las alertas iniciales de stock.
+ */
+const RESTOCK = 25;
+
+function scaled(value: string, factor: number): string {
+  return String(Math.round(Number(value) * 100 * factor) / 100);
+}
+
 /** Dos compras (hace 28 y 6 días) con el precio subiendo un poco. */
 function twoPurchases(
   quantity: string,
   unit: PurchaseUnit,
   older: string,
   newer: string,
+  restock = RESTOCK,
 ): DemoPurchase[] {
   return [
-    { daysAgo: 28, quantity, unit, totalPrice: older },
-    { daysAgo: 6, quantity, unit, totalPrice: newer },
+    { daysAgo: 28, quantity: scaled(quantity, restock), unit, totalPrice: scaled(older, restock) },
+    { daysAgo: 6, quantity: scaled(quantity, restock), unit, totalPrice: scaled(newer, restock) },
   ];
 }
 
@@ -217,7 +230,7 @@ export const DEMO_INGREDIENTS: readonly DemoIngredient[] = [
     // Stock actual = 10 000 g = mínimo: la demo muestra el ingrediente en alerta (BR-23).
     minStock: "10000",
     supplier: MARES,
-    purchases: twoPurchases("5", "KG", "70.00", "75.00"),
+    purchases: twoPurchases("5", "KG", "70.00", "75.00", 1),
   },
   {
     name: "Huevos",

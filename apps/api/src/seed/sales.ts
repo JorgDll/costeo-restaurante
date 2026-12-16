@@ -40,7 +40,10 @@ const MS_PER_DAY = 86_400_000;
 /** Panamá es UTC−5 todo el año. */
 const PANAMA_OFFSET_HOURS = 5;
 const MAX_LINES_PER_ORDER = 3;
-const MAX_PORTIONS_PER_LINE = 2;
+/** Un restaurante pequeño con servicio de almuerzo y cena: unas 15 a 20 órdenes al día. */
+const MIN_ORDERS_PER_DAY = 15;
+const MAX_ORDERS_PER_DAY = 20;
+const MAX_PORTIONS_PER_LINE = 4;
 
 export interface DemoSalesSummary {
   orders: number;
@@ -156,7 +159,7 @@ export async function seedDemoSales(
     }
     const invoice = await issueInvoice(sellDeps, options.actorId, order.number);
     summary.invoices += 1;
-    if (counter % 11 === 7) {
+    if (counter % 29 === 7) {
       await voidInvoice(sellDeps, invoice.number, "Error de captura (demo)");
       summary.voided += 1;
     }
@@ -166,9 +169,10 @@ export async function seedDemoSales(
     // Los lunes el local descansa (igual que las jornadas del personal).
     if (new Date(`${day}T00:00:00.000Z`).getUTCDay() === 1) continue;
     const random = rng(Number(day.replaceAll("-", "")));
-    const orders = 1 + Math.floor(random() * 3);
+    const orders =
+      MIN_ORDERS_PER_DAY + Math.floor(random() * (MAX_ORDERS_PER_DAY - MIN_ORDERS_PER_DAY + 1));
     for (let index = 0; index < orders; index += 1) {
-      await sell(saleInstant(day, index * 40), random, "billed");
+      await sell(saleInstant(day, index * 20), random, "billed");
     }
   }
 

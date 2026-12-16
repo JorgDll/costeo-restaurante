@@ -2,8 +2,14 @@ import { randomUUID } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "../generated/prisma/client";
+import { createPrismaAlertRepository } from "../src/modules/alerts/repository";
 import { createPrismaDishRepository } from "../src/modules/dishes/repository";
+import { createPrismaEmployeeRepository } from "../src/modules/employees/repository";
+import { createPrismaFixedExpenseRepository } from "../src/modules/fixed-expenses/repository";
 import { createPrismaIngredientRepository } from "../src/modules/ingredients/repository";
+import { createPrismaOrderRepository } from "../src/modules/orders/repository";
+import { createPrismaReportRepository } from "../src/modules/reports/repository";
+import { dashboard } from "../src/modules/reports/service";
 import { createPrismaSettingsRepository } from "../src/modules/settings/repository";
 import {
   DEMO_DISHES,
@@ -25,7 +31,7 @@ import { expectCoherentDemo } from "./helpers/seed-checks";
 
 const DATABASE_URL = process.env.DATABASE_URL ?? "";
 // La semilla ahora también toma órdenes, pasa a cocina y factura ~80 ventas por la API de servicios.
-const SEED_TIMEOUT_MS = 120_000;
+const SEED_TIMEOUT_MS = 300_000;
 
 async function probeDatabase(url: string): Promise<{ reachable: boolean; hasDemo: boolean }> {
   try {
@@ -197,6 +203,27 @@ describe.skipIf(!status.reachable || status.hasDemo)(
           fixedExpenses: 0,
         });
         expect(await count()).toEqual(afterFirst);
+
+        // AC-S4-08: el dashboard del mes en curso carga en menos de 2 s con la semilla completa.
+        if (afterFirst.orders > 0) {
+          const settings = createPrismaSettingsRepository(() => client, env.ALERT_EMAIL_TO);
+          const reportDeps = {
+            reports: createPrismaReportRepository(() => client),
+            employees: createPrismaEmployeeRepository(() => client),
+            fixedExpenses: createPrismaFixedExpenseRepository(() => client),
+            settings,
+            orders: createPrismaOrderRepository(() => client),
+            alerts: createPrismaAlertRepository(() => client),
+            clock: () => new Date(),
+          };
+          const started = performance.now();
+          const data = await dashboard(reportDeps);
+          const elapsed = performance.now() - started;
+          console.info(`AC-S4-08: dashboard con la semilla en ${elapsed.toFixed(0)} ms`);
+          expect(elapsed).toBeLessThan(2000);
+          expect(data.sales.invoices).toBeGreaterThan(0);
+          expect(data.alerts.active).toBeGreaterThan(0);
+        }
 
         await expectCoherentDemo({
           ingredients: createPrismaIngredientRepository(() => client),
