@@ -119,6 +119,12 @@ export function InvoiceSheet({ invoice }: { invoice: InvoiceDto }) {
         <span className="invoice__number">Factura #{invoice.number}</span>
         <span className="invoice__legend">{invoice.legend}</span>
       </header>
+      {voided && (
+        // Dentro de la hoja para que salga también al imprimir (BR-37).
+        <p className="invoice__void-mark">
+          ANULADA{invoice.voidReason ? ` · ${invoice.voidReason}` : ""}
+        </p>
+      )}
       <table className="invoice__lines">
         <caption className="sr-only">Platos facturados</caption>
         <thead>
@@ -153,8 +159,9 @@ export function InvoiceSheet({ invoice }: { invoice: InvoiceDto }) {
         </div>
         <div className="ledger__row">
           <dt>
+            {/* La factura guarda la tasa aplicada, no por qué: "exento" sin inventar el motivo. */}
             {invoice.taxExempt
-              ? "Impuesto: exento (el local no vende alcohol)"
+              ? "Impuesto: exento"
               : `Impuesto (${formatRate(invoice.taxRatePct)})`}
           </dt>
           <dd className="tabular">{formatMoney(invoice.taxAmount)}</dd>

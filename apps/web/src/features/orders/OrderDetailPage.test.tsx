@@ -41,7 +41,10 @@ describe("WT-ORD-02: detalle de la orden", () => {
     mockApi({
       "GET /orders/1043": { body: order() },
       "POST /orders/1043/send-to-kitchen": {
-        body: { ...order({ lines: [cooking()] }), alertsTriggered: [] },
+        body: {
+          ...order({ lines: [cooking()] }),
+          alertsTriggered: [{ type: "STOCK_BAJO", targetName: "Cebolla" }],
+        },
       },
     });
     renderPage();
@@ -54,6 +57,8 @@ describe("WT-ORD-02: detalle de la orden", () => {
     expect(await screen.findByText("En cocina", { selector: ".badge *, .badge" })).toBeVisible();
     expect(screen.getAllByText("$15.00").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Facturar" })).toBeInTheDocument();
+    // BR-23: las alertas de stock que activó el paso a cocina se avisan.
+    expect(screen.getByText("Cebolla quedó bajo el mínimo.")).toBeVisible();
   });
 
   it("BR-21b: si no alcanza dice cuánto falta y ofrece registrar la compra", async () => {

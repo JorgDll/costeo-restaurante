@@ -18,7 +18,13 @@ import { usePermission } from "../../lib/usePermission";
 import { useResource } from "../../lib/useResource";
 import { cancelLine, getOrder, issueInvoice } from "./api";
 import { LossDialog } from "./LossDialog";
-import { formatDateTime, inKitchen, pendingKitchen, summarizeLines } from "./labels";
+import {
+  describeTriggeredAlerts,
+  formatDateTime,
+  inKitchen,
+  pendingKitchen,
+  summarizeLines,
+} from "./labels";
 import { explainOrderError, OrderErrorNotice, type OrderProblem } from "./OrderErrorNotice";
 import { OrderLines } from "./OrderLines";
 import { OrderStatusBadge } from "./OrdersPage";
@@ -179,6 +185,8 @@ export function OrderDetailPage() {
             "En cocina",
             `${n} ${n === 1 ? "plato" : "platos"} en preparación; el inventario ya se descontó.`,
           );
+          const low = describeTriggeredAlerts(sent.alertsTriggered);
+          if (low) toast("warning", "Stock bajo", low);
         }}
       />
       <LossDialog

@@ -7,6 +7,7 @@ import type {
   OrderDto,
   OrderLineInput,
   OrderStatus,
+  Paginated,
 } from "@costeo/shared";
 import { apiGet, apiSend } from "../../lib/api";
 import { fetchAllPages, MAX_PAGE_SIZE } from "../../lib/pagination";
@@ -14,13 +15,34 @@ import { type Dish, hasPricing, listDishes, type PricedDish } from "../dishes/ap
 
 /** Cliente de los endpoints de órdenes, cocina y facturas (docs/API.md, S4). */
 
-/** Órdenes, de la más reciente a la más antigua. Sin estado, todas. */
-export function listOrders(status: OrderStatus | undefined, signal?: AbortSignal) {
-  return fetchAllPages<OrderDto>((page) => {
-    const params = new URLSearchParams({ page: String(page), pageSize: String(MAX_PAGE_SIZE) });
-    if (status) params.set("status", status);
-    return `/orders?${params}`;
-  }, signal);
+/** Filas por página en las listas con historial (órdenes y facturas). */
+export const LIST_PAGE_SIZE = 50;
+
+function pageQuery(status: string | undefined, page: number): URLSearchParams {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(LIST_PAGE_SIZE) });
+  if (status) params.set("status", status);
+  return params;
+}
+
+/** Una página de órdenes, de la más reciente a la más antigua. Sin estado, todas. */
+export function listOrders(
+  status: OrderStatus | undefined,
+  page: number,
+  signal?: AbortSignal,
+): Promise<Paginated<OrderDto>> {
+  return apiGet<Paginated<OrderDto>>(`/orders?${pageQuery(status, page)}`, signal);
+}
+
+/**
+ * Todas las órdenes abiertas, para la cocina. Son las del servicio en curso
+ * (decenas, no el historial): se piden completas, con el tope defensivo de
+ * `fetchAllPages`.
+ */
+export function listOpenOrders(signal?: AbortSignal): Promise<OrderDto[]> {
+  return fetchAllPages<OrderDto>(
+    (page) => `/orders?status=ABIERTA&page=${page}&pageSize=${MAX_PAGE_SIZE}`,
+    signal,
+  );
 }
 
 export function getOrder(number: number, signal?: AbortSignal): Promise<OrderDto> {
@@ -64,15 +86,13 @@ export function issueInvoice(orderNumber: number): Promise<InvoiceDto> {
   return apiSend<InvoiceDto>("POST", `/orders/${orderNumber}/invoice`, {});
 }
 
+/** Una página de facturas, de la más reciente a la más antigua. */
 export function listInvoices(
   status: InvoiceStatus | undefined,
+  page: number,
   signal?: AbortSignal,
-): Promise<InvoiceSummaryDto[]> {
-  return fetchAllPages<InvoiceSummaryDto>((page) => {
-    const params = new URLSearchParams({ page: String(page), pageSize: String(MAX_PAGE_SIZE) });
-    if (status) params.set("status", status);
-    return `/invoices?${params}`;
-  }, signal);
+): Promise<Paginated<InvoiceSummaryDto>> {
+  return apiGet<Paginated<InvoiceSummaryDto>>(`/invoices?${pageQuery(status, page)}`, signal);
 }
 
 export function getInvoice(number: number, signal?: AbortSignal): Promise<InvoiceDto> {

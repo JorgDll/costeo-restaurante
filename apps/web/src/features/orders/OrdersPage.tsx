@@ -14,9 +14,10 @@ import {
 } from "../../components";
 import { describeError } from "../../lib/errors";
 import { usePermission } from "../../lib/usePermission";
-import { useResource } from "../../lib/useResource";
 import { listOrders } from "./api";
+import { LoadMore } from "./LoadMore";
 import { formatDateTime, formatTime, summarizeLines } from "./labels";
+import { usePagedList } from "./usePagedList";
 import "./orders.css";
 
 const FILTERS: { value: OrderStatus | undefined; label: string }[] = [
@@ -33,16 +34,14 @@ export function OrdersPage() {
   const navigate = useNavigate();
   const canTake = usePermission("orders", "write");
   const [status, setStatus] = useState<OrderStatus | undefined>("ABIERTA");
-  const orders = useResource((signal) => listOrders(status, signal), [status], {
-    keepPrevious: true,
-  });
-  const data = orders.data;
+  const orders = usePagedList((page, signal) => listOrders(status, page, signal), [status]);
+  const data = orders.items;
 
   return (
     <div className="page">
       <PageHeader
         title="Órdenes"
-        description={data ? describeList(data, status) : "Lo que se pidió en cada mesa."}
+        description={data ? describeList(orders.total, status) : "Lo que se pidió en cada mesa."}
         actions={
           canTake && (
             <Button icon={<Plus size={16} />} onClick={() => navigate("/orders/new")}>
@@ -135,6 +134,7 @@ export function OrdersPage() {
           ]}
         />
       )}
+      <LoadMore list={orders} what="órdenes" />
     </div>
   );
 }
@@ -150,8 +150,8 @@ export function OrderStatusBadge({ order }: { order: OrderDto }) {
   return <Badge variant="info">Abierta</Badge>;
 }
 
-function describeList(orders: OrderDto[], status: OrderStatus | undefined): string {
-  const n = orders.length;
+/** Con el total del servidor, no con lo cargado: la lista llega por páginas. */
+function describeList(n: number, status: OrderStatus | undefined): string {
   if (status === "ABIERTA") {
     return n === 1 ? "1 orden abierta." : `${n} órdenes abiertas.`;
   }

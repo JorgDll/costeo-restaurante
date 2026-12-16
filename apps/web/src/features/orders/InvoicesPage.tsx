@@ -1,5 +1,4 @@
-import type { InvoiceStatus, InvoiceSummaryDto } from "@costeo/shared";
-import Decimal from "decimal.js";
+import type { InvoiceStatus } from "@costeo/shared";
 import { Receipt } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -14,9 +13,10 @@ import {
 } from "../../components";
 import { describeError } from "../../lib/errors";
 import { formatMoney } from "../../lib/format";
-import { useResource } from "../../lib/useResource";
 import { listInvoices } from "./api";
+import { LoadMore } from "./LoadMore";
 import { formatDateTime } from "./labels";
+import { usePagedList } from "./usePagedList";
 import "./orders.css";
 
 const FILTERS: { value: InvoiceStatus | undefined; label: string }[] = [
@@ -28,16 +28,16 @@ const FILTERS: { value: InvoiceStatus | undefined; label: string }[] = [
 /** Facturas simuladas (S4, solo ADMIN): la más reciente primero. */
 export function InvoicesPage() {
   const [status, setStatus] = useState<InvoiceStatus | undefined>(undefined);
-  const invoices = useResource((signal) => listInvoices(status, signal), [status], {
-    keepPrevious: true,
-  });
-  const data = invoices.data;
+  const invoices = usePagedList((page, signal) => listInvoices(status, page, signal), [status]);
+  const data = invoices.items;
 
   return (
     <div className="page">
       <PageHeader
         title="Facturas"
-        description={data ? describeList(data) : "Lo que se cobró, con su impuesto."}
+        description={
+          data ? describeList(invoices.total, status) : "Lo que se cobró, con su impuesto."
+        }
       />
 
       <fieldset className="filter-chips">
@@ -124,17 +124,21 @@ export function InvoicesPage() {
           ]}
         />
       )}
+      <LoadMore list={invoices} what="facturas" />
     </div>
   );
 }
 
-function describeList(invoices: InvoiceSummaryDto[]): string {
-  const issued = invoices.filter((i) => i.status === "EMITIDA");
-  if (invoices.length === 0) return "Sin facturas.";
-  const total = issued.reduce((sum, i) => sum.plus(i.total), new Decimal(0)).toFixed(2);
-  const voided = invoices.length - issued.length;
-  const base = `${issued.length} ${issued.length === 1 ? "emitida" : "emitidas"} por ${formatMoney(total)}`;
-  return voided > 0
-    ? `${base} · ${voided} ${voided === 1 ? "anulada (no cuenta" : "anuladas (no cuentan"} como venta).`
-    : `${base}.`;
+/**
+ * Cuántas hay según el servidor (la lista llega por páginas). Las ventas del
+ * periodo las suma el reporte, no esta lista.
+ */
+function describeList(n: number, status: InvoiceStatus | undefined): string {
+  if (n === 0) return "Sin facturas.";
+  const word = n === 1 ? "factura" : "facturas";
+  if (status === "EMITIDA") return `${n} ${word} ${n === 1 ? "emitida" : "emitidas"}.`;
+  if (status === "ANULADA") {
+    return `${n} ${word} ${n === 1 ? "anulada: no cuenta" : "anuladas: no cuentan"} como venta.`;
+  }
+  return `${n} ${word}. Las anuladas no cuentan como venta.`;
 }

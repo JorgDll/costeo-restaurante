@@ -14,9 +14,9 @@ import {
 import { describeError } from "../../lib/errors";
 import { usePermission } from "../../lib/usePermission";
 import { useResource } from "../../lib/useResource";
-import { listOrders } from "./api";
+import { listOpenOrders } from "./api";
 import { LossDialog } from "./LossDialog";
-import { formatTime, inKitchen, pendingKitchen } from "./labels";
+import { describeTriggeredAlerts, formatTime, inKitchen, pendingKitchen } from "./labels";
 import { LineStatusBadge } from "./OrderLines";
 import { SendToKitchenDialog } from "./SendToKitchenDialog";
 import "./orders.css";
@@ -35,7 +35,7 @@ interface LossTarget {
 export function KitchenPage() {
   const { toast } = useToast();
   const canCook = usePermission("kitchen", "write");
-  const orders = useResource((signal) => listOrders("ABIERTA", signal), [], {
+  const orders = useResource((signal) => listOpenOrders(signal), [], {
     keepPrevious: true,
   });
   const [sending, setSending] = useState<OrderDto | null>(null);
@@ -158,6 +158,8 @@ export function KitchenPage() {
           setSending(null);
           replace(sent);
           toast("success", `Orden #${sent.number} en cocina`, "El inventario ya se descontó.");
+          const low = describeTriggeredAlerts(sent.alertsTriggered);
+          if (low) toast("warning", "Stock bajo", low);
         }}
       />
       <LossDialog

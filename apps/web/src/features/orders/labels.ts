@@ -81,6 +81,23 @@ export function summarizeLines(order: OrderDto): string {
   return parts.length > 0 ? parts.join(" · ") : "Sin platos";
 }
 
+/**
+ * Frase para el aviso tras pasar a cocina con las alertas de stock que se
+ * activaron (BR-23), p. ej. "Cebolla quedó bajo el mínimo". La API manda
+ * `AlertDto`; se lee con cuidado porque el contrato lo declara `unknown[]`.
+ */
+export function describeTriggeredAlerts(alerts: readonly unknown[]): string | null {
+  const names = alerts.flatMap((alert) => {
+    if (typeof alert !== "object" || alert === null) return [];
+    const name = (alert as { targetName?: unknown }).targetName;
+    return typeof name === "string" && name !== "" ? [name] : [];
+  });
+  if (names.length === 0) return null;
+  if (names.length === 1) return `${names[0]} quedó bajo el mínimo.`;
+  const last = names[names.length - 1];
+  return `${names.slice(0, -1).join(", ")} y ${last} quedaron bajo el mínimo.`;
+}
+
 export function pendingKitchen(order: OrderDto): number {
   return order.lines.filter((l) => l.status === "TOMADA").length;
 }

@@ -25,7 +25,7 @@ describe("WT-FAC-01: factura simulada", () => {
 
     const sheet = await screen.findByRole("article", { name: "Factura 877" });
     expect(sheet).toHaveTextContent("Documento simulado, sin valor fiscal");
-    expect(within(sheet).getByText("Impuesto: exento (el local no vende alcohol)")).toBeVisible();
+    expect(within(sheet).getByText("Impuesto: exento")).toBeVisible();
     expect(within(sheet).getAllByText("$15.00").length).toBeGreaterThan(0);
   });
 
@@ -74,20 +74,41 @@ describe("WT-FAC-01: factura simulada", () => {
     });
   });
 
-  it("la lista resume lo emitido y deja fuera las anuladas", async () => {
-    mockApi({
-      "GET /invoices": {
-        body: paged([
-          invoice({ number: 878, total: "20.00" }),
-          invoice({ status: "ANULADA", voidReason: "Error" }),
-        ]),
-      },
+  it("la lista pide una página a la vez, cuenta con el total del servidor y carga más a demanda", async () => {
+    const user = userEvent.setup();
+    const api = mockApi({
+      "GET /invoices": (call) =>
+        call.query.get("page") === "1"
+          ? { body: { ...paged([invoice({ number: 878, total: "20.00" })]), total: 2 } }
+          : {
+              body: {
+                ...paged([invoice({ status: "ANULADA", voidReason: "Error" })]),
+                page: 2,
+                total: 2,
+              },
+            },
     });
     renderRoute(<InvoicesPage />, "/invoices", "/invoices");
 
     expect(
-      await screen.findByText("1 emitida por $20.00 · 1 anulada (no cuenta como venta)."),
+      await screen.findByText("2 facturas. Las anuladas no cuentan como venta."),
     ).toBeVisible();
     expect(screen.getByRole("link", { name: "#878" })).toHaveAttribute("href", "/invoices/878");
+    expect(api.calls[0]?.query.get("pageSize")).toBe("50");
+    expect(screen.getByText("1 de 2")).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Ver más facturas" }));
+    expect(await screen.findByRole("link", { name: "#877" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Ver más facturas" })).not.toBeInTheDocument();
+    expect(api.calls.map((c) => c.query.get("page"))).toEqual(["1", "2"]);
+  });
+
+  it("BR-37: la hoja anulada lleva la marca ANULADA, que también sale impresa", async () => {
+    mockApi({
+      "GET /invoices/877": { body: invoice({ status: "ANULADA", voidReason: "Error de mesa" }) },
+    });
+    renderDetail();
+    const sheet = await screen.findByRole("article", { name: "Factura 877" });
+    expect(within(sheet).getByText("ANULADA · Error de mesa")).toBeVisible();
   });
 });
