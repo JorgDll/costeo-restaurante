@@ -36,7 +36,7 @@
 | `facturacion` | S4 | A | `opencode-go/glm-5.4` | platos-api, inventario | 🟡 | Órdenes con ciclo de vida (BR-21a): tomar, cancelar, pasar a cocina (salida de inventario + congelado), pérdidas; factura desde la orden con impuesto según alcohol; anulación → pérdida; vista de cocina; reporte de pérdidas |
 | `reportes` | S4 | A | `opencode-go/kimi-k3.1-pro` | facturacion, rrhh, gastos-fijos | 🟡 | Costo operativo, rentabilidad, dashboard con Chart.js |
 | `exportacion` | S4 | M | `opencode-go/glm-5.3` | reportes | 🟡 | Excel (ExcelJS) y PDF (PDFKit), prueba de totales |
-| `semilla-demo` | S4 | B | `opencode/deepseek-v4.1-flash-free` | esquema-bd | 🟡 | "Fonda La Tinaja Demo" según DATABASE §7 |
+| `semilla-demo` | S4 | B | `opencode/deepseek-v4.1-flash-free` | esquema-bd | 🟡 | "Fonda La Tinaja Demo" según DATABASE §7. La imagen debe crear el primer ADMIN con `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` al arrancar (hoy el compose las recibe pero nada las usa) |
 | `deploy-fedora` | Infra | M | Claude Code · Sonnet 5.5 | contenedor | 🟡 | Quadlet en red `apps`, rol/BD `costeo` en Postgres, `.env` con SMTP de Stalwart (ver ARCHITECTURE §6), proxy `https://costeo.home.tessdra.com` en NPM con el certificado comodín `*.home.tessdra.com` existente, monitor en Uptime Kuma y tarjeta en Homepage. Stalwart y el webmail ya están instalados. Requiere SSH: lo supervisa Jorge. Variable `TRUST_PROXY` (Express `trust proxy`) para que el límite de login cuente la IP real detrás de NPM |
 | `diagramas-finales` | Entrega | B | coordinador | todas | 🟡 | Exportar los Mermaid a PNG y actualizarlos si hubo cambios |
 | `presentacion` | Entrega | M | coordinador | todas | 🟡 | ≤ 5 láminas: arquitectura original + final, specs, AI log, README, demo |
