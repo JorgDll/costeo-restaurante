@@ -3,6 +3,7 @@ import ExcelJS from "exceljs";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { groupThousands } from "../src/modules/reports/export";
+import { crearPlatoActivo } from "./helpers/dishes";
 import { crearEmpleado } from "./helpers/hr";
 import { ordersScenario } from "./helpers/orders";
 
@@ -345,6 +346,50 @@ describe("IT-S4-03: costo operativo, rentabilidad y dashboard", () => {
     ]) {
       expect(text).toContain(groupThousands(value));
     }
+  });
+
+  it("un plato llamado =1+1 queda como texto en el xlsx, no como fórmula", async () => {
+    const s = await escenarioDeReportes();
+    s.setNow(DEC_10);
+    const id = await crearPlatoActivo(s.app, s.admin, "=1+1", [
+      { ingredientId: s.cebolla, quantity: "10" },
+    ]);
+    const order = await inKitchen(s, DEC_10, [{ dishId: id, portions: 1 }]);
+    await invoice(s, order.number);
+    const res = await get(s, "/profitability/export?format=xlsx&from=2026-12-01&to=2026-12-31")
+      .buffer(true)
+      .parse(binary as never);
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(res.body as never);
+    const cell = book
+      .getWorksheet("Rentabilidad")
+      ?.getRows(1, 20)
+      ?.flatMap((row) => row.values as unknown[])
+      .find(
+        (value) => typeof value === "object" && value !== null && "formula" in (value as object),
+      );
+    expect(cell).toBeUndefined();
+    const rows = (book.getWorksheet("Rentabilidad")?.getSheetValues() ?? []).filter(
+      Array.isArray,
+    ) as unknown[][];
+    expect(rows.find((row) => row[1] === "=1+1")?.[2]).toBe(1);
+  });
+
+  it("BR-40 ambos archivos explican que los montos se redondean por separado", async () => {
+    const s = await escenarioDeReportes();
+    const pdf = await get(s, "/operating-cost/export?format=pdf&month=2026-12")
+      .buffer(true)
+      .parse(binary as never);
+    expect(pdfText(pdf.body as Uint8Array)).toContain("redondea");
+    const xlsx = await get(s, "/profitability/export?format=xlsx&from=2026-12-01&to=2026-12-31")
+      .buffer(true)
+      .parse(binary as never);
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(xlsx.body as never);
+    const rows = (book.getWorksheet("Rentabilidad")?.getSheetValues() ?? []).filter(
+      Array.isArray,
+    ) as unknown[][];
+    expect(rows.some((row) => String(row[1]).includes("redondea"))).toBe(true);
   });
 
   it("el nombre del archivo usa el rango si no es un mes completo", async () => {

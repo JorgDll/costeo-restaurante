@@ -50,7 +50,16 @@ export function monthLabel(month: string): string {
   return `${MONTHS[Number(number) - 1] ?? month} de ${year}`;
 }
 
+/**
+ * Excepción documentada a BR-02: el xlsx guarda los montos como número de Excel
+ * (IEEE 754) para que se puedan sumar y dar formato. El valor ya viene redondeado
+ * a 2 decimales (1 en porcentajes) por la API, así que `Number()` no pierde nada
+ * dentro de ese rango; ningún cálculo se hace aquí (los totales salen del DTO).
+ */
 const num = (value: string) => Number(value);
+
+export const ROUNDING_NOTE =
+  "Cada monto se redondea a centavos por separado, así que una suma de filas puede diferir un centavo del total.";
 const pctOrDash = (value: string | null) => (value === null ? "—" : `${value} %`);
 
 // ---------------------------------------------------------------------------
@@ -119,6 +128,7 @@ export async function profitabilityXlsx(report: ProfitabilityDto): Promise<Buffe
   total.getCell(6).numFmt = PCT_FORMAT;
   sheet.addRow([]);
   sheet.addRow([`Facturas emitidas: ${report.invoices}`]);
+  sheet.addRow([ROUNDING_NOTE]);
   return toBuffer(workbook);
 }
 
@@ -154,6 +164,8 @@ export async function operatingCostXlsx(report: OperatingCostDto): Promise<Buffe
   money("Compras del mes", report.info.purchasesInMonth);
   money("Ventas sin impuesto", report.info.salesWithoutTax);
   money("Pérdidas del mes", report.info.losses);
+  sheet.addRow([]);
+  sheet.addRow([ROUNDING_NOTE]);
   return toBuffer(workbook);
 }
 
@@ -201,9 +213,21 @@ function pdfRow(
   columns: readonly Column[],
   cells: readonly string[],
   bold = false,
+  repeatHeader = false,
 ): void {
   const startX = doc.page.margins.left;
-  if (doc.y > doc.page.height - doc.page.margins.bottom - 24) doc.addPage();
+  if (doc.y > doc.page.height - doc.page.margins.bottom - 24) {
+    doc.addPage();
+    // La tabla sigue en la página nueva: se repite el encabezado para no perder las columnas.
+    if (repeatHeader) {
+      pdfRow(
+        doc,
+        columns,
+        columns.map((column) => column.header),
+        true,
+      );
+    }
+  }
   const y = doc.y;
   doc.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(10);
   let x = startX;
@@ -234,8 +258,8 @@ function pdfTable(
     .moveTo(doc.page.margins.left, doc.y - 2)
     .lineTo(doc.page.margins.left + columns.reduce((sum, c) => sum + c.width, 0), doc.y - 2)
     .stroke("#999999");
-  for (const row of rows) pdfRow(doc, columns, row);
-  if (total !== undefined) pdfRow(doc, columns, total, true);
+  for (const row of rows) pdfRow(doc, columns, row, false, true);
+  if (total !== undefined) pdfRow(doc, columns, total, true, true);
 }
 
 export function profitabilityPdf(report: ProfitabilityDto): Promise<Buffer> {
@@ -273,6 +297,8 @@ export function profitabilityPdf(report: ProfitabilityDto): Promise<Buffer> {
       pctOrDash(report.marginPct),
     ],
   );
+  doc.moveDown();
+  doc.font("Helvetica").fontSize(8).fillColor("#555555").text(ROUNDING_NOTE);
   return collect(doc);
 }
 
@@ -317,5 +343,7 @@ export function operatingCostPdf(report: OperatingCostDto): Promise<Buffer> {
     ["Ventas sin impuesto", groupThousands(report.info.salesWithoutTax)],
     ["Pérdidas del mes", groupThousands(report.info.losses)],
   ]);
+  doc.moveDown();
+  doc.font("Helvetica").fontSize(8).fillColor("#555555").text(ROUNDING_NOTE);
   return collect(doc);
 }
