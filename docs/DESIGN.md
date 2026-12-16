@@ -292,6 +292,20 @@ Rutas de S2: `/inventory` (lista), `/inventory/:ingredientId` (detalle y kardex)
 
 Rutas de S3: `/employees` (lista, alta y filtros), `/employees/:id` (detalle, horas del mes y corrección de jornadas), `/payroll` (planilla del mes con su cuenta y el cálculo por empleado) y `/expenses` (gastos fijos y total del mes).
 
+### Agregados en S4 (órdenes, cocina y facturas)
+
+| Pieza | Ubicación | Descripción |
+|-------|-----------|-------------|
+| Tomar la orden | `features/orders/OrderComposer.tsx` | Comanda en dos columnas: la carta (mosaicos con nombre, categoría y precio; buscador sin tildes) y el ticket con +/− por plato, quitar y el total estimado con doble raya. Solo ofrece platos activos con costo completo (BR-36) y dice cuántos quedaron fuera, con enlace a Platos. En móvil el ticket va debajo y una barra fija sobre la navegación muestra "2 porciones · $9.00" con "Ver orden". La usan `/orders/new` y `/orders/:number/add`. |
+| Detalle de la orden | `features/orders/OrderDetailPage.tsx`, `OrderLines.tsx` | Líneas con estado en texto y color (Tomada, En cocina, Facturada, Cancelada, Pérdida) y la acción que corresponde: "Cancelar" en las tomadas (sin confirmación: no cuesta nada) y "Marcar pérdida" en las de cocina. ADMIN ve el importe con el precio congelado (antes de cocina: "Se fija al pasar a cocina"); INVENTARIO ve el costo, nunca el precio (BR-42). "Facturar" aparece solo sin líneas tomadas; si las hay, un aviso explica qué hacer primero (BR-34). |
+| `SendToKitchenDialog` | `features/orders/SendToKitchenDialog.tsx` | Confirmación antes de pasar a cocina: lista lo que entra y avisa que se descuenta el inventario y ya no se puede cancelar. |
+| `LossDialog` | `features/orders/LossDialog.tsx` | Motivo en palabras de sala (el cliente se fue, cambió de plato, lo devolvió, no pagó, otro); "Otro motivo" exige nota. Recuerda que el inventario no vuelve. |
+| `OrderErrorNotice` | `features/orders/OrderErrorNotice.tsx` | Traduce los `422`/`409` de órdenes: `BR-21b` → "Cebolla: faltan 40 g (hay 1,000 g)" con "Registrar compra" (nunca un stock negativo); `BR-36` → plato desactivado o con costo incompleto ("falta el precio de Culantro") con enlace a la receta; `409` → la orden ya está cerrada; lo demás, el mensaje llano de la API. |
+| Vista de cocina | `features/orders/KitchenPage.tsx` | Tablero de comandas (filete superior grueso, como el papel de la comanda): órdenes abiertas con algo por preparar, de la más antigua a la más reciente, con "Pasar a cocina (n)" y "Pérdida" por línea. "Actualizar" recarga sin perder la vista. |
+| Factura | `features/orders/InvoiceDetailPage.tsx` (`InvoiceSheet`) | Hoja imprimible que se lee como la cuenta del plato: líneas, subtotal, impuesto con su tasa ("Impuesto (7 %)") o "exento (el local no vende alcohol)", y total con doble raya; leyenda "Documento simulado, sin valor fiscal". "Imprimir" usa `window.print()` y la hoja de estilo de impresión oculta la navegación y los botones. "Anular" pide motivo y explica que no se borra, sale de las ventas y el inventario no vuelve; la anulada queda con los totales tachados y el motivo arriba (BR-37). |
+
+Rutas de S4: `/orders` (lista con chips Abiertas, Cerradas y Todas), `/orders/new`, `/orders/:number` (módulo `kitchen`: INVENTARIO llega desde la cocina), `/orders/:number/add`, `/kitchen`, `/invoices` y `/invoices/:number` (módulo `invoicing`, solo ADMIN; "Facturas" en la navegación).
+
 ### Uso
 
 ```tsx
