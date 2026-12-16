@@ -23,7 +23,9 @@ export type IngredientChange =
   /** La merma (BR-10, BR-11): cambia el costo efectivo de las recetas que lo usan. */
   | "waste"
   /** El stock mínimo (BR-23): cambia el umbral de la alerta de stock. */
-  | "minStock";
+  | "minStock"
+  /** Se activó o desactivó (BR-45): un ingrediente desactivado no genera alertas de stock. */
+  | "active";
 
 /** Lo que un suscriptor devolvió al procesar un evento. */
 export interface IngredientEventOutcome {

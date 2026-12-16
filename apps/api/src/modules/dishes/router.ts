@@ -7,6 +7,8 @@ import {
 import { type Request, type RequestHandler, Router } from "express";
 import { z } from "zod";
 import { authenticatedActor, requirePermission } from "../../middleware/auth";
+import { describeErrorForLog } from "../../middleware/errors";
+import type { DishChange, DishEvents } from "./events";
 import {
   createDish,
   type DishServiceDeps,
@@ -28,7 +30,7 @@ const idParamSchema = z.object({ id: z.uuid({ error: "Debe ser un UUID válido."
  * según el rol (AC-AUTH-04).
  */
 export function createDishesRouter(
-  deps: DishServiceDeps & { requireAuth: RequestHandler },
+  deps: DishServiceDeps & { requireAuth: RequestHandler; events?: DishEvents | undefined },
 ): Router {
   const router = Router();
   router.use(deps.requireAuth);
@@ -38,6 +40,15 @@ export function createDishesRouter(
     settings: deps.settings,
   };
   const viewer = (req: Request) => authenticatedActor(req).role;
+  /** Tras guardar: el suscriptor (alertas de margen, BR-22) no puede romper una escritura ya confirmada. */
+  const notify = async (dishId: string, changes: readonly DishChange[]) => {
+    if (changes.length === 0) return;
+    try {
+      await deps.events?.onDishChanged?.({ dishId, changes });
+    } catch (error) {
+      console.error("[dishes] onDishChanged falló tras el commit:", describeErrorForLog(error));
+    }
+  };
 
   router.get("/", requirePermission("dish_cost", "read"), async (req, res) => {
     const query = dishListQuerySchema.parse(req.query);
@@ -57,13 +68,20 @@ export function createDishesRouter(
   router.patch("/:id", requirePermission("sale_pricing", "write"), async (req, res) => {
     const { id } = idParamSchema.parse(req.params);
     const input = dishUpdateSchema.parse(req.body);
-    res.json(await updateDish(service, viewer(req), id, input));
+    const dish = await updateDish(service, viewer(req), id, input);
+    await notify(id, [
+      ...(input.salePrice === undefined ? [] : (["salePrice"] as const)),
+      ...(input.active === undefined ? [] : (["active"] as const)),
+    ]);
+    res.json(dish);
   });
 
   router.put("/:id/recipe", requirePermission("recipes", "write"), async (req, res) => {
     const { id } = idParamSchema.parse(req.params);
     const input = recipeReplaceSchema.parse(req.body);
-    res.json(await replaceRecipe(service, viewer(req), id, input));
+    const dish = await replaceRecipe(service, viewer(req), id, input);
+    await notify(id, ["recipe"]);
+    res.json(dish);
   });
 
   return router;

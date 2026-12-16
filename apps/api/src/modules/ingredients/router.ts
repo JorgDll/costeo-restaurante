@@ -1,4 +1,5 @@
 import {
+  filterAlertsForRole,
   ingredientCreateSchema,
   ingredientUpdateSchema,
   purchaseCreateSchema,
@@ -57,7 +58,12 @@ export function createIngredientsRouter(deps: {
   router.patch("/:id", requirePermission("ingredients_inventory", "write"), async (req, res) => {
     const { id } = idParamSchema.parse(req.params);
     const input = ingredientUpdateSchema.parse(req.body);
-    res.json(await updateIngredient(deps.ingredients, deps.events, id, input));
+    const updated = await updateIngredient(deps.ingredients, deps.events, id, input);
+    // BR-42: INVENTARIO no se entera de las alertas de margen.
+    res.json({
+      ...updated,
+      alertsTriggered: filterAlertsForRole(authenticatedActor(req).role, updated.alertsTriggered),
+    });
   });
 
   router.delete("/:id", requirePermission("ingredients_inventory", "write"), async (req, res) => {
@@ -84,17 +90,13 @@ export function createIngredientsRouter(deps: {
       const input = purchaseCreateSchema.parse(req.body);
       // `requireAuth` (router.use) ya garantizó el actor; el guard tipado vive
       // una sola vez en `authenticatedActor` (refs #6).
-      res
-        .status(201)
-        .json(
-          await registerPurchase(
-            deps.ingredients,
-            deps.events,
-            id,
-            authenticatedActor(req).id,
-            input,
-          ),
-        );
+      const actor = authenticatedActor(req);
+      const registered = await registerPurchase(deps.ingredients, deps.events, id, actor.id, input);
+      // BR-42: INVENTARIO no se entera de las alertas de margen.
+      res.status(201).json({
+        ...registered,
+        alertsTriggered: filterAlertsForRole(actor.role, registered.alertsTriggered),
+      });
     },
   );
 

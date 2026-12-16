@@ -420,3 +420,27 @@ export async function affectedDishesOf(
     return { id: dish.id, name: dish.name, ...costFields(priced.pricing) };
   });
 }
+
+/** Margen vigente de un plato frente al mínimo configurado, para evaluar su alerta (BR-22). */
+export interface DishMargin {
+  readonly dish: DishRecord;
+  /** Margen en % (BR-17); `null` si el costo está incompleto (BR-08). */
+  readonly marginPct: Decimal | null;
+  readonly minMarginPct: string;
+}
+
+/**
+ * Margen de varios platos con los precios vigentes, en una sola lectura de
+ * costos. Lo usa `alertas` tras un cambio de precio, receta o configuración.
+ */
+export async function dishMarginsOf(
+  deps: DishServiceDeps,
+  dishes: readonly DishRecord[],
+): Promise<DishMargin[]> {
+  if (dishes.length === 0) return [];
+  const context = await pricingContext(deps, dishes);
+  return dishes.map((dish) => {
+    const priced = priceDish(dish, context);
+    return { dish, marginPct: priced.pricing.marginPct, minMarginPct: priced.minMarginPct };
+  });
+}

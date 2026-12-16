@@ -1,6 +1,8 @@
 import type { Env } from "./config/env";
 import { type Clock, systemClock } from "./lib/clock";
 import { getPrisma } from "./lib/prisma";
+import type { AlertNotifier } from "./modules/alerts/notifier";
+import { type AlertRepository, createPrismaAlertRepository } from "./modules/alerts/repository";
 import { createPrismaDishRepository, type DishRepository } from "./modules/dishes/repository";
 import {
   createPrismaEmployeeRepository,
@@ -43,6 +45,13 @@ export interface AppDeps {
   /** Reloj de la app (día de Panamá, BR-27). Las pruebas lo fijan. */
   clock: Clock;
   /**
+   * Alertas de margen y stock (S2, BR-22 a BR-25). Si falta, no se evalúan alertas
+   * (pruebas de otros módulos con repositorios en memoria); `createPrismaDeps` lo incluye.
+   */
+  alerts?: AlertRepository;
+  /** Notificador de correo de las alertas; por defecto SMTP con las variables de entorno (BR-25). */
+  alertNotifier?: AlertNotifier;
+  /**
    * Puntos de extensión opcionales del módulo de ingredientes: las tareas de
    * alertas (O2) lo engancha (los platos ya van incluidos en `createApp`) para reevaluar tras cada escritura.
    */
@@ -62,5 +71,6 @@ export function createPrismaDeps(env: Env): AppDeps {
     employees: createPrismaEmployeeRepository(getPrisma),
     fixedExpenses: createPrismaFixedExpenseRepository(getPrisma),
     clock: systemClock,
+    alerts: createPrismaAlertRepository(getPrisma),
   };
 }

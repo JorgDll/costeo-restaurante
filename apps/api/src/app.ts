@@ -7,6 +7,8 @@ import { type AppDeps, createPrismaDeps } from "./deps";
 import { requireAuth } from "./middleware/auth";
 import { errorHandler } from "./middleware/errors";
 import { createLoginRateLimiter, type LoginRateLimitOptions } from "./middleware/rate-limit";
+import { createAlertsModule } from "./modules/alerts/module";
+import { createAlertsRouter } from "./modules/alerts/router";
 import { createAuthRouter } from "./modules/auth/router";
 import { createDishRecalculationEvents } from "./modules/dishes/events";
 import { createDishesRouter } from "./modules/dishes/router";
@@ -17,7 +19,6 @@ import {
 } from "./modules/employees/router";
 import { createFixedExpensesRouter } from "./modules/fixed-expenses/router";
 import { healthRouter } from "./modules/health/router";
-import { mergeIngredientEvents } from "./modules/ingredients/events";
 import { createIngredientsRouter, createWasteReferencesRouter } from "./modules/ingredients/router";
 import { createInventoryRouter } from "./modules/inventory/router";
 import { createSettingsRouter } from "./modules/settings/router";
@@ -71,9 +72,15 @@ export function createApp(
     }),
   );
   app.use("/api/v1/users", createUsersRouter({ users: deps.users, requireAuth: authenticate }));
+  // Alertas (S2): los suscriptores se enganchan a ingredientes, inventario, platos y configuración.
+  const alertsModule = createAlertsModule(env, deps);
   app.use(
     "/api/v1/settings",
-    createSettingsRouter({ settings: deps.settings, requireAuth: authenticate }),
+    createSettingsRouter({
+      settings: deps.settings,
+      events: alertsModule.settingsEvents,
+      requireAuth: authenticate,
+    }),
   );
   const dishDeps = {
     dishes: deps.dishes,
@@ -84,8 +91,8 @@ export function createApp(
     "/api/v1/ingredients",
     createIngredientsRouter({
       ingredients: deps.ingredients,
-      // BR-15: los platos informan su costo recalculado; `alertas` se suma por `deps.ingredientEvents`.
-      events: mergeIngredientEvents(createDishRecalculationEvents(dishDeps), deps.ingredientEvents),
+      // BR-15: los platos informan su costo recalculado; BR-22 y BR-23: las alertas se suman.
+      events: alertsModule.ingredientEvents(createDishRecalculationEvents(dishDeps)),
       requireAuth: authenticate,
     }),
   );
@@ -93,11 +100,18 @@ export function createApp(
     "/api/v1/inventory",
     createInventoryRouter({
       inventory: deps.inventory,
-      events: deps.inventoryEvents,
+      events: alertsModule.inventoryEvents,
       requireAuth: authenticate,
     }),
   );
-  app.use("/api/v1/dishes", createDishesRouter({ ...dishDeps, requireAuth: authenticate }));
+  app.use(
+    "/api/v1/dishes",
+    createDishesRouter({ ...dishDeps, events: alertsModule.dishEvents, requireAuth: authenticate }),
+  );
+  app.use(
+    "/api/v1/alerts",
+    createAlertsRouter({ alerts: alertsModule.repository, requireAuth: authenticate }),
+  );
   app.use("/api/v1/waste-references", createWasteReferencesRouter({ requireAuth: authenticate }));
 
   // RRHH (S3): empleados, jornadas y planilla (módulo `hr`, BR-42).
