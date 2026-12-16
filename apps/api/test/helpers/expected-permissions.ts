@@ -34,6 +34,17 @@ const endpointsIngredientes: Array<Pick<ExpectedCase, "method" | "path">> = [
   { method: "get", path: "/api/v1/waste-references" },
 ];
 
+/** Platos: leer el costo y editar la receta es de ADMIN e INVENTARIO; crear el plato y su precio, solo ADMIN (BR-42). */
+const endpointsPlatosAmbos: Array<Pick<ExpectedCase, "method" | "path">> = [
+  { method: "get", path: "/api/v1/dishes" },
+  { method: "get", path: "/api/v1/dishes/:id" },
+  { method: "put", path: "/api/v1/dishes/:id/recipe" },
+];
+const endpointsPlatosSoloAdmin: Array<Pick<ExpectedCase, "method" | "path">> = [
+  { method: "post", path: "/api/v1/dishes" },
+  { method: "patch", path: "/api/v1/dishes/:id" },
+];
+
 export const EXPECTED_CASES: ExpectedCase[] = [
   ...endpointsSoloAdmin.flatMap(({ method, path }): ExpectedCase[] => [
     { role: "ADMIN", method, path, expected: "pasa" },
@@ -43,6 +54,16 @@ export const EXPECTED_CASES: ExpectedCase[] = [
   ...endpointsIngredientes.flatMap(({ method, path }): ExpectedCase[] => [
     { role: "ADMIN", method, path, expected: "pasa" },
     { role: "INVENTARIO", method, path, expected: "pasa" },
+    { role: "RRHH", method, path, expected: 403 },
+  ]),
+  ...endpointsPlatosAmbos.flatMap(({ method, path }): ExpectedCase[] => [
+    { role: "ADMIN", method, path, expected: "pasa" },
+    { role: "INVENTARIO", method, path, expected: "pasa" },
+    { role: "RRHH", method, path, expected: 403 },
+  ]),
+  ...endpointsPlatosSoloAdmin.flatMap(({ method, path }): ExpectedCase[] => [
+    { role: "ADMIN", method, path, expected: "pasa" },
+    { role: "INVENTARIO", method, path, expected: 403 },
     { role: "RRHH", method, path, expected: 403 },
   ]),
   // /auth/me: cualquier rol autenticado.

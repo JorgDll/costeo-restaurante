@@ -59,13 +59,15 @@ export const PROTECTED_ENDPOINTS: ProtectedEndpoint[] = [
     module: "ingredients_inventory",
     action: "read",
   },
+  { method: "get", path: "/api/v1/dishes", module: "dish_cost", action: "read" },
+  { method: "post", path: "/api/v1/dishes", module: "sale_pricing", action: "write" },
+  { method: "get", path: "/api/v1/dishes/:id", module: "dish_cost", action: "read" },
+  { method: "patch", path: "/api/v1/dishes/:id", module: "sale_pricing", action: "write" },
+  { method: "put", path: "/api/v1/dishes/:id/recipe", module: "recipes", action: "write" },
 ];
 
 /** Módulos de la matriz cuyos endpoints todavía no existen (los traen las tareas S1 a S4). */
 export const PENDING_MODULES: PermissionModule[] = [
-  "recipes",
-  "dish_cost",
-  "sale_pricing",
   "hr",
   "fixed_expenses",
   "orders",
