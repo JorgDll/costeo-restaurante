@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   type LucideIcon,
   Package,
+  Receipt,
   Settings,
   ShoppingCart,
   Users,
@@ -77,6 +78,12 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Cocina",
     module: "kitchen",
     icon: UtensilsCrossed,
+  },
+  {
+    path: "/invoices",
+    label: "Facturas",
+    module: "invoicing",
+    icon: Receipt,
   },
   {
     path: "/alerts",

@@ -1,4 +1,4 @@
-import { LayoutDashboard, Settings, ShoppingCart, UtensilsCrossed } from "lucide-react";
+import { LayoutDashboard, Settings } from "lucide-react";
 import { EmptyState } from "../components";
 
 /**
@@ -16,34 +16,6 @@ export function DashboardPage() {
         icon={<LayoutDashboard size={48} />}
         title="Dashboard del mes"
         description="Aquí verás el costo operativo, los platos más rentables y las alertas del mes."
-      />
-    </div>
-  );
-}
-
-export function OrdersPage() {
-  return (
-    <div>
-      <h1>Órdenes</h1>
-      <EmptyState
-        icon={<ShoppingCart size={48} />}
-        title="Toma órdenes"
-        description="Registra las órdenes de tus clientes y lleva el control de la cocina."
-        actionLabel="Nueva orden"
-        onAction={() => console.log("TODO: nueva orden")}
-      />
-    </div>
-  );
-}
-
-export function KitchenPage() {
-  return (
-    <div>
-      <h1>Cocina</h1>
-      <EmptyState
-        icon={<UtensilsCrossed size={48} />}
-        title="Vista de cocina"
-        description="Ve las órdenes en curso y pasa los platos a cocina cuando estén listos."
       />
     </div>
   );

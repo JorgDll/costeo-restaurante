@@ -12,10 +12,16 @@ import { IngredientDetailPage } from "./features/ingredients/IngredientDetailPag
 import { IngredientsPage } from "./features/ingredients/IngredientsPage";
 import { InventoryDetailPage } from "./features/inventory/InventoryDetailPage";
 import { InventoryPage } from "./features/inventory/InventoryPage";
+import { InvoiceDetailPage } from "./features/orders/InvoiceDetailPage";
+import { InvoicesPage } from "./features/orders/InvoicesPage";
+import { KitchenPage } from "./features/orders/KitchenPage";
+import { AddLinesPage, NewOrderPage } from "./features/orders/NewOrderPage";
+import { OrderDetailPage } from "./features/orders/OrderDetailPage";
+import { OrdersPage } from "./features/orders/OrdersPage";
 import { useAuth } from "./lib/auth";
 import { defaultRouteForRole } from "./lib/navigation";
 import LoginPage from "./routes/LoginPage";
-import { DashboardPage, KitchenPage, OrdersPage, SettingsPage } from "./routes/pages";
+import { DashboardPage, SettingsPage } from "./routes/pages";
 
 /**
  * Redirige a la primera ruta legible del rol del usuario.
@@ -126,10 +132,51 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        path: "orders/new",
+        element: (
+          <RequireModule module="orders">
+            <NewOrderPage />
+          </RequireModule>
+        ),
+      },
+      {
+        // El detalle se rige por `kitchen`: INVENTARIO lo abre desde la cocina (BR-42).
+        path: "orders/:number",
+        element: (
+          <RequireModule module="kitchen">
+            <OrderDetailPage />
+          </RequireModule>
+        ),
+      },
+      {
+        path: "orders/:number/add",
+        element: (
+          <RequireModule module="orders">
+            <AddLinesPage />
+          </RequireModule>
+        ),
+      },
+      {
         path: "kitchen",
         element: (
           <RequireModule module="kitchen">
             <KitchenPage />
+          </RequireModule>
+        ),
+      },
+      {
+        path: "invoices",
+        element: (
+          <RequireModule module="invoicing">
+            <InvoicesPage />
+          </RequireModule>
+        ),
+      },
+      {
+        path: "invoices/:number",
+        element: (
+          <RequireModule module="invoicing">
+            <InvoiceDetailPage />
           </RequireModule>
         ),
       },
