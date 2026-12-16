@@ -78,6 +78,17 @@ describe("AC-AUTH-04: ocultar precio y margen a INVENTARIO", () => {
     expect(plato).toHaveProperty("salePrice");
   });
 
+  it("el precio sugerido y las banderas de margen se ocultan con el precio: también delatan el margen", () => {
+    const completo = { ...plato, suggestedPrice: "3.57", belowMinMargin: true, minMargin: "30.0" };
+
+    // BR-19, BR-18 y BR-22 derivan del margen: INVENTARIO no recibe ninguno.
+    for (const role of ["INVENTARIO", "RRHH"] as const) {
+      const visto = redactSalePricing(role, completo);
+      expect(Object.keys(visto).sort()).toEqual(["cost", "id", "name"]);
+    }
+    expect(redactSalePricing("ADMIN", completo)).toEqual(completo);
+  });
+
   it("INVENTARIO lee dish_cost pero no tiene acceso a sale_pricing", () => {
     expect(hasPermission("INVENTARIO", "dish_cost", "read")).toBe(true);
     expect(hasPermission("INVENTARIO", "dish_cost", "write")).toBe(false);

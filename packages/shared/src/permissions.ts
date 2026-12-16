@@ -60,17 +60,28 @@ export function hasPermission(
 }
 
 /**
- * AC-AUTH-04: precio de venta, margen y ganancia bruta solo para quien puede
- * leer `sale_pricing`. INVENTARIO ve el costo del plato (`dish_cost`) pero no
- * estos campos.
+ * AC-AUTH-04: el precio de venta, el margen y la ganancia bruta solo los ve
+ * quien puede leer `sale_pricing`. INVENTARIO ve el costo del plato (`dish_cost`)
+ * pero no estos campos. `suggestedPrice` (BR-19), `belowMinMargin` (BR-22) y
+ * `minMargin` (BR-18, configuración) se derivan del margen: se ocultan con ellos.
  */
-export const SALE_PRICING_FIELDS = ["salePrice", "margin", "grossProfit"] as const;
+export const SALE_PRICING_FIELDS = [
+  "salePrice",
+  "suggestedPrice",
+  "margin",
+  "grossProfit",
+  "belowMinMargin",
+  "minMargin",
+] as const;
 
 export function canSeeSalePricing(role: Role): boolean {
   return hasPermission(role, "sale_pricing", "read");
 }
 
-/** Copia del objeto sin `salePrice`, `margin` ni `grossProfit` si el rol no los puede ver. */
+/**
+ * Copia del objeto sin los campos de precio y margen (`SALE_PRICING_FIELDS`) si
+ * el rol no los puede ver. Con `canSeeSalePricing(role)` devuelve el original.
+ */
 export function redactSalePricing<T extends object>(role: Role, value: T): T {
   if (canSeeSalePricing(role)) return value;
   const copy = { ...(value as Record<string, unknown>) };

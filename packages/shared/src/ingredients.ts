@@ -45,13 +45,13 @@ export const moneyStringSchema = z.string({ error: NOT_DECIMAL }).regex(/^\d{1,1
   error: "Debe ser un decimal con hasta 2 decimales y sin signo.",
 });
 
-const nombreSchema = z
+export const nombreSchema = z
   .string({ error: "Debe ser texto." })
   .trim()
   .min(1, { error: "No puede estar vacío." })
   .max(120, { error: "Debe tener como máximo 120 caracteres." });
 
-const baseUnitSchema = z.enum(BASE_UNITS, { error: "Debe ser G, ML o U (BR-03)." });
+export const baseUnitSchema = z.enum(BASE_UNITS, { error: "Debe ser G, ML o U (BR-03)." });
 const purchaseUnitSchema = z.enum(PURCHASE_UNITS, { error: "Debe ser KG, G, L, ML o U (BR-04)." });
 
 /**
