@@ -31,9 +31,21 @@ Todas las respuestas de error tienen la misma forma:
 }
 ```
 
+Cuando el rechazo viene de una regla del motor de costos o de la resolución de la merma, `details` cita la regla en lugar del campo (`rule` + `message`, sin `path`):
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Hay datos inválidos en la solicitud.",
+    "details": [{ "rule": "BR-05", "message": "totalPrice debe ser mayor que cero" }]
+  }
+}
+```
+
 | HTTP | `code` | Cuándo |
 |------|--------|--------|
-| 400 | `VALIDATION_ERROR` | Falla Zod o JSON mal formado (body-parser) |
+| 400 | `VALIDATION_ERROR` | Falla Zod o JSON mal formado (body-parser); también el rechazo de una regla del motor citada en `details[0].rule` |
 | 401 | `UNAUTHENTICATED` | Falta el token o es inválido |
 | 403 | `FORBIDDEN` | El rol no tiene permiso (BR-43) |
 | 404 | `NOT_FOUND` | No existe el recurso |
@@ -130,6 +142,7 @@ Notas:
 - **Merma (BR-11, BR-11b).** Al crear: `wasteReferenceKey` copia el % del catálogo con origen `REFERENCIA`; un `wastePct` explícito prevalece con origen `PERSONALIZADA` (y conserva la clave como metadato si se envían ambos); sin ninguno queda `0` y `SIN_DEFINIR`. La referencia `limon` no define % y exige uno explícito (`400`). Cada referencia declara la unidad base a la que aplica (`baseUnit`): elegirla para un ingrediente de otra unidad responde `400` citando BR-11, tanto al crear como al editar (las referencias sin unidad, como `sin-merma`, valen para cualquier ingrediente). `wastePct` acepta hasta 2 decimales (`99.99` es el máximo válido; algo como `99.999` responde `400` citando BR-09, en vez de dejar que la BD lo redondee a 100 y reviente el `CHECK`). Al editar: la merma solo cambia si se envía `wastePct` o `wasteReferenceKey`; enviar solo `wastePct` la deja `PERSONALIZADA` sin clave; enviar solo la clave vuelve a copiar su valor. Cambiar el catálogo después no altera los ingredientes existentes (el valor se copió).
 - **Compras (BR-04 a BR-06, BR-20).** `quantity` y `totalPrice` viajan como string decimal y deben ser mayores que 0 (`400` con `details[0].rule = "BR-05"`); la `unit` debe ser de la familia de la unidad base (`400`, `BR-04`). El `unitCostBase` lo calcula el motor y se guarda redondeado a los 6 decimales de la columna (`numeric(14,6)`): si ese redondeo diera `0.000000` (p. ej. $0.01 por toneladas) la compra se rechaza (`400`, `BR-05`), porque el ingrediente no puede quedar con costo 0 y pasar por "costo completo" (BR-08). La cantidad convertida a unidad base no puede pasar de `999999999.999` (tope de `numeric(12,3)`; p. ej. `999999999` kg → `400` con `details[0].path = "quantity"`). La compra se guarda junto con su movimiento `ENTRADA` en la misma transacción: el `stock` de la respuesta es la suma de movimientos (BR-20). Las compras no se editan ni se borran (BR-07).
 - **Punto de extensión (O2).** Al registrar una compra y al cambiar merma o stock mínimo, el servicio invoca los hooks de `IngredientEvents` (`apps/api/src/modules/ingredients/events.ts`, cableados en `AppDeps.ingredientEvents`), donde las tareas `alertas` y `platos-api` engancharán la reevaluación (BR-15, BR-22, BR-23). El costo de los platos es derivado y se recalcula al consultar (BR-14). Hoy `affectedDishes` y `alertsTriggered` se responden vacíos.
+- **Decimales de presentación (BR-02).** `currentUnitCost` y `effectiveUnitCost` viajan redondeados a **4 decimales solo para mostrar**; el valor que se guarda tiene la precisión de la columna (`numeric(14,6)`, redondeado al registrar la compra) y **el costo de los platos siempre lo calcula la API con ese valor almacenado** (BR-13, BR-14). Recalcular costos en el cliente con los 4 decimales de la respuesta da números distintos: no se hace.
 
 ```bash
 curl -X POST http://localhost:3006/api/v1/ingredients/9f2e…/purchases \
