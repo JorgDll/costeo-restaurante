@@ -97,8 +97,6 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 # ---------------------------------------------------------------------------
 FROM node:24-bookworm-slim AS runtime
 
-ENV PNPM_HOME=/pnpm
-ENV PATH=$PNPM_HOME:$PATH
 ENV NODE_ENV=production
 ENV PORT=3000
 # Ruta del build de la SPA que sirve Express (apps/api/src/config/env.ts).
