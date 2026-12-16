@@ -104,6 +104,27 @@ describe("IT-S1-04: ingredientes y merma (AC-S1-04)", () => {
     await crearIngrediente(app, auth, { wastePct: "-5", name: "B" }).expect(400);
   });
 
+  it("BR-09 un wastePct con más de 2 decimales responde 400 al crear y al editar", async () => {
+    const { app, auth } = await admin();
+    // "99.999" pasaba Zod y la BD lo redondeaba a 100: el CHECK reventaba con
+    // 500. Ahora se rechaza antes, citando BR-09 (refs #6).
+    const noventaYNueve = await crearIngrediente(app, auth, { wastePct: "99.999", name: "C" });
+    expect(noventaYNueve.status).toBe(400);
+    expect(noventaYNueve.body.error.details[0].path).toBe("wastePct");
+
+    await crearIngrediente(app, auth, { wastePct: "10.123", name: "D" }).expect(400);
+
+    // El máximo válido cabe en numeric(5,2) y pasa el CHECK < 100.
+    const limite = await crearIngrediente(app, auth, { wastePct: "99.99", name: "E" }).expect(201);
+    expect(limite.body.wastePct).toBe("99.99");
+
+    await request(app)
+      .patch(`/api/v1/ingredients/${limite.body.id}`)
+      .set(auth)
+      .send({ wastePct: "99.999" })
+      .expect(400);
+  });
+
   it("BR-11 al editar: un % explícito pasa a PERSONALIZADA y elegir referencia copia de nuevo", async () => {
     const { app, auth } = await admin();
     const created = await crearIngrediente(app, auth, { wasteReferenceKey: "cebolla" });

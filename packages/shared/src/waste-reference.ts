@@ -5,19 +5,18 @@ export type WasteOrigin = (typeof WASTE_ORIGINS)[number];
 
 export type WasteBaseUnit = "G" | "ML" | "U";
 
-const UNSIGNED_DECIMAL_PATTERN = /^\d+(?:\.\d+)?$/;
+const UNSIGNED_DECIMAL_PATTERN = /^\d{1,2}(\.\d{1,2})?$/;
 
-function isBelowOneHundred(value: string): boolean {
-  const integerPart = value.split(".", 1)[0] ?? "";
-  const significantIntegerPart = integerPart.replace(/^0+/, "");
-  return significantIntegerPart.length <= 2;
-}
-
-/** BR-09: porcentaje decimal exacto serializado, dentro de 0 ≤ merma < 100. */
-export const wastePctSchema = z
-  .string()
-  .regex(UNSIGNED_DECIMAL_PATTERN, "wastePct debe ser un decimal válido y no negativo")
-  .refine(isBelowOneHundred, { error: "wastePct debe ser menor que 100" });
+/**
+ * BR-09: porcentaje decimal exacto serializado, 0 ≤ merma < 100 con hasta 2
+ * decimales, como la columna `numeric(5,2)`. Con más decimales ("99.999")
+ * la BD redondearía en silencio (o a 100, reventando el CHECK con un 500):
+ * se rechaza aquí con 400 citando la regla (refs #6).
+ */
+export const wastePctSchema = z.string().regex(UNSIGNED_DECIMAL_PATTERN, {
+  error:
+    "wastePct debe ser un decimal con hasta 2 decimales, mayor o igual que 0 y menor que 100 (BR-09).",
+});
 
 export interface WasteReference {
   readonly key: string;

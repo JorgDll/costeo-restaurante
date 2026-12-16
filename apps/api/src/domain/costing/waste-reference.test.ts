@@ -115,7 +115,7 @@ describe("UT-COST-08 catálogo de merma", () => {
     expect(resolveWaste({ wasteReferenceKey: "cebolla" }).wastePct).toBe("12");
   });
 
-  it.each(["-5", "100", "abc", ""])(
+  it.each(["-5", "100", "99.999", "10.123", "abc", ""])(
     "BR-09/BR-11 rechaza el porcentaje explícito inválido %j",
     (wastePct) => {
       expect(() => resolveWaste({ wasteReferenceKey: "cebolla", wastePct })).toThrow();

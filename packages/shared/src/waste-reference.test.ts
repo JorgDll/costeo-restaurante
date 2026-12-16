@@ -23,14 +23,14 @@ describe("UT-COST-08 catálogo compartido de merma", () => {
     }
   });
 
-  it("BR-09 acepta porcentajes decimales entre 0 inclusive y 100 exclusive", () => {
-    for (const wastePct of ["0", "8.5", "99.999", "099.5"]) {
+  it("BR-09 acepta porcentajes de 0 a 99.99 con hasta 2 decimales", () => {
+    for (const wastePct of ["0", "8.5", "99.99", "0.75"]) {
       expect(wastePctSchema.parse(wastePct)).toBe(wastePct);
     }
   });
 
-  it.each(["-5", "100", "abc", ""])(
-    "BR-09/BR-11 invalida el porcentaje explícito %j",
+  it.each(["-5", "100", "99.999", "10.123", "099.5", "abc", ""])(
+    "BR-09 invalida el porcentaje explícito %j",
     (wastePct) => {
       expect(wastePctSchema.safeParse(wastePct).success).toBe(false);
     },
