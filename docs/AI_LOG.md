@@ -15,6 +15,19 @@
 
 ---
 
+## 2026-12-16 · semilla-demo · Claude Code – Sonnet 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge mergeó el PR #8 (v0.1.0) y, con el cupo semanal de OpenCode Go agotado, pidió repartir el trabajo entre Sonnet y Opus.
+
+**Respuesta del agente / plan propuesto:**
+- `semilla-demo` (Sonnet) y `s1-ui` (Opus) en paralelo. La semilla debía cerrar el hueco detectado al preparar el PR: la imagen no creaba el primer ADMIN.
+
+**Resultado:**
+- "Fonda La Tinaja Demo": 24 ingredientes, 46 compras registradas por el servicio (BR-05, BR-20), 13 platos (2 bajo el margen y 1 INCOMPLETO), empleados, jornadas y gastos fijos; idempotente. La imagen compila un `bootstrap` con esbuild que crea los usuarios y siembra la demo con `SEED_DEMO=true`; el CI inicia sesión con los tres roles.
+- Issue #9: contraseñas de ejemplo rechazadas en producción y, si faltan, generadas al azar y mostradas una vez en el log; semilla reanudable tras un fallo a medias. De paso se corrigió el volumen de PostgreSQL 18 en `compose.yaml`, que impedía arrancar la contingencia local. Issue cerrado, tarea 🟨.
+
+---
+
 ## 2026-12-16 · platos-api · OpenCode – GLM 5.4 → Claude Code – Sonnet 5.5 · trabajadores (revisó Claude Code – Opus 5.5)
 
 **Mensaje recibido del usuario:** Jorge decidió que una compra de un ingrediente desactivado se rechaza con `409` (BR-45, AC-S1-11) y pidió lanzar `platos-api`.
