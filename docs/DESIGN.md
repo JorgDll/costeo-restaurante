@@ -244,6 +244,27 @@ Los componentes base están en `apps/web/src/components/` y se exportan desde `i
 | `filterNavByRole(role)` | `lib/navigation.ts` | Filtra la navegación según el rol (BR-42). Usa PERMISSION_MATRIX de @costeo/shared. |
 | `defaultRouteForRole(role)` | `lib/navigation.ts` | Primera ruta legible del rol (ADMIN→/dashboard, INVENTARIO→/ingredients, RRHH→/employees). |
 
+### Agregados en S1 (ingredientes, compras y platos)
+
+| Pieza | Ubicación | Descripción |
+|-------|-----------|-------------|
+| `Dialog` | `components/Dialog.tsx` | `<dialog>` nativo con `showModal()` (foco atrapado y Esc gratis), título `h1`, botón "Cerrar" y pie con acciones. Bajo 480 px se vuelve hoja inferior. |
+| `Notice` | `components/Notice.tsx` | Aviso en línea (info, warn, bad) con icono, título, texto y acción. Se usa para explicar los 409/422 en lenguaje llano con la salida al lado ("Reactivar", "Desactivarlo", "Armar receta"). |
+| `PageHeader` | `components/PageHeader.tsx` | Título, descripción, acciones, enlace de regreso y metadatos (categoría, estado). |
+| `Field` (`suffix`, `ref`) | `components/Field.tsx` | Sufijo de unidad dentro del campo ("g", "ml") y `ref` para mover el foco. |
+| `Table` (`rowClassName`, `caption`) | `components/Table.tsx` | Resaltar filas (`row--alert`, `row--warn`, `row--inactive`) y título accesible de la tabla. |
+| `IngredientPicker` | `features/dishes/IngredientPicker.tsx` | Combobox ARIA (flechas, Enter, Esc) que solo ofrece ingredientes activos que aún no están en la receta, con su costo por unidad. |
+| `MarginStatus` | `features/dishes/MarginStatus.tsx` | Costo incompleto / Bajo el mínimo / Cerca del mínimo (≤ mínimo + 5 pp) / Buen margen. |
+| Patrones | `styles/patterns.css` | `.page`, barra de lista con filtros (`filter-chip` con `aria-pressed`), `fact-grid`, `panel`, `form-stack`/`form-grid`, objetivos táctiles de 44 px con puntero grueso. |
+| `formatMoney`, `formatUnitCost`, `formatMargin`, `formatQuantity`, `formatDate` | `lib/format.ts` | Intl es-PA en USD con `currencyDisplay: "narrowSymbol"` (Chromium mostraba "USD 3.54"); 2 decimales para montos, 4 para costo por unidad base, 1 para margen (BR-02). Reciben el string decimal de la API sin pasar por `number` cuando se puede. |
+| `previewPurchaseUnitCost`, `previewRecipe`, `previewMargin` | `lib/decimal.ts` | Vista previa en el cliente con decimal.js (half-up), nunca con flotantes. Es solo una estimación mientras se edita: el valor oficial siempre es el que devuelve la API al guardar. |
+| `useResource`, `usePermission` | `lib/useResource.ts`, `lib/usePermission.ts` | Carga con cancelación y recarga; permiso por módulo y acción (BR-42). |
+| `describeError`, `fieldErrors` | `lib/errors.ts` | Traducen el error de la API a un mensaje llano y a errores por campo (`details[].path`). |
+
+**Elemento propio: la cuenta del plato.** El detalle de un plato se lee como una cuenta de libreta: "Lo vendes a / Te cuesta − / Te deja", con la doble raya contable bajo el resultado, y debajo el margen grande con su estado y el precio sugerido en una frase. El desglose ordena los ingredientes del que más pesa al que menos, con una barra de participación por línea y el total con doble raya. INVENTARIO ve una variante solo con el costo (BR-42): no queda ningún hueco donde estarían el precio o el margen.
+
+Rutas de S1: `/ingredients`, `/ingredients/:id` (detalle, compras e historial), `/dishes`, `/dishes/:id` (cuenta y desglose) y `/dishes/:id/recipe` (editor con costo estimado en vivo).
+
 ### Uso
 
 ```tsx
