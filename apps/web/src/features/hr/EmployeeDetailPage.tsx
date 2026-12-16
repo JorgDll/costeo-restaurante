@@ -284,12 +284,14 @@ function WorkLogsPanel({ employee, canWrite }: { employee: EmployeeDto; canWrite
 
       {!employee.active && (
         <Notice tone="warn" title="Está desactivado">
-          Para registrar horas, primero reactívalo. Las que ya tiene siguen aquí.
+          Aún puedes registrar o corregir horas de su período laboral. Las que ya tiene siguen aquí.
         </Notice>
       )}
-      {employee.active && canWrite && (
+      {canWrite && (
         <WorkLogForm
           employeeId={employee.id}
+          hiredAt={employee.hiredAt}
+          terminatedAt={employee.terminatedAt}
           onSaved={(log) => {
             toast("success", "Horas registradas", formatHours(log.hours));
             if (log.workDate.startsWith(month)) logs.reload();
@@ -414,12 +416,19 @@ type WorkLogErrors = Partial<Record<"workDate" | "hours" | "form", string>>;
 
 function WorkLogForm({
   employeeId,
+  hiredAt,
+  terminatedAt,
   onSaved,
 }: {
   employeeId: string;
+  hiredAt: string;
+  terminatedAt: string | null;
   onSaved: (log: WorkLogDto) => void;
 }) {
-  const [workDate, setWorkDate] = useState(todayIso());
+  // BR-27: solo días del período laboral, de su ingreso a su salida (inclusive), sin futuro.
+  const today = todayIso();
+  const lastDay = terminatedAt !== null && terminatedAt < today ? terminatedAt : today;
+  const [workDate, setWorkDate] = useState(lastDay);
   const [hours, setHours] = useState("");
   const [errors, setErrors] = useState<WorkLogErrors>({});
   const [saving, setSaving] = useState(false);
@@ -427,8 +436,12 @@ function WorkLogForm({
   const validate = (): WorkLogErrors => {
     const next: WorkLogErrors = {};
     if (!workDate) next.workDate = "Elige el día trabajado.";
-    else if (workDate > todayIso())
+    else if (workDate > today)
       next.workDate = "No se pueden registrar horas de días que no han llegado.";
+    else if (workDate < hiredAt)
+      next.workDate = `Es anterior a su ingreso (${formatDate(hiredAt)}).`;
+    else if (terminatedAt !== null && workDate > terminatedAt)
+      next.workDate = `Es posterior a su salida (${formatDate(terminatedAt)}).`;
     if (!isPositiveDecimal(hours)) next.hours = "Escribe las horas trabajadas (mayor que 0).";
     else if (!hasAtMostDecimals(hours, 3)) next.hours = "Usa como máximo 3 decimales.";
     else if (new Decimal(normalizeDecimalInput(hours)).gt(24)) {
@@ -477,7 +490,9 @@ function WorkLogForm({
           label="Día"
           type="date"
           value={workDate}
-          max={todayIso()}
+          min={hiredAt}
+          max={lastDay}
+          hint={`Del ${formatDate(hiredAt)} al ${formatDate(lastDay)}`}
           onChange={(e) => setWorkDate(e.target.value)}
           error={errors.workDate}
           required

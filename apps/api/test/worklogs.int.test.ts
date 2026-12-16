@@ -119,20 +119,42 @@ describe("IT-S3-01: jornadas (AC-S3-01)", () => {
     await registrarHoras(app, rrhh, "abc", "2026-12-08", "8").expect(400);
   });
 
-  it("BR-45 un empleado desactivado no recibe horas (409) hasta reactivarlo", async () => {
+  it("BR-27 acepta horas de todo el período laboral aunque esté desactivado y rechaza lo de fuera (400)", async () => {
+    const { app, rrhh, admin } = await contexto();
+    const id = (
+      await crearEmpleado(app, admin, {
+        hiredAt: "2026-03-10",
+        terminatedAt: "2026-11-20",
+      }).expect(201)
+    ).body.id as string;
+    await request(app)
+      .patch(`/api/v1/employees/${id}`)
+      .set(rrhh)
+      .send({ active: false })
+      .expect(200);
+
+    // Ingreso y salida cuentan (inclusive), aunque el empleado esté desactivado.
+    await registrarHoras(app, rrhh, id, "2026-03-10", "8").expect(201);
+    await registrarHoras(app, rrhh, id, "2026-11-20", "8").expect(201);
+
+    const antes = await registrarHoras(app, rrhh, id, "2026-03-09", "8").expect(400);
+    expect(antes.body.error.details[0].path).toBe("workDate");
+    expect(antes.body.error.details[0].message).toMatch(/BR-27/);
+    const despues = await registrarHoras(app, rrhh, id, "2026-11-21", "8").expect(400);
+    expect(despues.body.error.details[0].path).toBe("workDate");
+    expect(despues.body.error.details[0].message).toMatch(/BR-27/);
+  });
+
+  it("BR-27 un empleado desactivado hoy sin salida registrada sigue recibiendo horas de su período", async () => {
     const { app, rrhh, empleado } = await contexto();
     await request(app)
       .patch(`/api/v1/employees/${empleado}`)
       .set(rrhh)
       .send({ active: false })
       .expect(200);
-    await registrarHoras(app, rrhh, empleado, "2026-12-08", "8").expect(409);
-    await request(app)
-      .patch(`/api/v1/employees/${empleado}`)
-      .set(rrhh)
-      .send({ active: true })
-      .expect(200);
+    // Desactivar fija la salida en hoy (2026-12-16): ese día y los anteriores valen.
     await registrarHoras(app, rrhh, empleado, "2026-12-08", "8").expect(201);
+    await registrarHoras(app, rrhh, empleado, "2025-08-31", "8").expect(400);
   });
 
   it("exige el mes al listar", async () => {

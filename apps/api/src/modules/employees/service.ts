@@ -190,7 +190,7 @@ export async function listWorkLogs(
 
 /**
  * POST /employees/:id/work-logs — una jornada por empleado y día (BR-27): fecha
- * futura → 400, día repetido → 409. "Hoy" es el día de calendario de Panamá.
+ * futura o fuera del período laboral (ingreso a salida, inclusive) → 400, día repetido → 409. "Hoy" es el día de calendario de Panamá.
  */
 export async function createWorkLog(
   deps: EmployeeServiceDeps,
@@ -201,11 +201,18 @@ export async function createWorkLog(
   if (input.workDate > todayIso(deps.clock())) {
     throw invalid("workDate", "No se puede registrar una jornada en el futuro (BR-27).");
   }
-  if (!employee.active) {
-    throw new ApiError(
-      409,
-      "CONFLICT",
-      "El empleado está desactivado: reactívalo antes de registrar horas.",
+  const hired = dateToDay(employee.hiredAt);
+  const terminated = employee.terminatedAt === null ? null : dateToDay(employee.terminatedAt);
+  if (input.workDate < hired) {
+    throw invalid(
+      "workDate",
+      `La jornada es anterior al ingreso del empleado (${hired}); solo se registran horas dentro de su período laboral (BR-27).`,
+    );
+  }
+  if (terminated !== null && input.workDate > terminated) {
+    throw invalid(
+      "workDate",
+      `La jornada es posterior a la salida del empleado (${terminated}); solo se registran horas dentro de su período laboral (BR-27).`,
     );
   }
   try {

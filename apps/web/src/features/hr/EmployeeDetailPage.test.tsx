@@ -182,8 +182,8 @@ describe("EmployeeDetailPage", () => {
 
     expect(await screen.findByText("Desactivado")).toBeInTheDocument();
     expect(api.calls.find((c) => c.method === "PATCH")?.body).toEqual({ active: false });
-    // Desactivado: no se ofrece registrar horas y se explica por qué.
-    expect(screen.queryByRole("form", { name: "Registrar horas" })).not.toBeInTheDocument();
+    // BR-27: desactivado sigue pudiendo registrar horas de su período laboral.
+    expect(screen.getByRole("form", { name: "Registrar horas" })).toBeInTheDocument();
     expect(screen.getByText("Está desactivado")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Reactivar" }));
@@ -193,14 +193,47 @@ describe("EmployeeDetailPage", () => {
     expect(await screen.findByRole("form", { name: "Registrar horas" })).toBeInTheDocument();
   });
 
-  it("un empleado desactivado ofrece reactivar y no registrar horas", async () => {
-    mockApi({
+  it("BR-27: un empleado desactivado ofrece reactivar y registrar horas dentro de su período", async () => {
+    const user = userEvent.setup();
+    const api = mockApi({
       [`GET /employees/${tomas.id}`]: { body: tomas },
       [`GET /employees/${tomas.id}/work-logs`]: { body: { ...logsOf([]), employeeId: tomas.id } },
     });
     renderPage(tomas.id);
     expect(await screen.findByRole("button", { name: "Reactivar" })).toBeInTheDocument();
-    expect(screen.queryByRole("form", { name: "Registrar horas" })).not.toBeInTheDocument();
+    const form = screen.getByRole("form", { name: "Registrar horas" });
+    // El rango permitido va de su ingreso a su salida (2026-01-10 a 2026-11-30).
+    const day = within(form).getByLabelText("Día") as HTMLInputElement;
+    expect(day.min).toBe("2026-01-10");
+    expect(day.max).toBe("2026-11-30");
+    expect(within(form).getByText(/Del .* al /)).toBeInTheDocument();
+
+    // Un día después de la salida se frena antes de enviar.
+    await user.clear(day);
+    await user.type(day, "2026-12-01");
+    await user.type(within(form).getByLabelText("Horas"), "8");
+    await user.click(within(form).getByRole("button", { name: "Registrar horas" }));
+    expect(await within(form).findByText(/posterior a su salida/)).toBeInTheDocument();
+    expect(api.calls.some((c) => c.method === "POST")).toBe(false);
+  });
+
+  it("BR-27: el 400 de la API por una fecha fuera del período se muestra junto al día", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      [`GET /employees/${andres.id}`]: { body: andres },
+      [`GET /employees/${andres.id}/work-logs`]: { body: logsOf([]) },
+      [`POST /employees/${andres.id}/work-logs`]: apiError(
+        400,
+        "VALIDATION_ERROR",
+        "Datos inválidos.",
+        [{ path: "workDate", message: "La jornada es anterior al ingreso del empleado (BR-27)." }],
+      ),
+    });
+    renderPage(andres.id);
+    const form = await screen.findByRole("form", { name: "Registrar horas" });
+    await user.type(within(form).getByLabelText("Horas"), "8");
+    await user.click(within(form).getByRole("button", { name: "Registrar horas" }));
+    expect(await within(form).findByText(/anterior al ingreso/)).toBeInTheDocument();
   });
 
   it("edita el cargo y guarda solo lo que cambió", async () => {
