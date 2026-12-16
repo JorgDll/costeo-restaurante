@@ -138,13 +138,13 @@ describe("semilla de la demo (memoria)", () => {
     expect(new Set(dates)).toEqual(new Set(["2026-11-18", "2026-12-10"]));
   });
 
-  it("BR-27 las jornadas son del mes en curso y nunca de hoy ni del futuro", async () => {
+  it("BR-27 las jornadas son del mes anterior y del mes en curso, y nunca de hoy ni del futuro", async () => {
     const deps = build();
     await seedDemo(deps, { users: USERS, now: () => NOW });
     expect(deps.payroll.logs.size).toBeGreaterThan(0);
     for (const entry of deps.payroll.logs) {
       const day = entry.split("|")[1] ?? "";
-      expect(day.startsWith("2026-12-")).toBe(true);
+      expect(day.startsWith("2026-11-") || day.startsWith("2026-12-")).toBe(true);
       expect(day < "2026-12-16").toBe(true);
     }
   });
