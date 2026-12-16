@@ -23,7 +23,7 @@
 | `diseno-base` | S0 | M | ✅ | OpenCode · `opencode-go/qwen3.7-plus` + skills UI | [#5](https://github.com/JorgDll/costeo-restaurante/issues/5) (cerrado) | Contraste AA verificado, guarda por rol en rutas (`RequireModule`), sesión sin recarga, 55 pruebas de la web. Tokens, tipografía, layout responsivo, navegación por rol, login, componentes base. Actualiza DESIGN.md |
 | `ingredientes-api` | S1 | M | ✅ | OpenCode · `opencode-go/glm-5.3` | [#6](https://github.com/JorgDll/costeo-restaurante/issues/6) (cerrado) | IT-DB-02 contra Postgres en CI. Jorge decidió rechazar con 409 las compras de ingredientes desactivados (lo implementa `platos-api`). CRUD de ingredientes, `/waste-references`, compras con historial y entrada de stock (BR-04 a BR-11b, BR-45) |
 | `platos-api` | S1 | A | ✅ | OpenCode · `opencode-go/glm-5.4` → Claude Code · Sonnet 5.5 (cupo semanal de Go agotado) | [#7](https://github.com/JorgDll/costeo-restaurante/issues/7) (cerrado) | CRUD de platos, receta, detalle con desglose, costo derivado y recálculo (BR-12 a BR-19, AC-S1-05 a 08 y 10, AC-AUTH-04). Incluye AC-S1-11 (compra de ingrediente desactivado → 409) |
-| `semilla-demo` | S4 | B | 🔵 | Claude Code · Sonnet 5.5 (cupo semanal de Go agotado) | — | Worktree `../proyecto-final-wt/semilla-demo`, API :3001. "Fonda La Tinaja Demo" según DATABASE §7; la imagen crea el primer ADMIN con `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` al arrancar y siembra la demo de forma opcional e idempotente |
+| `semilla-demo` | S4 | B | 🔁 | Claude Code · Sonnet 5.5 (cupo semanal de Go agotado) | [#9](https://github.com/JorgDll/costeo-restaurante/issues/9) | Worktree `../proyecto-final-wt/semilla-demo`, API :3001. "Fonda La Tinaja Demo" según DATABASE §7; la imagen crea el primer ADMIN con `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` al arrancar y siembra la demo de forma opcional e idempotente |
 | `s1-ui` | S1 | M | 🔵 | Claude Code · Opus 5.5 (cupo semanal de Go agotado; pantalla central de la demo) | — | Worktree `../proyecto-final-wt/s1-ui`, API :3002 · web :5175. Pantallas de ingredientes, compras, platos y receta con costo en vivo |
 
 ## Backlog
@@ -38,7 +38,7 @@
 | `reportes` | S4 | A | `opencode-go/kimi-k3.1-pro` | facturacion, rrhh, gastos-fijos | 🟡 | Costo operativo, rentabilidad, dashboard con Chart.js |
 | `exportacion` | S4 | M | `opencode-go/glm-5.3` | reportes | 🟡 | Excel (ExcelJS) y PDF (PDFKit), prueba de totales |
 | `deploy-fedora` | Infra | M | Claude Code · Sonnet 5.5 | contenedor | 🟡 | Quadlet en red `apps`, rol/BD `costeo` en Postgres, `.env` con SMTP de Stalwart (ver ARCHITECTURE §6), proxy `https://costeo.home.tessdra.com` en NPM con el certificado comodín `*.home.tessdra.com` existente, monitor en Uptime Kuma y tarjeta en Homepage. Stalwart y el webmail ya están instalados. Requiere SSH: lo supervisa Jorge. Variable `TRUST_PROXY` (Express `trust proxy`) para que el límite de login cuente la IP real detrás de NPM |
-| `diagramas-finales` | Entrega | B | coordinador | todas | 🟡 | Exportar los Mermaid a PNG y actualizarlos si hubo cambios |
+| `diagramas-finales` | Entrega | B | coordinador | todas | 🟨 | Exportar los Mermaid a PNG y actualizarlos si hubo cambios. Exportados a `docs/diagrams/arquitectura-{aplicacion,homelab}.png` |
 | `presentacion` | Entrega | M | coordinador | todas | 🟡 | ≤ 5 láminas: arquitectura original + final, specs, AI log, README, demo |
 | `evidencias` | Entrega | B | coordinador | reportes | 🟡 | Hoja de cálculo manual O3, capturas, cronometraje O1 |
 

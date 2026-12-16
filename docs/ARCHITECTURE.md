@@ -8,7 +8,7 @@
 - **Diagrama 1, la aplicación:** cómo se organiza el sistema por dentro.
 - **Diagrama 2, la aplicación en el homelab:** desarrollo multiagente, GitHub, servidor y contingencia.
 
-Los diagramas finales se exportan a PNG en `docs/diagrams/` para las láminas (tarea `diagramas-finales` en [TASKS.md](TASKS.md)).
+Exportados a PNG para las láminas: [diagrams/arquitectura-aplicacion.png](diagrams/arquitectura-aplicacion.png) y [diagrams/arquitectura-homelab.png](diagrams/arquitectura-homelab.png) (mermaid-cli 12.2, tema neutral). Si cambian los Mermaid, se vuelven a exportar.
 
 ### Diagrama 1: arquitectura de la aplicación
 
