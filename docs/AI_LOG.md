@@ -15,6 +15,19 @@
 
 ---
 
+## 2026-12-16 · s1-ui · Claude Code – Opus 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge pidió repartir el trabajo entre Sonnet y Opus mientras el cupo de Go está agotado.
+
+**Respuesta del agente / plan propuesto:**
+- `s1-ui` es la pantalla central de la demo, así que se asignó a Opus: ingredientes, compras con vista previa del costo, platos ordenados por margen, detalle tipo "cuenta" y editor de receta con costo estimado en vivo (decimal.js, sin aritmética de punto flotante). Revisión visual con Playwright en 1280 y 375 px.
+
+**Resultado:**
+- El revisor confirmó el contrato con la API, BR-02 y AC-AUTH-04 (nada de precio ni margen en el DOM de INVENTARIO), sin bloqueantes.
+- Issue #10 (mismo modelo): foco inicial y retorno en `Dialog`, aviso de errores de recarga con datos en pantalla, errores 400 de campos no visibles, contraste medido en filas resaltadas (de 4.3:1 a más de 7.7:1), lista de platos sin truncar y pruebas de diálogo, recursos, errores y combobox; de paso corrigió un bug real en `fieldErrors`. 576 pruebas locales y CI en verde. Issue cerrado, tarea 🟨.
+
+---
+
 ## 2026-12-16 · semilla-demo · Claude Code – Sonnet 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
 
 **Mensaje recibido del usuario:** Jorge mergeó el PR #8 (v0.1.0) y, con el cupo semanal de OpenCode Go agotado, pidió repartir el trabajo entre Sonnet y Opus.
