@@ -3,9 +3,21 @@ import type { Role, SettingsDto } from "@costeo/shared";
 import { type AppOptions, createApp } from "../../src/app";
 import { parseEnv } from "../../src/config/env";
 import type { AppDeps } from "../../src/deps";
+import { findCurrentPurchase } from "../../src/domain/costing/current-price";
 import { Decimal } from "../../src/domain/costing/decimal";
 import { hashPassword } from "../../src/modules/auth/password";
 import { signToken } from "../../src/modules/auth/token";
+import {
+  type DishCreateData,
+  type DishListFilter,
+  DishNameTakenError,
+  DishNotFoundError,
+  type DishRecord,
+  type DishRepository,
+  type DishUpdateData,
+  type RecipeLineData,
+  type RecipeLineRecord,
+} from "../../src/modules/dishes/repository";
 import {
   type CreatePurchaseData,
   type IngredientCreateData,
@@ -144,6 +156,23 @@ export function createMemoryIngredientRepository(
     async findById(id) {
       return rows.get(id) ?? null;
     },
+    async findByIds(ids) {
+      return ids.flatMap((id) => {
+        const row = rows.get(id);
+        return row === undefined ? [] : [row];
+      });
+    },
+    async currentUnitCosts(ingredientIds) {
+      const costs = new Map<string, string>();
+      for (const id of new Set(ingredientIds)) {
+        // BR-06: la compra más reciente por fecha y, a igual fecha, la última registrada.
+        const current = findCurrentPurchase(
+          [...purchases.values()].filter((purchase) => purchase.ingredientId === id),
+        );
+        if (current !== null) costs.set(id, current.unitCostBase);
+      }
+      return costs;
+    },
     async create(data: IngredientCreateData) {
       if (nameTaken(data.name)) throw new IngredientNameTakenError();
       const timestamp = now();
@@ -229,6 +258,132 @@ export function createMemoryIngredientRepository(
   };
 }
 
+interface MemoryDish {
+  id: string;
+  name: string;
+  category: string;
+  salePrice: string;
+  active: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  lines: { id: string; ingredientId: string; netQuantityBase: string }[];
+}
+
+/**
+ * Repositorio en memoria de platos y recetas. Lee los ingredientes del
+ * repositorio de ingredientes (la misma fuente que el servicio), igual que
+ * PostgreSQL los une por la FK de `recipe_items`.
+ */
+export function createMemoryDishRepository(
+  ingredients: IngredientRepository,
+  options: { now?: () => Date } = {},
+): DishRepository & {
+  all(): DishRecord[];
+  /** Cuántas veces se reemplazó una receta con éxito (para probar la atomicidad). */
+  recipeWrites(): number;
+} {
+  const rows = new Map<string, MemoryDish>();
+  const now = options.now ?? (() => new Date());
+  let recipeWriteCount = 0;
+  const nameTaken = (name: string, exceptId?: string) =>
+    [...rows.values()].some((row) => row.name === name && row.id !== exceptId);
+
+  async function toRecord(row: MemoryDish): Promise<DishRecord> {
+    const found = await ingredients.findByIds(row.lines.map((line) => line.ingredientId));
+    const byId = new Map(found.map((ingredient) => [ingredient.id, ingredient]));
+    const recipe = row.lines.flatMap((line): RecipeLineRecord[] => {
+      const ingredient = byId.get(line.ingredientId);
+      if (ingredient === undefined) return [];
+      return [
+        {
+          id: line.id,
+          ingredientId: line.ingredientId,
+          netQuantityBase: line.netQuantityBase,
+          ingredient: {
+            id: ingredient.id,
+            name: ingredient.name,
+            baseUnit: ingredient.baseUnit,
+            wastePct: ingredient.wastePct,
+            wasteOrigin: ingredient.wasteOrigin,
+            active: ingredient.active,
+          },
+        },
+      ];
+    });
+    recipe.sort((a, b) => (a.ingredient.name < b.ingredient.name ? -1 : 1));
+    return {
+      id: row.id,
+      name: row.name,
+      category: row.category,
+      salePrice: row.salePrice,
+      active: row.active,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      recipe,
+    };
+  }
+
+  return {
+    all: () => [...rows.values()].map((row) => ({ ...row, recipe: [] })),
+    recipeWrites: () => recipeWriteCount,
+    async list(filter: DishListFilter) {
+      const matching = [...rows.values()]
+        .filter(
+          (row) =>
+            filter.q === undefined || row.name.toLowerCase().includes(filter.q.toLowerCase()),
+        )
+        .filter((row) => filter.active === undefined || row.active === filter.active)
+        .filter(
+          (row) =>
+            filter.usesIngredientId === undefined ||
+            row.lines.some((line) => line.ingredientId === filter.usesIngredientId),
+        )
+        .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+      return Promise.all(matching.map(toRecord));
+    },
+    async findById(id) {
+      const row = rows.get(id);
+      return row === undefined ? null : toRecord(row);
+    },
+    async create(data: DishCreateData) {
+      if (nameTaken(data.name)) throw new DishNameTakenError();
+      const timestamp = now();
+      const row: MemoryDish = {
+        id: randomUUID(),
+        ...data,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        lines: [],
+      };
+      rows.set(row.id, row);
+      return toRecord(row);
+    },
+    async update(id, data: DishUpdateData) {
+      const current = rows.get(id);
+      if (current === undefined) return null;
+      if (data.name !== undefined && nameTaken(data.name, id)) throw new DishNameTakenError();
+      const defined = Object.fromEntries(
+        Object.entries(data).filter(([, value]) => value !== undefined),
+      );
+      const updated = { ...current, ...defined, updatedAt: now() } as MemoryDish;
+      rows.set(id, updated);
+      return toRecord(updated);
+    },
+    async replaceRecipe(dishId, lines: readonly RecipeLineData[]) {
+      const current = rows.get(dishId);
+      if (current === undefined) throw new DishNotFoundError();
+      const updated: MemoryDish = {
+        ...current,
+        updatedAt: now(),
+        lines: lines.map((line) => ({ id: randomUUID(), ...line })),
+      };
+      rows.set(dishId, updated);
+      recipeWriteCount += 1;
+      return toRecord(updated);
+    },
+  };
+}
+
 /** Contraseña ficticia de las pruebas (BR-46). */
 export const TEST_PASSWORD = "ClaveDemo12345";
 
@@ -241,11 +396,13 @@ export interface TestUsers {
 
 export async function buildTestApp(
   options: AppOptions = {},
-  deps: Omit<Partial<AppDeps>, "users" | "ingredients"> & {
+  deps: Omit<Partial<AppDeps>, "users" | "ingredients" | "dishes"> & {
     /** Repositorio en memoria de usuarios: conserva el helper `all()` de las pruebas. */
     users?: ReturnType<typeof createMemoryUserRepository>;
     /** Repositorio en memoria de ingredientes: conserva `allMovements()` y `useInRecipe()`. */
     ingredients?: ReturnType<typeof createMemoryIngredientRepository>;
+    /** Repositorio en memoria de platos: conserva `recipeWrites()`. */
+    dishes?: ReturnType<typeof createMemoryDishRepository>;
   } = {},
 ) {
   const env = parseEnv(fakeEnv());
@@ -269,10 +426,12 @@ export async function buildTestApp(
   const users = deps.users ?? createMemoryUserRepository(Object.values(seeded));
   const settings = deps.settings ?? createMemorySettingsRepository();
   const ingredients = deps.ingredients ?? createMemoryIngredientRepository();
+  const dishes = deps.dishes ?? createMemoryDishRepository(ingredients);
   const resolved: AppDeps = {
     users,
     settings,
     ingredients,
+    dishes,
     ...(deps.ingredientEvents === undefined ? {} : { ingredientEvents: deps.ingredientEvents }),
   };
   const app = createApp(env, resolved, { loginRateLimit: false, ...options });
@@ -280,5 +439,5 @@ export async function buildTestApp(
   /** Token válido firmado como lo hace el login (sin pasar por argon2 en cada prueba). */
   const tokenFor = (user: UserRecord) =>
     signToken({ userId: user.id, role: user.role }, env.jwtSecret, "1h");
-  return { app, env, users, settings, ingredients, seeded, tokenFor };
+  return { app, env, users, settings, ingredients, dishes, seeded, tokenFor };
 }

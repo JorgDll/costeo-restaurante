@@ -8,7 +8,10 @@ import { requireAuth } from "./middleware/auth";
 import { errorHandler } from "./middleware/errors";
 import { createLoginRateLimiter, type LoginRateLimitOptions } from "./middleware/rate-limit";
 import { createAuthRouter } from "./modules/auth/router";
+import { createDishRecalculationEvents } from "./modules/dishes/events";
+import { createDishesRouter } from "./modules/dishes/router";
 import { healthRouter } from "./modules/health/router";
+import { mergeIngredientEvents } from "./modules/ingredients/events";
 import { createIngredientsRouter, createWasteReferencesRouter } from "./modules/ingredients/router";
 import { createSettingsRouter } from "./modules/settings/router";
 import { createUsersRouter } from "./modules/users/router";
@@ -65,14 +68,21 @@ export function createApp(
     "/api/v1/settings",
     createSettingsRouter({ settings: deps.settings, requireAuth: authenticate }),
   );
+  const dishDeps = {
+    dishes: deps.dishes,
+    ingredients: deps.ingredients,
+    settings: deps.settings,
+  };
   app.use(
     "/api/v1/ingredients",
     createIngredientsRouter({
       ingredients: deps.ingredients,
-      events: deps.ingredientEvents,
+      // BR-15: los platos informan su costo recalculado; `alertas` se suma por `deps.ingredientEvents`.
+      events: mergeIngredientEvents(createDishRecalculationEvents(dishDeps), deps.ingredientEvents),
       requireAuth: authenticate,
     }),
   );
+  app.use("/api/v1/dishes", createDishesRouter({ ...dishDeps, requireAuth: authenticate }));
   app.use("/api/v1/waste-references", createWasteReferencesRouter({ requireAuth: authenticate }));
 
   // En producción la misma imagen sirve el build de la SPA (una sola imagen

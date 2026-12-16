@@ -1,5 +1,6 @@
 import type { Env } from "./config/env";
 import { getPrisma } from "./lib/prisma";
+import { createPrismaDishRepository, type DishRepository } from "./modules/dishes/repository";
 import type { IngredientEvents } from "./modules/ingredients/events";
 import {
   createPrismaIngredientRepository,
@@ -19,9 +20,10 @@ export interface AppDeps {
   users: UserRepository;
   settings: SettingsRepository;
   ingredients: IngredientRepository;
+  dishes: DishRepository;
   /**
    * Puntos de extensión opcionales del módulo de ingredientes: las tareas de
-   * alertas y platos (O2) los enganchan para reevaluar tras cada escritura.
+   * alertas (O2) lo engancha (los platos ya van incluidos en `createApp`) para reevaluar tras cada escritura.
    */
   ingredientEvents?: IngredientEvents;
 }
@@ -32,5 +34,6 @@ export function createPrismaDeps(env: Env): AppDeps {
     users: createPrismaUserRepository(getPrisma),
     settings: createPrismaSettingsRepository(getPrisma, env.smtp.alertEmailTo),
     ingredients: createPrismaIngredientRepository(getPrisma),
+    dishes: createPrismaDishRepository(getPrisma),
   };
 }

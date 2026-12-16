@@ -7,6 +7,7 @@ import { createApp } from "../src/app";
 import { parseEnv } from "../src/config/env";
 import { fakeEnv } from "./helpers/fakeEnv";
 import {
+  createMemoryDishRepository,
   createMemoryIngredientRepository,
   createMemorySettingsRepository,
   createMemoryUserRepository,
@@ -38,10 +39,12 @@ afterAll(() => {
 
 function buildApp(overrides: Record<string, string | undefined> = {}) {
   const env = parseEnv(fakeEnv({ WEB_DIST_PATH: distPath, ...overrides }));
+  const ingredients = createMemoryIngredientRepository();
   const deps = {
     users: createMemoryUserRepository(),
     settings: createMemorySettingsRepository(),
-    ingredients: createMemoryIngredientRepository(),
+    ingredients,
+    dishes: createMemoryDishRepository(ingredients),
   };
   return createApp(env, deps, { loginRateLimit: false });
 }
@@ -88,10 +91,12 @@ describe("IT-INF-02: Express sirve el build de la web", () => {
 
   it("si el build no existe, la API sigue respondiendo (desarrollo con Vite)", async () => {
     const env = parseEnv(fakeEnv({ WEB_DIST_PATH: join(distPath, "no-existe") }));
+    const ingredients = createMemoryIngredientRepository();
     const deps = {
       users: createMemoryUserRepository(),
       settings: createMemorySettingsRepository(),
-      ingredients: createMemoryIngredientRepository(),
+      ingredients,
+      dishes: createMemoryDishRepository(ingredients),
     };
     const app = createApp(env, deps, { loginRateLimit: false });
     await request(app).get("/api/v1/health").expect(200);
