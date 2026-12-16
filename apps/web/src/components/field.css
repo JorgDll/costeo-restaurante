@@ -54,6 +54,11 @@
   padding-left: 40px;
 }
 
+/* With suffix (unidad o %) */
+.field--suffix .field__input {
+  padding-right: var(--space-10);
+}
+
 /* Error state */
 .field--error .field__input {
   border-color: var(--color-bad);
@@ -99,4 +104,18 @@
 .field__select option {
   background-color: var(--color-surface);
   color: var(--color-text);
+}
+
+/* Sufijo (unidad o %) pegado a la derecha del campo */
+.field__suffix {
+  position: absolute;
+  right: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  pointer-events: none;
+}
+
+/* Campos de cifras: numerales tabulares alineados a la derecha */
+.field__input[inputmode="decimal"] {
+  font-variant-numeric: tabular-nums;
 }

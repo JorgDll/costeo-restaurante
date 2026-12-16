@@ -93,6 +93,9 @@ importers:
       '@costeo/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      decimal.js:
+        specifier: ^10.6.0
+        version: 10.6.0
       lucide-react:
         specifier: ^1.92.0
         version: 1.92.0(@types/react@19.3.4)(react@19.3.1)

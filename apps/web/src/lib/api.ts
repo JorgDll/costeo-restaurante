@@ -24,15 +24,27 @@ interface LoginResponse {
   user: UserDto;
 }
 
+/**
+ * Detalle de un error de la API (docs/API.md, "Errores"): Zod lo da con
+ * `path`; una regla del motor o de negocio, con `rule` (y a veces más datos).
+ */
+export interface ApiErrorDetail {
+  path?: string;
+  rule?: string;
+  message: string;
+  [extra: string]: unknown;
+}
+
 interface ApiError {
   code: string;
   message: string;
-  details?: { path: string; message: string }[];
+  details?: ApiErrorDetail[];
 }
 
 /**
  * Petición genérica con manejo de 401 → notifica a los suscriptores
  * (AuthProvider) para que limpien la sesión y redirijan a /login.
+ * Los módulos de `features/` la usan a través de `apiGet`, `apiSend`, etc.
  */
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
@@ -91,11 +103,31 @@ export class ApiRequestError extends Error {
     public code: string,
     message: string,
     public status: number,
-    public details?: { path: string; message: string }[],
+    public details?: ApiErrorDetail[],
   ) {
     super(message);
     this.name = "ApiRequestError";
   }
+}
+
+/* ──────────────────────────────────────────────
+ * Helpers para los módulos de features/
+ * ────────────────────────────────────────────── */
+
+export function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+  return request<T>(path, { signal });
+}
+
+export function apiSend<T>(
+  method: "POST" | "PATCH" | "PUT",
+  path: string,
+  body: unknown,
+): Promise<T> {
+  return request<T>(path, { method, body: JSON.stringify(body) });
+}
+
+export function apiDelete(path: string): Promise<void> {
+  return request<void>(path, { method: "DELETE" });
 }
 
 /* ──────────────────────────────────────────────

@@ -1,0 +1,96 @@
+.dialog {
+  width: min(100% - var(--space-8), 560px);
+  max-height: min(100dvh - var(--space-8), 860px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-container);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 12px 32px oklch(0% 0 0 / 0.16);
+}
+
+/* Contención de scroll bajo el modal (guía "prevent-page-scroll-under-modal-dialog") */
+.dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: oklch(20% 0.01 60 / 0.45);
+}
+
+.dialog__panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-5) var(--space-3);
+}
+
+.dialog__title {
+  font-size: var(--text-lg);
+  font-weight: var(--font-semibold);
+  text-wrap: balance;
+}
+
+.dialog__description {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.dialog__close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  margin: calc(var(--space-2) * -1) calc(var(--space-2) * -1) 0 0;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.dialog__close:hover {
+  background-color: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-5) var(--space-5);
+}
+
+.dialog__footer {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+@media (max-width: 480px) {
+  .dialog {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - var(--space-6));
+    margin: auto 0 0;
+    border-radius: var(--radius-container) var(--radius-container) 0 0;
+  }
+
+  .dialog__footer > * {
+    flex: 1 1 auto;
+  }
+}
