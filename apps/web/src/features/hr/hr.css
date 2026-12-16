@@ -125,3 +125,20 @@
   color: var(--color-text);
   font-weight: var(--font-semibold);
 }
+
+.payroll-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  transition: opacity 120ms ease;
+}
+
+.payroll-body--stale {
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .payroll-body {
+    transition: none;
+  }
+}

@@ -3,6 +3,8 @@
  * texto: así no hay corrimientos por zona horaria (BR-28, BR-30).
  */
 
+import { todayIso } from "./format";
+
 const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
 const monthFormatter = new Intl.DateTimeFormat("es-PA", {
@@ -11,9 +13,9 @@ const monthFormatter = new Intl.DateTimeFormat("es-PA", {
   timeZone: "UTC",
 });
 
-/** Mes de una fecha local: "2026-12" para el 16 de diciembre de 2026. */
+/** Mes en curso en Panamá: "2026-12" para el 16 de diciembre de 2026. */
 export function currentMonth(now: Date = new Date()): string {
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  return todayIso(now).slice(0, 7);
 }
 
 /** Mueve el mes `delta` posiciones: ("2026-12", 1) → "2027-01". */

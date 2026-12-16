@@ -82,6 +82,12 @@ function EmployeeForm({
   const [saving, setSaving] = useState(false);
 
   const isFixed = payType === "FIJO";
+  // BR-26: el monto vive en el empleado, no por mes; cambiarlo recalcula meses pasados.
+  const amountChanged =
+    employee !== undefined &&
+    (isFixed
+      ? normalizeDecimalInput(monthlySalary) !== employee.monthlySalary
+      : normalizeDecimalInput(hourlyRate) !== employee.hourlyRate);
 
   const validate = (): Errors => {
     const next: Errors = {};
@@ -226,6 +232,12 @@ function EmployeeForm({
           />
         )}
       </div>
+      {amountChanged && (
+        <Notice tone="warn" title="El nuevo monto se aplica también a los meses pasados">
+          Cada empleado guarda un solo {isFixed ? "salario" : "valor por hora"}: la planilla de
+          meses anteriores se calcula con el monto nuevo.
+        </Notice>
+      )}
       <div className="form-grid">
         <Field
           label="Fecha de ingreso"

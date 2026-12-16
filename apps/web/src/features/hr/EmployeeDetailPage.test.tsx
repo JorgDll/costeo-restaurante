@@ -193,14 +193,16 @@ describe("EmployeeDetailPage", () => {
     expect(await screen.findByRole("form", { name: "Registrar horas" })).toBeInTheDocument();
   });
 
-  it("BR-27: un empleado desactivado ofrece reactivar y registrar horas dentro de su período", async () => {
+  it("BR-27: un empleado desactivado con salida pasada no se reactiva pero admite horas de su período", async () => {
     const user = userEvent.setup();
     const api = mockApi({
       [`GET /employees/${tomas.id}`]: { body: tomas },
       [`GET /employees/${tomas.id}/work-logs`]: { body: { ...logsOf([]), employeeId: tomas.id } },
     });
     renderPage(tomas.id);
-    expect(await screen.findByRole("button", { name: "Reactivar" })).toBeInTheDocument();
+    // BR-45: su salida (30 nov) ya pasó: no se reactiva, se registra un nuevo ingreso.
+    expect(await screen.findByText("Su salida ya pasó")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reactivar" })).not.toBeInTheDocument();
     const form = screen.getByRole("form", { name: "Registrar horas" });
     // El rango permitido va de su ingreso a su salida (2026-01-10 a 2026-11-30).
     const day = within(form).getByLabelText("Día") as HTMLInputElement;
@@ -234,6 +236,20 @@ describe("EmployeeDetailPage", () => {
     await user.type(within(form).getByLabelText("Horas"), "8");
     await user.click(within(form).getByRole("button", { name: "Registrar horas" }));
     expect(await within(form).findByText(/anterior al ingreso/)).toBeInTheDocument();
+  });
+
+  it("BR-26: cambiar el salario avisa que se aplica también a los meses pasados", async () => {
+    const user = userEvent.setup();
+    mockApi({ [`GET /employees/${marcela.id}`]: { body: marcela } });
+    renderPage(marcela.id);
+    await user.click(await screen.findByRole("button", { name: "Editar" }));
+    expect(screen.queryByText(/se aplica también a los meses pasados/)).not.toBeInTheDocument();
+    const salary = screen.getByRole("textbox", { name: /Salario mensual/ });
+    await user.clear(salary);
+    await user.type(salary, "950");
+    expect(
+      screen.getByText("El nuevo monto se aplica también a los meses pasados"),
+    ).toBeInTheDocument();
   });
 
   it("edita el cargo y guarda solo lo que cambió", async () => {

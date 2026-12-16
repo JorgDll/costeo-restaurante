@@ -6,6 +6,7 @@ import {
   formatQuantity,
   formatUnitCost,
   formatWastePct,
+  todayIso,
 } from "./format";
 
 /** Quita espacios duros para comparar sin depender del separador de Intl. */
@@ -34,5 +35,12 @@ describe("formato de cifras (BR-01, BR-02)", () => {
 
   it("fechas de calendario sin corrimiento por zona horaria", () => {
     expect(formatDate("2026-12-08")).toMatch(/^8 dic/);
+  });
+});
+
+describe("hoy en Panamá (BR-27)", () => {
+  it("todayIso usa el día de calendario de America/Panama", () => {
+    expect(todayIso(new Date("2026-12-17T03:00:00Z"))).toBe("2026-12-16");
+    expect(todayIso(new Date("2026-12-17T05:00:00Z"))).toBe("2026-12-17");
   });
 });

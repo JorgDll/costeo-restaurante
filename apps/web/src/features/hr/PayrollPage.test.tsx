@@ -40,6 +40,9 @@ describe("PayrollPage", () => {
     expect(
       screen.getByText("2 personas en diciembre de 2026, con sus cargas patronales."),
     ).toBeInTheDocument();
+    // El redondeo por línea se avisa y la tabla no está ocupada.
+    expect(within(ledger).getByText(/un centavo más o menos/)).toBeInTheDocument();
+    expect(ledger.closest(".payroll-body")).toHaveAttribute("aria-busy", "false");
   });
 
   it("BR-28: cada empleado muestra cómo se calculó su costo", async () => {

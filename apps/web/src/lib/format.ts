@@ -100,10 +100,17 @@ export function formatDate(isoDate: string): string {
   return dateFormatter.format(new Date(Date.UTC(y, m - 1, d)));
 }
 
-/** Fecha local de hoy en formato ISO "2026-12-16" (valor por defecto de las compras). */
+const panamaDay = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Panama",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/**
+ * Día de calendario de hoy en Panamá, "2026-12-16": el mismo "hoy" que usa la API
+ * (BR-27), sin importar la zona horaria del navegador.
+ */
 export function todayIso(now: Date = new Date()): string {
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+  return panamaDay.format(now);
 }

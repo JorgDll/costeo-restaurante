@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import { currentMonth, formatMonth, monthStart, shiftMonth } from "./months";
 
 describe("meses de calendario", () => {
-  it("toma el mes de la fecha local", () => {
-    expect(currentMonth(new Date(2026, 11, 16, 20, 0))).toBe("2026-12");
-    expect(currentMonth(new Date(2027, 0, 1))).toBe("2027-01");
+  it("toma el mes del calendario de Panamá, sin importar la zona del navegador", () => {
+    expect(currentMonth(new Date("2026-12-17T01:00:00Z"))).toBe("2026-12");
+    // 02:00 UTC del 1 de enero todavía es 31 de diciembre en Panamá (UTC-5).
+    expect(currentMonth(new Date("2027-01-01T02:00:00Z"))).toBe("2026-12");
+    expect(currentMonth(new Date("2027-01-01T05:00:00Z"))).toBe("2027-01");
   });
 
   it("mueve el mes cruzando el año", () => {

@@ -54,6 +54,14 @@ const viejo = expense({
   active: false,
 });
 
+// Desactivado hoy: todavía se puede reactivar (BR-45).
+const recien = expense({
+  id: "g4",
+  description: "Internet de prueba",
+  endsOn: "2026-12-16",
+  active: false,
+});
+
 function list(data: FixedExpenseDto[], monthTotal: string, month = "2026-12"): FixedExpenseListDto {
   return { data, page: 1, pageSize: 100, total: data.length, month, monthTotal };
 }
@@ -194,8 +202,13 @@ describe("ExpensesPage", () => {
     renderPage();
     await user.click(await screen.findByRole("button", { name: "Editar Alquiler del local" }));
     const amount = screen.getByRole("textbox", { name: "Monto del mes" });
+    expect(screen.queryByText(/se aplica también a los meses pasados/)).not.toBeInTheDocument();
     await user.clear(amount);
     await user.type(amount, "1300");
+    // BR-30: el monto vive en el gasto; cambiarlo recalcula los meses pasados.
+    expect(
+      screen.getByText("El nuevo monto se aplica también a los meses pasados"),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
 
     await waitFor(() => expect(api.calls.some((c) => c.method === "PATCH")).toBe(true));
@@ -205,9 +218,9 @@ describe("ExpensesPage", () => {
   it("BR-45: desactiva con confirmación y reactiva sin ella", async () => {
     const user = userEvent.setup();
     const api = mockApi({
-      "GET /fixed-expenses": { body: list([expense(), viejo], "1200.00") },
+      "GET /fixed-expenses": { body: list([expense(), viejo, recien], "1200.00") },
       "PATCH /fixed-expenses/g1": { body: expense({ active: false }) },
-      "PATCH /fixed-expenses/g3": { body: expense({ id: "g3", active: true }) },
+      "PATCH /fixed-expenses/g4": { body: expense({ id: "g4", active: true }) },
     });
     renderPage();
     await user.click(await screen.findByRole("button", { name: "Desactivar Alquiler del local" }));
@@ -221,10 +234,13 @@ describe("ExpensesPage", () => {
       }),
     );
 
-    await user.click(screen.getByRole("button", { name: "Reactivar Gas de la cocina vieja" }));
+    // Un fin que ya pasó no se reactiva: hay que registrar un nuevo gasto (BR-45).
+    expect(screen.getByRole("button", { name: "Reactivar Gas de la cocina vieja" })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Reactivar Internet de prueba" }));
     await waitFor(() =>
       expect(
-        api.calls.find((c) => c.method === "PATCH" && c.path === "/fixed-expenses/g3")?.body,
+        api.calls.find((c) => c.method === "PATCH" && c.path === "/fixed-expenses/g4")?.body,
       ).toEqual({
         active: true,
       }),

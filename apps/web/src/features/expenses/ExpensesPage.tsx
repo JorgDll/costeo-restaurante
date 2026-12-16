@@ -17,7 +17,7 @@ import {
   useToast,
 } from "../../components";
 import { describeError } from "../../lib/errors";
-import { formatDate, formatMoney } from "../../lib/format";
+import { formatDate, formatMoney, todayIso } from "../../lib/format";
 import { currentMonth, formatMonth } from "../../lib/months";
 import { useResource } from "../../lib/useResource";
 import "../hr/hr.css";
@@ -202,6 +202,12 @@ export function ExpensesPage() {
                       variant="ghost"
                       size="sm"
                       icon={<Power size={16} />}
+                      disabled={!e.active && e.endsOn !== null && e.endsOn < todayIso()}
+                      title={
+                        !e.active && e.endsOn !== null && e.endsOn < todayIso()
+                          ? `Terminó el ${formatDate(e.endsOn)}: registra un nuevo gasto en lugar de reactivarlo.`
+                          : undefined
+                      }
                       aria-label={`${e.active ? "Desactivar" : "Reactivar"} ${e.description}`}
                       onClick={() => {
                         setToggleError(null);
@@ -238,7 +244,7 @@ export function ExpensesPage() {
         open={deactivating !== null}
         onClose={() => setDeactivating(null)}
         title={`¿Desactivar ${deactivating?.description ?? "este gasto"}?`}
-        description="Deja de contar desde hoy. Los meses pasados conservan su costo y puedes reactivarlo cuando quieras."
+        description="Deja de contar desde hoy. Los meses pasados conservan su costo. Hoy mismo aún puedes reactivarlo; después habrá que registrar un nuevo gasto."
         footer={
           <>
             <Button variant="secondary" onClick={() => setDeactivating(null)}>

@@ -88,7 +88,15 @@ export function PayrollPage() {
         />
       )}
 
-      {data && data.employees.length > 0 && <PayrollBody data={data} />}
+      {data && data.employees.length > 0 && (
+        // Mientras llega otro mes se conserva el anterior, atenuado y marcado como ocupado.
+        <div
+          className={`payroll-body${data.month !== month ? " payroll-body--stale" : ""}`}
+          aria-busy={data.month !== month || payroll.loading}
+        >
+          <PayrollBody data={data} />
+        </div>
+      )}
     </div>
   );
 }
@@ -124,7 +132,8 @@ function PayrollBody({ data }: { data: PayrollDto }) {
         </dl>
         <p className="ledger__note">
           Las cargas ({formatWastePct(sumPct(data))}) son las del patrón sobre la planilla. Se
-          ajustan en Configuración.
+          ajustan en Configuración. Cada importe se redondea a centavos por separado, así que las
+          líneas de la tabla pueden sumar un centavo más o menos que la planilla.
         </p>
       </section>
 

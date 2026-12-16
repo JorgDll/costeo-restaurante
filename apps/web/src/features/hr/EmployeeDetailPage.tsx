@@ -79,6 +79,9 @@ function EmployeeDetail({
   const [confirmingOff, setConfirmingOff] = useState(false);
   const [toggling, setToggling] = useState(false);
   const [toggleError, setToggleError] = useState<string | null>(null);
+  // BR-45: una salida que ya pasó no se deshace; hay que registrar un nuevo ingreso.
+  const exitedBefore =
+    !employee.active && employee.terminatedAt !== null && employee.terminatedAt < todayIso();
 
   const setActive = async (active: boolean) => {
     setToggling(true);
@@ -91,7 +94,7 @@ function EmployeeDetail({
         "success",
         active ? `${employee.fullName} reactivado` : `${employee.fullName} desactivado`,
         active
-          ? "Vuelve a contar en la planilla."
+          ? "Vuelve a contar en la planilla desde hoy."
           : "Deja de contar en la planilla desde hoy. Su historial se conserva.",
       );
     } catch (error) {
@@ -132,19 +135,28 @@ function EmployeeDetail({
                   Desactivar
                 </Button>
               ) : (
-                <Button
-                  variant="secondary"
-                  icon={<Power size={16} />}
-                  loading={toggling}
-                  onClick={() => setActive(true)}
-                >
-                  Reactivar
-                </Button>
+                !exitedBefore && (
+                  <Button
+                    variant="secondary"
+                    icon={<Power size={16} />}
+                    loading={toggling}
+                    onClick={() => setActive(true)}
+                  >
+                    Reactivar
+                  </Button>
+                )
               )}
             </>
           )
         }
       />
+
+      {exitedBefore && employee.terminatedAt && (
+        <Notice tone="info" title="Su salida ya pasó">
+          Salió el {formatDate(employee.terminatedAt)}. Para que vuelva a trabajar, registra un
+          nuevo ingreso: así los meses anteriores conservan su costo.
+        </Notice>
+      )}
 
       {toggleError && !confirmingOff && (
         <Notice tone="bad" role="alert" title="No se pudo cambiar su estado">
@@ -221,7 +233,10 @@ function EmployeeDetail({
             {toggleError}
           </Notice>
         ) : (
-          <p>Puedes reactivarlo cuando quieras.</p>
+          <p>
+            Hoy mismo aún puedes reactivarlo. Si pasa un día, para que vuelva habrá que registrar un
+            nuevo ingreso.
+          </p>
         )}
       </Dialog>
     </div>

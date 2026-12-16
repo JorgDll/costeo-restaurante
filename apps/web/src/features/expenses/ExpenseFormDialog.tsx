@@ -77,6 +77,10 @@ function ExpenseForm({
   const [periodicity, setPeriodicity] = useState<Periodicity>(expense?.periodicity ?? "MENSUAL");
   const [startsOn, setStartsOn] = useState(expense?.startsOn ?? "");
   const [endsOn, setEndsOn] = useState(expense?.endsOn ?? "");
+  // BR-30: el monto y la periodicidad viven en el gasto; cambiarlos recalcula meses pasados.
+  const amountChanged =
+    expense !== undefined &&
+    (normalizeDecimalInput(amount) !== expense.amount || periodicity !== expense.periodicity);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
 
@@ -190,6 +194,12 @@ function ExpenseForm({
         hint={perMonth ? `Se reparte en 12 meses: ${formatMoney(perMonth)} cada mes.` : undefined}
         required
       />
+      {amountChanged && (
+        <Notice tone="warn" title="El nuevo monto se aplica también a los meses pasados">
+          Cada gasto guarda un solo monto y periodicidad: los meses anteriores en que estuvo vigente
+          se calculan con el valor nuevo.
+        </Notice>
+      )}
       <div className="form-grid">
         <Field
           label="Cuenta desde"
