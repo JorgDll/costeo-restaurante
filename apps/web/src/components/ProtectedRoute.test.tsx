@@ -1,9 +1,9 @@
+import type { UserDto } from "@costeo/shared";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { ProtectedRoute, RequireModule } from "./ProtectedRoute";
-import type { UserDto } from "@costeo/shared";
 
 /**
  * Pruebas para ProtectedRoute y RequireModule.
@@ -57,7 +57,10 @@ function renderWithRouter(ui: ReactNode, initialPath = "/") {
     <MemoryRouter initialEntries={[initialPath]}>
       <Routes>
         <Route path="/login" element={<div data-testid="login-page">Login</div>} />
-        <Route path="/ingredients" element={<div data-testid="ingredients-page">Ingredientes</div>} />
+        <Route
+          path="/ingredients"
+          element={<div data-testid="ingredients-page">Ingredientes</div>}
+        />
         <Route path="/employees" element={<div data-testid="employees-page">Empleados</div>} />
         <Route path="*" element={ui} />
       </Routes>

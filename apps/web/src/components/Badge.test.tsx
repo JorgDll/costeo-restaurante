@@ -26,7 +26,11 @@ describe("Badge", () => {
   });
 
   it("admite un icono personalizado", () => {
-    render(<Badge variant="ok" icon={<span data-testid="custom-icon">✓</span>}>OK</Badge>);
+    render(
+      <Badge variant="ok" icon={<span data-testid="custom-icon">✓</span>}>
+        OK
+      </Badge>,
+    );
     expect(screen.getByTestId("custom-icon")).toBeInTheDocument();
   });
 });

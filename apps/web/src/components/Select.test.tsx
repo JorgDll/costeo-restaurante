@@ -42,9 +42,7 @@ describe("Select", () => {
   });
 
   it("no muestra hint cuando hay error", () => {
-    render(
-      <Select label="Unidad" options={options} error="Error" hint="Este hint no aparece" />,
-    );
+    render(<Select label="Unidad" options={options} error="Error" hint="Este hint no aparece" />);
     expect(screen.queryByText("Este hint no aparece")).not.toBeInTheDocument();
   });
 });

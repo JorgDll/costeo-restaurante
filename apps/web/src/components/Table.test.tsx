@@ -44,18 +44,14 @@ describe("Table", () => {
   });
 
   it("usa un mensaje vacío personalizado", () => {
-    render(
-      <Table columns={columns} data={[]} rowKey={(r) => r.id} emptyMessage="No hay platos" />,
-    );
+    render(<Table columns={columns} data={[]} rowKey={(r) => r.id} emptyMessage="No hay platos" />);
     expect(screen.getByText("No hay platos")).toBeInTheDocument();
   });
 
   it("llama onRowClick al hacer clic en una fila", async () => {
     const user = userEvent.setup();
     const onClick = vi.fn();
-    render(
-      <Table columns={columns} data={data} rowKey={(r) => r.id} onRowClick={onClick} />,
-    );
+    render(<Table columns={columns} data={data} rowKey={(r) => r.id} onRowClick={onClick} />);
 
     await user.click(screen.getByText("Ceviche"));
     expect(onClick).toHaveBeenCalledWith(data[0]);
