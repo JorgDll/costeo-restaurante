@@ -15,6 +15,20 @@
 
 ---
 
+## 2026-12-16 · inventario · Claude Code – Sonnet 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** con el cupo de Go agotado, Jorge pidió repartir el trabajo entre Sonnet y Opus; el coordinador lanzó `inventario` en paralelo con la corrección de `s1-ui`.
+
+**Respuesta del agente / plan propuesto:**
+- API de stock y kardex con saldo acumulado (función de ventana), merma y ajuste con motivo, y una función transaccional reutilizable para que facturación registre salidas por preparación.
+- Stock nunca negativo (BR-21b) también con solicitudes simultáneas: bloqueo de filas en orden de id antes de leer el stock, todo o nada. Pantalla de inventario con detalle y diálogo "¿qué pasó?".
+
+**Resultado:**
+- El rebase chocó solo en `TESTS.md`; el coordinador autorizó resolverlo conservando ambos lados.
+- El revisor no encontró bloqueantes. Issue #11 (mismo modelo): redondeo a 3 decimales antes de comparar (dos salidas de −0.0005 podían dejar el stock en −0.001), validación de la función reutilizable, listener de alertas protegido tras el commit, recargas sin perder datos y `FOR NO KEY UPDATE`. Prueba de carrera real en PostgreSQL (IT-DB-05, 6 casos) y CI en verde. Issue cerrado, tarea 🟨.
+
+---
+
 ## 2026-12-16 · s1-ui · Claude Code – Opus 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
 
 **Mensaje recibido del usuario:** Jorge pidió repartir el trabajo entre Sonnet y Opus mientras el cupo de Go está agotado.
