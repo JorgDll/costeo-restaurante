@@ -1,5 +1,5 @@
 import type { BaseUnit, WasteOrigin } from "@costeo/shared";
-import type { Prisma, PrismaClient } from "../../../generated/prisma/client";
+import { Prisma, type PrismaClient } from "../../../generated/prisma/client";
 
 /**
  * Platos y recetas. El costo y el margen **no están aquí**: se derivan de la
@@ -79,6 +79,17 @@ export class DishNotFoundError extends Error {
 }
 
 /**
+ * Un ingrediente de la receta se desactivó entre la validación y la transacción
+ * (BR-45): la receta no se escribe. `ingredientIds` son los desactivados.
+ */
+export class RecipeInactiveIngredientsError extends Error {
+  constructor(readonly ingredientIds: readonly string[]) {
+    super("La receta incluye ingredientes desactivados.");
+    this.name = "RecipeInactiveIngredientsError";
+  }
+}
+
+/**
  * Acceso a datos de platos y recetas. Los servicios dependen de esta interfaz,
  * no de Prisma: las pruebas inyectan una implementación en memoria sin base de
  * datos (docs/TESTS.md).
@@ -99,6 +110,8 @@ export interface DishRepository {
    * Reemplaza la receta completa en una transacción: borra las líneas
    * anteriores e inserta las nuevas, de modo que nunca queda una receta a
    * medias. `null` si el plato no existe (BR-45: no se crean líneas huérfanas).
+   * @throws RecipeInactiveIngredientsError si algún ingrediente está desactivado
+   * al momento de escribir (BR-45); el servicio ya lo validó, esto cierra la carrera.
    */
   replaceRecipe(dishId: string, lines: readonly RecipeLineData[]): Promise<DishRecord | null>;
 }
@@ -237,6 +250,18 @@ export function createPrismaDishRepository(getClient: () => PrismaClient): DishR
           // Tocar el plato primero actualiza `updated_at` y bloquea su fila:
           // dos reemplazos simultáneos de la misma receta corren uno tras otro.
           await tx.dish.update({ where: { id: dishId }, data: { updatedAt: new Date() } });
+          // BR-45: se revalida dentro de la transacción y las filas de los
+          // ingredientes se bloquean (FOR SHARE) hasta el commit, así que nadie
+          // puede desactivarlos entre esta lectura y el createMany.
+          if (lines.length > 0) {
+            const locked = await tx.$queryRaw<{ id: string; active: boolean }[]>`
+              SELECT "id", "active" FROM "ingredients"
+              WHERE "id" IN (${Prisma.join(lines.map((line) => line.ingredientId))})
+              FOR SHARE
+            `;
+            const inactive = locked.filter((row) => !row.active).map((row) => row.id);
+            if (inactive.length > 0) throw new RecipeInactiveIngredientsError(inactive);
+          }
           await tx.recipeItem.deleteMany({ where: { dishId } });
           await tx.recipeItem.createMany({
             data: lines.map((line) => ({

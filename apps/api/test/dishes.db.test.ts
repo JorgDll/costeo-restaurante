@@ -8,7 +8,10 @@ import { createApp } from "../src/app";
 import { parseEnv } from "../src/config/env";
 import type { AppDeps } from "../src/deps";
 import { hashPassword } from "../src/modules/auth/password";
-import { createPrismaDishRepository } from "../src/modules/dishes/repository";
+import {
+  createPrismaDishRepository,
+  RecipeInactiveIngredientsError,
+} from "../src/modules/dishes/repository";
 import { createPrismaIngredientRepository } from "../src/modules/ingredients/repository";
 import { createPrismaSettingsRepository } from "../src/modules/settings/repository";
 import { createPrismaUserRepository } from "../src/modules/users/repository";
@@ -231,6 +234,23 @@ describe.skipIf(!dbReachable)("IT-DB-03: platos y recetas contra PostgreSQL real
     const ok = await ponerReceta(id, [{ ingredientId: cebolla, quantity: "60" }]).expect(200);
     expect(ok.body.lines).toHaveLength(1);
     expect(await client.recipeItem.count({ where: { dishId: id } })).toBe(1);
+  });
+
+  it("refs #7 BR-45 la transacción revalida los ingredientes y no toca la receta anterior", async () => {
+    const carne = await crearIngrediente();
+    const cebolla = await crearIngrediente({ name: unico("Cebolla") });
+    const id = await crearPlato();
+    await ponerReceta(id, [{ ingredientId: carne, quantity: "250" }]).expect(200);
+
+    // El ingrediente se desactiva después de que el servicio lo validó.
+    await client.ingredient.update({ where: { id: cebolla }, data: { active: false } });
+    const repo = createPrismaDishRepository(() => client);
+    await expect(
+      repo.replaceRecipe(id, [{ ingredientId: cebolla, netQuantityBase: "60.000" }]),
+    ).rejects.toBeInstanceOf(RecipeInactiveIngredientsError);
+
+    const items = await client.recipeItem.findMany({ where: { dishId: id } });
+    expect(items.map((item) => item.ingredientId)).toEqual([carne]);
   });
 
   it("BR-45 el repositorio responde 404 si el plato no existe y no deja líneas huérfanas", async () => {

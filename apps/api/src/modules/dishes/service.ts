@@ -31,6 +31,7 @@ import {
   DishNameTakenError,
   DishNotFoundError,
   type DishRepository,
+  RecipeInactiveIngredientsError,
   type RecipeLineData,
 } from "./repository";
 
@@ -381,6 +382,21 @@ export async function replaceRecipe(
   } catch (error) {
     // El plato dejó de existir entre la lectura y la transacción.
     if (error instanceof DishNotFoundError) throw new ApiError(404, "NOT_FOUND", NOT_FOUND);
+    // Un ingrediente se desactivó entre la validación y la transacción (BR-45).
+    if (error instanceof RecipeInactiveIngredientsError) {
+      const inactiveIds = new Set(error.ingredientIds);
+      throw new ApiError(
+        409,
+        "CONFLICT",
+        INACTIVE_INGREDIENTS,
+        known
+          .filter((entry) => inactiveIds.has(entry.line.ingredientId))
+          .map((entry) => ({
+            path: `lines.${entry.index}.ingredientId`,
+            message: `«${entry.ingredient.name}» está desactivado (BR-45).`,
+          })),
+      );
+    }
     throw error;
   }
   if (updated === null) throw new ApiError(404, "NOT_FOUND", NOT_FOUND);

@@ -15,6 +15,7 @@ import {
   type DishRecord,
   type DishRepository,
   type DishUpdateData,
+  RecipeInactiveIngredientsError,
   type RecipeLineData,
   type RecipeLineRecord,
 } from "../../src/modules/dishes/repository";
@@ -372,6 +373,10 @@ export function createMemoryDishRepository(
     async replaceRecipe(dishId, lines: readonly RecipeLineData[]) {
       const current = rows.get(dishId);
       if (current === undefined) throw new DishNotFoundError();
+      // Igual que la transacción de PostgreSQL: revalida los ingredientes al escribir (BR-45).
+      const found = await ingredients.findByIds(lines.map((line) => line.ingredientId));
+      const inactive = found.filter((ingredient) => !ingredient.active).map((i) => i.id);
+      if (inactive.length > 0) throw new RecipeInactiveIngredientsError(inactive);
       const updated: MemoryDish = {
         ...current,
         updatedAt: now(),
