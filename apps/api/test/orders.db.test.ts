@@ -7,8 +7,11 @@ import { PrismaClient } from "../generated/prisma/client";
 import { createApp } from "../src/app";
 import { parseEnv } from "../src/config/env";
 import type { AppDeps } from "../src/deps";
+import { systemClock } from "../src/lib/clock";
 import { hashPassword } from "../src/modules/auth/password";
 import { createPrismaDishRepository } from "../src/modules/dishes/repository";
+import { createPrismaEmployeeRepository } from "../src/modules/employees/repository";
+import { createPrismaFixedExpenseRepository } from "../src/modules/fixed-expenses/repository";
 import { createPrismaIngredientRepository } from "../src/modules/ingredients/repository";
 import { createPrismaInventoryRepository } from "../src/modules/inventory/repository";
 import { createPrismaOrderRepository } from "../src/modules/orders/repository";
@@ -140,6 +143,9 @@ describe.skipIf(!dbReachable)("IT-DB-08: órdenes y facturas contra PostgreSQL r
       ingredients: createPrismaIngredientRepository(() => client),
       dishes: createPrismaDishRepository(() => client),
       inventory: createPrismaInventoryRepository(() => client),
+      employees: createPrismaEmployeeRepository(() => client),
+      fixedExpenses: createPrismaFixedExpenseRepository(() => client),
+      clock: systemClock,
       orders: createPrismaOrderRepository(() => client),
     };
     app = createApp(env, deps, { loginRateLimit: false, serveWeb: false });
@@ -180,6 +186,11 @@ describe.skipIf(!dbReachable)("IT-DB-08: órdenes y facturas contra PostgreSQL r
         await client.orderLine.deleteMany({ where: { orderNumber: { in: numbers } } });
         await client.order.deleteMany({ where: { number: { in: numbers } } });
       }
+      // Las alertas (BR-22, BR-23) pudieron activarse sobre estos ingredientes o
+      // platos, también desde otra suite que evalúa todo el stock (la semilla).
+      await client.alert.deleteMany({
+        where: { OR: [{ ingredientId: { in: ingredientIds } }, { dishId: { in: dishIds } }] },
+      });
       await client.recipeItem.deleteMany({ where: { dishId: { in: dishIds } } });
       await client.dish.deleteMany({ where: { id: { in: dishIds } } });
       await client.purchase.deleteMany({ where: { ingredientId: { in: ingredientIds } } });
