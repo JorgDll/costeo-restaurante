@@ -133,7 +133,7 @@ Un `minMarginPct` de `"100"` responde `400 VALIDATION_ERROR` con `details: [{ "p
 | GET | `/waste-references` | A I | Catálogo de merma de referencia `{ "data": [...] }` (clave, nombre, unidad base, %, origen) para el formulario ([MERMA.md](MERMA.md)) | ✅ |
 | GET | `/ingredients/:id` | A I | Detalle con el mismo formato de la lista | ✅ |
 | PATCH | `/ingredients/:id` | A I | Editar (el costo derivado se recalcula en la consulta, BR-14/BR-15) o desactivar; si cambió la merma, la respuesta trae `affectedDishes` (BR-15). La unidad base no se edita; la familia de `defaultPurchaseUnit` se comprueba contra ella (`400`, BR-04) | ✅ |
-| DELETE | `/ingredients/:id` | A I | Borrar; en uso (receta, compras, movimientos o alertas) → `409` y se desactiva en su lugar (BR-45); sin uso → `204` | ✅ |
+| DELETE | `/ingredients/:id` | A I | Borrar; en uso (receta, compras, movimientos o alertas) → `409` (BR-45); el cliente ofrece desactivarlo con `PATCH active:false`; sin uso → `204` | ✅ |
 | GET | `/ingredients/:id/purchases` | A I | Historial de precios (BR-07), de la compra más reciente, paginado | ✅ |
 | POST | `/ingredients/:id/purchases` | A I | Registrar una compra: actualiza el costo vigente y el stock. Ingrediente desactivado → `409` con un mensaje que indica reactivarlo (BR-45, AC-S1-11) | ✅ |
 
