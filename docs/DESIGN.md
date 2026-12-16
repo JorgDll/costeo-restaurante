@@ -315,6 +315,8 @@ Rutas de S4: `/orders` (lista con chips Abiertas, Cerradas y Todas), `/orders/ne
 | Gráficas | `features/reports/charts.tsx` | Chart.js (`react-chartjs-2`, solo los elementos usados): anillo del costo operativo y barras de ventas y ganancia por día. Cada una lleva `role="img"` con un texto alternativo que repite las cifras, la de ventas trae además una tabla de datos en `<details>`, y el desglose del costo es la libreta de al lado. Colores en hex (el canvas no lee variables CSS) con los mismos tonos de `tokens.css`; las series se distinguen también por la leyenda y la tabla, no solo por color. |
 | Descargas | `DashboardPage.tsx` (`ExportButtons`), `lib/api.ts` (`apiDownload`) | Botones Excel y PDF junto al costo operativo y a la rentabilidad, con el nombre accesible completo ("Descargar la rentabilidad en Excel") y estado de carga; descargan el mes elegido con la sesión actual y un error sale como toast. |
 
+En el mes en curso la tarjeta se rotula "Resultado a la fecha" con tono neutro y una nota explica que la planilla y los gastos fijos cuentan el mes completo; en meses cerrados es "Resultado del mes" (positivo o negativo). `DashboardPage` se carga con `React.lazy` desde el router: Chart.js queda fuera del paquete inicial.
+
 Cifras en `es-PA` (`formatMoney`, `formatMargin`). A 375 px las columnas se apilan y no hay desbordamiento horizontal.
 
 ### Uso
