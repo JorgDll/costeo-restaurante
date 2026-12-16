@@ -172,6 +172,9 @@ jobs:
             --env ALERT_EMAIL_TO=admin@demo.local \
             --env SEED_ADMIN_EMAIL=admin@demo.local \
             --env SEED_ADMIN_PASSWORD=AdminDemo1234 \
+            --env SEED_DEMO=true \
+            --env SEED_INVENTARIO_PASSWORD=InventarioDemo1234 \
+            --env SEED_RRHH_PASSWORD=RrhhDemo1234 \
             costeo:ci
           # El contenedor aplica las migraciones y luego sirve la API y la
           # web; se espera a que responda el healthcheck.
@@ -186,6 +189,32 @@ jobs:
           # La misma imagen sirve la web (una sola imagen, ADR 3).
           curl --silent --fail http://localhost:3006/ | grep --quiet 'id="root"'
           echo "La imagen sirve también la web."
+
+      # La imagen crea el ADMIN y siembra la demo al arrancar (SEED_DEMO=true,
+      # docker/entrypoint.sh): se puede iniciar sesión y la API devuelve platos.
+      # El arranque de datos corre antes que la API, así que si /health ya
+      # responde la semilla terminó. Las contraseñas son ficticias (BR-46).
+      - name: Comprueba el login del ADMIN y los platos de la demo
+        run: |
+          login() {
+            curl --silent --show-error --output /tmp/login.json --write-out '%{http_code}' \
+              --header 'Content-Type: application/json' \
+              --data "{\"email\":\"$1\",\"password\":\"$2\"}" \
+              http://localhost:3006/api/v1/auth/login
+          }
+          test "$(login admin@demo.local AdminDemo1234)" = "200"
+          token="$(jq --raw-output '.token' /tmp/login.json)"
+          test -n "$token" && test "$token" != "null"
+          test "$(login inventario@demo.local InventarioDemo1234)" = "200"
+          test "$(login rrhh@demo.local RrhhDemo1234)" = "200"
+          curl --silent --fail --header "Authorization: Bearer $token" \
+            "http://localhost:3006/api/v1/dishes?pageSize=100" > /tmp/dishes.json
+          total="$(jq '.data | length' /tmp/dishes.json)"
+          echo "La demo tiene $total platos."
+          test "$total" -gt 0
+          # La semilla deja un plato con costo incompleto y otro bajo el margen mínimo.
+          jq --exit-status '[.data[] | select(.costStatus == "INCOMPLETO")] | length > 0' /tmp/dishes.json
+          jq --exit-status '[.data[] | select(.belowMinMargin == true)] | length > 0' /tmp/dishes.json
 
       # La imagen debe cargar argon2 (BR-44: las contraseñas se guardan con
       # hash) y correr como usuario sin privilegios (refs #4).

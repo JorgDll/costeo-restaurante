@@ -250,16 +250,22 @@ erDiagram
 
 ## 7. Semillas (restaurante de ejemplo)
 
-`apps/api/prisma/seed.ts` crea el restaurante ficticio **"Fonda La Tinaja Demo"** (BR-46):
+El restaurante ficticio **"Fonda La Tinaja Demo"** (BR-46) se define en `apps/api/src/seed/demo-data.ts` y lo aplica `seedDemo` (`apps/api/src/seed/demo.ts`). Qué crea:
 
-- 3 usuarios, uno por rol (credenciales en `.env.example`, solo para la demo);
-- configuración: margen mínimo 30 %, no vende alcohol (impuesto 0 %; tasa configurada 7 %), CSS 13.25 %, seguro educativo 1.50 %, riesgo profesional 2.10 %;
-- unos 25 ingredientes con compras de dos fechas (para que haya historial de precios), la mayoría con la merma de referencia de [MERMA.md](MERMA.md), uno con merma ajustada por la cocina y uno "sin definir";
-- unos 12 platos panameños típicos con receta (sancocho, arroz con pollo, ropa vieja, patacones…); al menos uno queda **bajo el margen mínimo** y uno **sin precio de ingrediente**;
-- 6 empleados (fijos y por hora) con horas del mes;
-- gastos fijos: alquiler, electricidad, gas, agua e internet, más uno anual;
-- unas 150 órdenes del mes en curso, casi todas facturadas, con algunas líneas canceladas antes de cocina y unas pocas perdidas (cliente que se fue, *dine and dash*), para alimentar el dashboard, los reportes y el dato de pérdidas;
-- una orden abierta con una línea `TOMADA` y otra `EN_COCINA`, para mostrar el ciclo en la demo;
-- un ingrediente cerca del stock mínimo, para mostrar la alerta en vivo durante la demo.
+- hasta 3 usuarios, uno por rol (ADMIN, INVENTARIO, RRHH); las contraseñas vienen de variables de entorno (`SEED_ADMIN_*`, `SEED_INVENTARIO_*`, `SEED_RRHH_*`, ver `.env.example`) y nunca del repo; un usuario sin contraseña de al menos 8 caracteres se omite con un aviso;
+- configuración (`settings`, id 1) con los valores por defecto del esquema: margen mínimo 30 %, no vende alcohol (tasa configurada 7 %), CSS 13.25 %, seguro educativo 1.50 %, riesgo profesional 2.10 %; no pisa lo que el administrador haya cambiado;
+- 24 ingredientes: casi todos con la merma de referencia de [MERMA.md](MERMA.md) (`wasteReferenceKey`), uno con merma ajustada por la cocina (repollo, 18 %, PERSONALIZADA), uno "sin definir" (queso blanco) y uno **sin ninguna compra** (chile habanero);
+- 46 compras en dos fechas (hace 28 y 6 días respecto de la corrida, con el precio subiendo un poco) para tener historial de precios (BR-07); pasan por `registerPurchase`, el mismo servicio de la API, así que el costo por unidad base (BR-05) y el movimiento `ENTRADA` (BR-20) salen de la misma lógica; camarón queda con el stock igual a su mínimo para mostrar la alerta de stock;
+- 13 platos panameños típicos con receta (sancocho, arroz con pollo, ropa vieja, patacones…): **corvina frita** y **camarones al ajillo** quedan bajo el margen mínimo y **pollo picante con habanero** queda con costo INCOMPLETO por el ingrediente sin compra (BR-08);
+- 6 empleados (3 de salario fijo y 3 por hora) con las jornadas del mes en curso de los de por hora (hasta ayer, sin lunes; BR-27) y 6 gastos fijos: alquiler, electricidad, gas, agua e internet, más uno anual.
 
-La semilla es idempotente (`upsert`) y se ejecuta con `pnpm --filter api db:seed`.
+Pendiente para cuando existan los módulos de órdenes y facturas (S3/S4): unas 150 órdenes del mes (casi todas facturadas, con líneas canceladas y unas pocas perdidas) y una orden abierta con una línea `TOMADA` y otra `EN_COCINA`. Hoy no hay API de órdenes, así que la semilla no las crea.
+
+**Idempotencia.** Cada elemento se busca por su clave natural (correo, nombre del ingrediente o del plato, nombre del empleado, descripción del gasto, empleado + día) y solo se crea si falta; un ingrediente con compras no recibe otras y un plato existente conserva su receta y su precio. Correrla dos veces no duplica nada.
+
+**Cómo se ejecuta.**
+
+| Dónde | Cómo |
+|-------|------|
+| Desarrollo | `pnpm --filter api db:seed` (`prisma/seed.ts`, usa tu `.env`); `db:create-admin` crea solo el ADMIN |
+| Contenedor | Automático al arrancar con `SEED_DEMO=true` (`docker/entrypoint.sh` → `dist/bootstrap.js`); sin esa variable solo se asegura el ADMIN |
