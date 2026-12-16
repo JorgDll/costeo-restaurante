@@ -115,6 +115,25 @@ describe("IT-S4-02: facturas y pérdidas", () => {
     expect(res.body.subtotal).toBe("20.00");
   });
 
+  it("BR-36 BR-35 un plato desactivado después de pasar a cocina sí se factura con sus valores congelados", async () => {
+    const s = await ordersScenario();
+    const order = await orderInKitchen(s);
+    await request(s.app)
+      .patch(`/api/v1/dishes/${s.ropaVieja}`)
+      .set(s.admin)
+      .send({ active: false })
+      .expect(200);
+
+    const res = await request(s.app).post(`/api/v1/orders/${order.number}/invoice`).set(s.admin);
+    expect(res.status).toBe(201);
+    expect(res.body.lines[0]).toMatchObject({
+      name: "Ropa vieja",
+      unitPrice: "7.50",
+      lineSubtotal: "15.00",
+    });
+    expect(res.body.subtotal).toBe("20.00");
+  });
+
   it("BR-34 no se factura con líneas tomadas pendientes ni sin líneas en cocina; las canceladas no se cobran", async () => {
     const s = await ordersScenario();
     const order = (
