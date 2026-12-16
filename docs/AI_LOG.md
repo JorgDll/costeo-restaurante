@@ -15,6 +15,20 @@
 
 ---
 
+## 2026-12-15 · matriz-platos (BR-42 y BR-45) · OpenCode – DeepSeek V4.1 Flash (gratis) · trabajador (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge aprobó dividir la fila de platos de la matriz BR-42 y escribir en BR-45 que un ADMIN no puede desactivarse a sí mismo; pidió lanzar `contenedor` y `diseno-base`.
+
+**Respuesta del agente / plan propuesto:**
+- El coordinador actualizó BUSINESS_RULES (BR-42 con las filas "Costo de platos" y "Precio de venta, margen y ganancia bruta"; BR-45 con la regla del ADMIN), TESTS y CHANGELOG.
+- El cambio en el código es pequeño y mecánico (dificultad B): se asignó a un modelo gratis en paralelo con `contenedor` (MiniMax M3) y `diseno-base` (Qwen 3.7 Plus).
+
+**Resultado:**
+- `dish_pricing` se dividió en `dish_cost` (INVENTARIO lee) y `sale_pricing` (INVENTARIO sin acceso); `canSeeSalePricing` usa `sale_pricing`. Pruebas nuevas para los dos módulos y para `redactSalePricing` con RRHH.
+- Revisión directa del coordinador (diff de 4 archivos): sin hallazgos. 245 pruebas en verde local y en CI. Tarea 🟨.
+
+---
+
 ## 2026-12-15 · auth-roles · Claude Code – Sonnet 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
 
 **Mensaje recibido del usuario:** Jorge pidió lanzar `ci` y `auth-roles` en paralelo.
