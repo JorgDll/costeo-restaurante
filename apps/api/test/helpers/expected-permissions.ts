@@ -67,6 +67,12 @@ const endpointsRrhh: Array<Pick<ExpectedCase, "method" | "path">> = [
   { method: "get", path: "/api/v1/payroll" },
 ];
 
+/** Alertas: ADMIN e INVENTARIO leen (INVENTARIO solo las de stock, lo recorta el servicio); RRHH no (BR-42). */
+const endpointsAlertas: Array<Pick<ExpectedCase, "method" | "path">> = [
+  { method: "get", path: "/api/v1/alerts" },
+  { method: "get", path: "/api/v1/alerts/count" },
+];
+
 export const EXPECTED_CASES: ExpectedCase[] = [
   ...endpointsSoloAdmin.flatMap(({ method, path }): ExpectedCase[] => [
     { role: "ADMIN", method, path, expected: "pasa" },
@@ -96,6 +102,11 @@ export const EXPECTED_CASES: ExpectedCase[] = [
   ...endpointsGastosFijos.flatMap(({ method, path }): ExpectedCase[] => [
     { role: "ADMIN", method, path, expected: "pasa" },
     { role: "INVENTARIO", method, path, expected: 403 },
+    { role: "RRHH", method, path, expected: 403 },
+  ]),
+  ...endpointsAlertas.flatMap(({ method, path }): ExpectedCase[] => [
+    { role: "ADMIN", method, path, expected: "pasa" },
+    { role: "INVENTARIO", method, path, expected: "pasa" },
     { role: "RRHH", method, path, expected: 403 },
   ]),
   // /auth/me: cualquier rol autenticado.

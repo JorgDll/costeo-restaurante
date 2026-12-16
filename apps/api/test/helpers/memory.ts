@@ -6,6 +6,7 @@ import type { AppDeps } from "../../src/deps";
 import { findCurrentPurchase } from "../../src/domain/costing/current-price";
 import { Decimal } from "../../src/domain/costing/decimal";
 import { type Clock, systemClock } from "../../src/lib/clock";
+import type { AlertNotifier } from "../../src/modules/alerts/notifier";
 import { hashPassword } from "../../src/modules/auth/password";
 import { signToken } from "../../src/modules/auth/token";
 import {
@@ -47,6 +48,7 @@ import {
   type UserRepository,
 } from "../../src/modules/users/repository";
 import { fakeEnv } from "./fakeEnv";
+import { createMemoryAlertRepository, createRecordingNotifier } from "./memory-alerts";
 import { createMemoryEmployeeRepository, createMemoryFixedExpenseRepository } from "./memory-opex";
 
 /**
@@ -522,7 +524,14 @@ export async function buildTestApp(
   options: AppOptions = {},
   deps: Omit<
     Partial<AppDeps>,
-    "users" | "ingredients" | "dishes" | "inventory" | "employees" | "fixedExpenses"
+    | "users"
+    | "ingredients"
+    | "dishes"
+    | "inventory"
+    | "employees"
+    | "fixedExpenses"
+    | "alerts"
+    | "alertNotifier"
   > & {
     /** Repositorio en memoria de usuarios: conserva el helper `all()` de las pruebas. */
     users?: ReturnType<typeof createMemoryUserRepository>;
@@ -536,6 +545,10 @@ export async function buildTestApp(
     employees?: ReturnType<typeof createMemoryEmployeeRepository>;
     /** Repositorio en memoria de gastos fijos (S3). */
     fixedExpenses?: ReturnType<typeof createMemoryFixedExpenseRepository>;
+    /** Repositorio en memoria de alertas (S2); imita el índice único parcial (BR-24). */
+    alerts?: ReturnType<typeof createMemoryAlertRepository>;
+    /** Notificador de correo; por defecto uno que registra los envíos sin salir a la red (BR-25). */
+    alertNotifier?: AlertNotifier;
     /** Reloj fijo para probar "hoy" y "el futuro" (BR-27). */
     clock?: Clock;
   } = {},
@@ -565,6 +578,14 @@ export async function buildTestApp(
   const inventory = deps.inventory ?? createMemoryInventoryRepository(ingredients);
   const employees = deps.employees ?? createMemoryEmployeeRepository();
   const fixedExpenses = deps.fixedExpenses ?? createMemoryFixedExpenseRepository();
+  const alerts =
+    deps.alerts ??
+    createMemoryAlertRepository(async (type, id) =>
+      type === "MARGEN_BAJO"
+        ? ((await dishes.findById(id))?.name ?? id)
+        : (ingredients.all().find((row) => row.id === id)?.name ?? id),
+    );
+  const alertNotifier = deps.alertNotifier ?? createRecordingNotifier();
   const resolved: AppDeps = {
     users,
     settings,
@@ -574,6 +595,8 @@ export async function buildTestApp(
     employees,
     fixedExpenses,
     clock: deps.clock ?? systemClock,
+    alerts,
+    alertNotifier,
     ...(deps.ingredientEvents === undefined ? {} : { ingredientEvents: deps.ingredientEvents }),
     ...(deps.inventoryEvents === undefined ? {} : { inventoryEvents: deps.inventoryEvents }),
   };
@@ -592,6 +615,8 @@ export async function buildTestApp(
     inventory,
     employees,
     fixedExpenses,
+    alerts,
+    alertNotifier,
     seeded,
     tokenFor,
   };

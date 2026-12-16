@@ -78,6 +78,15 @@ describe.skipIf(!status.reachable || status.hasDemo)(
       try {
         const ingredients = { name: { in: DEMO_INGREDIENTS.map((i) => i.name) } };
         const employees = { fullName: { in: DEMO_EMPLOYEES.map((e) => e.fullName) } };
+        // Las alertas iniciales (BR-22, BR-23) apuntan a platos e ingredientes (RESTRICT).
+        await client.alert.deleteMany({
+          where: {
+            OR: [
+              { dish: { name: { in: DEMO_DISHES.map((d) => d.name) } } },
+              { ingredient: ingredients },
+            ],
+          },
+        });
         await client.recipeItem.deleteMany({
           where: { dish: { name: { in: DEMO_DISHES.map((d) => d.name) } } },
         });
@@ -133,10 +142,22 @@ describe.skipIf(!status.reachable || status.hasDemo)(
         expenses: await client.fixedExpense.count({
           where: { description: { in: DEMO_FIXED_EXPENSES.map((e) => e.description) } },
         }),
+        // BR-24: reejecutar la semilla no duplica las alertas activas.
+        alerts: await client.alert.count({
+          where: {
+            status: "ACTIVA",
+            OR: [
+              { dish: { name: { in: DEMO_DISHES.map((d) => d.name) } } },
+              { ingredient: { name: { in: DEMO_INGREDIENTS.map((i) => i.name) } } },
+            ],
+          },
+        }),
       });
       const afterFirst = await count();
       expect(afterFirst.purchases).toBe(first.purchases);
       expect(afterFirst.movements).toBe(first.purchases);
+      // BR-22, BR-23: la demo arranca con alertas (camarón en su mínimo y platos bajo margen).
+      expect(afterFirst.alerts).toBeGreaterThan(0);
 
       const second = await seedDemoOnDatabase(() => client, env, noLog);
       expect(second).toEqual({

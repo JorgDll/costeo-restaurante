@@ -95,6 +95,9 @@ export const PROTECTED_ENDPOINTS: ProtectedEndpoint[] = [
     module: "fixed_expenses",
     action: "write",
   },
+  // Alertas (S2): ADMIN e INVENTARIO leen (este solo las de stock); RRHH no (BR-42).
+  { method: "get", path: "/api/v1/alerts", module: "alerts", action: "read" },
+  { method: "get", path: "/api/v1/alerts/count", module: "alerts", action: "read" },
 ];
 
 /** Módulos de la matriz cuyos endpoints todavía no existen (los traen las tareas S1 a S4). */
@@ -103,5 +106,4 @@ export const PENDING_MODULES: PermissionModule[] = [
   "kitchen",
   "invoicing",
   "dashboard_reports",
-  "alerts",
 ];
