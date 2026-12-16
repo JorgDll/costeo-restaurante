@@ -17,7 +17,7 @@ import { fakeEnv } from "./helpers/fakeEnv";
 import { TEST_PASSWORD } from "./helpers/memory";
 
 /**
- * IT-DB-03: RRHH contra un PostgreSQL real (docs/TESTS.md). En
+ * IT-DB-05: RRHH contra un PostgreSQL real (docs/TESTS.md). En
  * el CI hay un PostgreSQL 18 con las migraciones aplicadas; sin BD alcanzable
  * la suite se omite sola. Cubre lo que la memoria no puede: el `UNIQUE
  * (employee_id, work_date)` real, los decimales `numeric` de las columnas, la
@@ -49,7 +49,7 @@ async function probeDatabase(url: string): Promise<boolean> {
 
 const dbReachable = DATABASE_URL !== "" && (await probeDatabase(DATABASE_URL));
 
-describe.skipIf(!dbReachable)("IT-DB-03: RRHH contra PostgreSQL real", () => {
+describe.skipIf(!dbReachable)("IT-DB-05: RRHH contra PostgreSQL real", () => {
   const RUN = randomUUID().slice(0, 8);
   const employeeIds: string[] = [];
 
