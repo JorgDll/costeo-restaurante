@@ -5,6 +5,7 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import { parseEnv } from "../src/config/env";
+import { systemClock } from "../src/lib/clock";
 import { fakeEnv } from "./helpers/fakeEnv";
 import {
   createMemoryDishRepository,
@@ -13,6 +14,10 @@ import {
   createMemorySettingsRepository,
   createMemoryUserRepository,
 } from "./helpers/memory";
+import {
+  createMemoryEmployeeRepository,
+  createMemoryFixedExpenseRepository,
+} from "./helpers/memory-opex";
 
 /**
  * IT-INF-02: en producción Express sirve el build de la SPA (una sola imagen)
@@ -47,6 +52,9 @@ function buildApp(overrides: Record<string, string | undefined> = {}) {
     ingredients,
     dishes: createMemoryDishRepository(ingredients),
     inventory: createMemoryInventoryRepository(ingredients),
+    employees: createMemoryEmployeeRepository(),
+    fixedExpenses: createMemoryFixedExpenseRepository(),
+    clock: systemClock,
   };
   return createApp(env, deps, { loginRateLimit: false });
 }
@@ -100,6 +108,9 @@ describe("IT-INF-02: Express sirve el build de la web", () => {
       ingredients,
       dishes: createMemoryDishRepository(ingredients),
       inventory: createMemoryInventoryRepository(ingredients),
+      employees: createMemoryEmployeeRepository(),
+      fixedExpenses: createMemoryFixedExpenseRepository(),
+      clock: systemClock,
     };
     const app = createApp(env, deps, { loginRateLimit: false });
     await request(app).get("/api/v1/health").expect(200);

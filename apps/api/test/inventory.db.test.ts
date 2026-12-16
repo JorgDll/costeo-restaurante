@@ -7,8 +7,11 @@ import { PrismaClient } from "../generated/prisma/client";
 import { createApp } from "../src/app";
 import { parseEnv } from "../src/config/env";
 import type { AppDeps } from "../src/deps";
+import { systemClock } from "../src/lib/clock";
 import { hashPassword } from "../src/modules/auth/password";
 import { createPrismaDishRepository } from "../src/modules/dishes/repository";
+import { createPrismaEmployeeRepository } from "../src/modules/employees/repository";
+import { createPrismaFixedExpenseRepository } from "../src/modules/fixed-expenses/repository";
 import { createPrismaIngredientRepository } from "../src/modules/ingredients/repository";
 import {
   createPrismaInventoryRepository,
@@ -97,6 +100,9 @@ describe.skipIf(!dbReachable)("IT-DB-05: inventario contra PostgreSQL real", () 
       ingredients: createPrismaIngredientRepository(() => client),
       dishes: createPrismaDishRepository(() => client),
       inventory,
+      employees: createPrismaEmployeeRepository(() => client),
+      fixedExpenses: createPrismaFixedExpenseRepository(() => client),
+      clock: systemClock,
     };
     app = createApp(env, deps, { loginRateLimit: false, serveWeb: false });
 

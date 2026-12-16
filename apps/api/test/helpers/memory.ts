@@ -5,7 +5,7 @@ import { parseEnv } from "../../src/config/env";
 import type { AppDeps } from "../../src/deps";
 import { findCurrentPurchase } from "../../src/domain/costing/current-price";
 import { Decimal } from "../../src/domain/costing/decimal";
-import type { Clock } from "../../src/lib/clock";
+import { type Clock, systemClock } from "../../src/lib/clock";
 import { hashPassword } from "../../src/modules/auth/password";
 import { signToken } from "../../src/modules/auth/token";
 import {
@@ -573,7 +573,7 @@ export async function buildTestApp(
     inventory,
     employees,
     fixedExpenses,
-    ...(deps.clock === undefined ? {} : { clock: deps.clock }),
+    clock: deps.clock ?? systemClock,
     ...(deps.ingredientEvents === undefined ? {} : { ingredientEvents: deps.ingredientEvents }),
     ...(deps.inventoryEvents === undefined ? {} : { inventoryEvents: deps.inventoryEvents }),
   };

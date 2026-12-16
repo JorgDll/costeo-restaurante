@@ -4,21 +4,17 @@ import express, { type Express } from "express";
 import helmet from "helmet";
 import type { Env } from "./config/env";
 import { type AppDeps, createPrismaDeps } from "./deps";
-import { systemClock } from "./lib/clock";
-import { getPrisma } from "./lib/prisma";
 import { requireAuth } from "./middleware/auth";
 import { errorHandler } from "./middleware/errors";
 import { createLoginRateLimiter, type LoginRateLimitOptions } from "./middleware/rate-limit";
 import { createAuthRouter } from "./modules/auth/router";
 import { createDishRecalculationEvents } from "./modules/dishes/events";
 import { createDishesRouter } from "./modules/dishes/router";
-import { createPrismaEmployeeRepository } from "./modules/employees/repository";
 import {
   createEmployeesRouter,
   createPayrollRouter,
   createWorkLogsRouter,
 } from "./modules/employees/router";
-import { createPrismaFixedExpenseRepository } from "./modules/fixed-expenses/repository";
 import { createFixedExpensesRouter } from "./modules/fixed-expenses/router";
 import { healthRouter } from "./modules/health/router";
 import { mergeIngredientEvents } from "./modules/ingredients/events";
@@ -105,10 +101,9 @@ export function createApp(
   app.use("/api/v1/waste-references", createWasteReferencesRouter({ requireAuth: authenticate }));
 
   // RRHH (S3): empleados, jornadas y planilla (módulo `hr`, BR-42).
-  const clock = deps.clock ?? systemClock;
   const hrDeps = {
-    employees: deps.employees ?? createPrismaEmployeeRepository(getPrisma),
-    clock,
+    employees: deps.employees,
+    clock: deps.clock,
     requireAuth: authenticate,
   };
   app.use("/api/v1/employees", createEmployeesRouter(hrDeps));
@@ -118,8 +113,8 @@ export function createApp(
   app.use(
     "/api/v1/fixed-expenses",
     createFixedExpensesRouter({
-      fixedExpenses: deps.fixedExpenses ?? createPrismaFixedExpenseRepository(getPrisma),
-      clock,
+      fixedExpenses: deps.fixedExpenses,
+      clock: deps.clock,
       requireAuth: authenticate,
     }),
   );

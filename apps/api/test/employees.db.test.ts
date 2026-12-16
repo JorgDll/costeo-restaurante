@@ -7,9 +7,11 @@ import { PrismaClient } from "../generated/prisma/client";
 import { createApp } from "../src/app";
 import { parseEnv } from "../src/config/env";
 import type { AppDeps } from "../src/deps";
+import { systemClock } from "../src/lib/clock";
 import { hashPassword } from "../src/modules/auth/password";
 import { createPrismaDishRepository } from "../src/modules/dishes/repository";
 import { createPrismaEmployeeRepository } from "../src/modules/employees/repository";
+import { createPrismaFixedExpenseRepository } from "../src/modules/fixed-expenses/repository";
 import { createPrismaIngredientRepository } from "../src/modules/ingredients/repository";
 import { createPrismaInventoryRepository } from "../src/modules/inventory/repository";
 import { createPrismaSettingsRepository } from "../src/modules/settings/repository";
@@ -87,6 +89,8 @@ describe.skipIf(!dbReachable)("IT-DB-06: RRHH contra PostgreSQL real", () => {
       dishes: createPrismaDishRepository(() => client),
       inventory: createPrismaInventoryRepository(() => client),
       employees: createPrismaEmployeeRepository(() => client),
+      fixedExpenses: createPrismaFixedExpenseRepository(() => client),
+      clock: systemClock,
     };
     app = createApp(env, deps, { loginRateLimit: false, serveWeb: false });
 
@@ -207,5 +211,34 @@ describe.skipIf(!dbReachable)("IT-DB-06: RRHH contra PostgreSQL real", () => {
       .expect(201);
     await request(app).delete(`/api/v1/work-logs/${log.body.id}`).set(auth).expect(204);
     await request(app).delete(`/api/v1/work-logs/${log.body.id}`).set(auth).expect(404);
+  });
+
+  it("BR-27 cambiar ingreso o salida que deja jornadas fuera responde 400 (workLogSpan real)", async () => {
+    const { body } = await crearEmpleado({ hiredAt: "2026-03-10" });
+    for (const workDate of ["2026-03-15", "2026-04-20"]) {
+      await request(app)
+        .post(`/api/v1/employees/${body.id}/work-logs`)
+        .set(auth)
+        .send({ workDate, hours: "8" })
+        .expect(201);
+    }
+    const patch = (data: object) =>
+      request(app).patch(`/api/v1/employees/${body.id}`).set(auth).send(data);
+    const ingreso = await patch({ hiredAt: "2026-03-16" }).expect(400);
+    expect(ingreso.body.error.details[0].path).toBe("hiredAt");
+    const salida = await patch({ terminatedAt: "2026-04-19" }).expect(400);
+    expect(salida.body.error.details[0].path).toBe("terminatedAt");
+    await patch({ hiredAt: "2026-03-15", terminatedAt: "2026-04-20" }).expect(200);
+  });
+
+  it("BR-26 la BD rechaza un empleado con el monto del otro tipo de pago", async () => {
+    const { body } = await crearEmpleado({
+      payType: "FIJO",
+      monthlySalary: "900",
+      hourlyRate: undefined,
+    });
+    await expect(
+      client.$executeRaw`UPDATE employees SET hourly_rate = 3.25 WHERE id = ${body.id}::uuid`,
+    ).rejects.toThrow();
   });
 });
