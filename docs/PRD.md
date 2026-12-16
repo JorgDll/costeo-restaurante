@@ -19,7 +19,7 @@ Cada entrega funciona de punta a punta (interfaz, API, datos y pruebas).
 | **S1** | Ingredientes con precio, recetas, costo y margen de cada plato | O1, O2 | RF-05 a RF-15 |
 | **S2** | Inventario (entradas, salidas, stock mínimo) y alertas | O4 | RF-16 a RF-22 |
 | **S3** | RRHH (empleados, salarios, horas) y gastos fijos | O3 | RF-23 a RF-28 |
-| **S4** | Facturación simulada, dashboard de rentabilidad, exportación | O3, O5 | RF-29 a RF-38 |
+| **S4** | Órdenes con ciclo de vida, facturación simulada, dashboard de rentabilidad, exportación | O3, O5 | RF-29 a RF-38 |
 
 ## 3. Requisitos funcionales
 
@@ -30,16 +30,17 @@ Cada entrega funciona de punta a punta (interfaz, API, datos y pruebas).
 | RF-01 | Iniciar y cerrar sesión con correo y contraseña. La sesión usa un JWT de acceso de corta duración. | M | BR-44 |
 | RF-02 | El administrador crea, edita y desactiva usuarios y les asigna un rol (ADMIN, INVENTARIO, RRHH). | M | BR-41 |
 | RF-03 | Cada pantalla y endpoint respeta la matriz de permisos. | M | BR-42, BR-43 |
-| RF-04 | El administrador configura el margen mínimo, la tasa de impuesto y el porcentaje de cargas patronales. | M | BR-18, BR-29, BR-34 |
+| RF-04 | El administrador configura el margen mínimo, si el establecimiento vende bebidas alcohólicas y la tasa de impuesto, y las tres cargas patronales (CSS, seguro educativo, riesgo profesional). | M | BR-18, BR-29, BR-34 |
 
 ### Ingredientes y recetas (S1)
 
 | ID | Requisito | Prioridad | Reglas |
 |----|-----------|:---------:|--------|
-| RF-05 | CRUD de ingredientes: nombre, categoría, unidad base, unidad de compra habitual, % de merma, stock mínimo, activo. | M | BR-03, BR-09, BR-45 |
+| RF-05 | CRUD de ingredientes: nombre, categoría, unidad base, unidad de compra habitual, % de merma (prellenado desde la tabla de referencia y editable), stock mínimo, activo. | M | BR-03, BR-09, BR-11, BR-45 |
 | RF-06 | Registrar una compra (cantidad, unidad de compra, precio pagado, proveedor opcional, fecha). Actualiza el costo vigente y el stock. | M | BR-04 a BR-07, BR-20 |
 | RF-07 | Ver el historial de precios de un ingrediente con una gráfica de evolución. | S | BR-07 |
-| RF-08 | Señalar los ingredientes sin precio o con "merma sin definir". | M | BR-08, BR-11 |
+| RF-08 | Señalar los ingredientes sin precio o con "merma sin definir", y mostrar el origen de cada merma (referencia, ajustada por la cocina, sin definir). | M | BR-08, BR-11, BR-11b |
+| RF-08b | Consultar la tabla de merma de referencia y elegir un tipo de referencia al crear o editar un ingrediente. | M | BR-11 |
 | RF-09 | CRUD de platos: nombre, categoría, precio de venta sin impuesto, activo. | M | BR-16, BR-45 |
 | RF-10 | Editar la receta de un plato: agregar, quitar o cambiar ingredientes y cantidades netas por porción. | M | BR-12 |
 | RF-11 | Ver el detalle de un plato con su costo total, el costo por línea, la ganancia bruta y el margen. | M | BR-13, BR-17 |
@@ -71,20 +72,22 @@ Cada entrega funciona de punta a punta (interfaz, API, datos y pruebas).
 | RF-27 | Ver los gastos fijos del mes, con los anuales prorrateados. | M | BR-30 |
 | RF-28 | Mostrar el costo operativo del mes desglosado en ingredientes, personal y gastos fijos. | M | BR-31, BR-32 |
 
-### Facturación, dashboard y reportes (S4)
+### Órdenes, facturación, dashboard y reportes (S4)
 
 | ID | Requisito | Prioridad | Reglas |
 |----|-----------|:---------:|--------|
-| RF-29 | Crear una factura simulada eligiendo platos y porciones, con subtotal, impuesto y total calculados. | M | BR-34, BR-36 |
-| RF-30 | Al facturar, congelar el precio y el costo de cada línea y descontar el inventario. | M | BR-21, BR-35 |
-| RF-31 | Listar, ver y anular facturas (con motivo). | M | BR-37 |
+| RF-29 | Tomar una orden eligiendo platos y porciones; cancelar líneas que aún no entran a cocina sin afectar el inventario. | M | BR-21a, BR-36 |
+| RF-29b | Vista de cocina: pasar líneas a "En cocina" (descuenta el inventario y congela precio y costo) y marcar como pérdida, con motivo, las preparadas que no se cobrarán. | M | BR-21, BR-21a, BR-35 |
+| RF-30 | Emitir la factura simulada desde la orden, con subtotal, impuesto (exento o 7 % según la venta de alcohol) y total; facturar no mueve inventario. | M | BR-34, BR-35 |
+| RF-31 | Listar, ver y anular facturas (con motivo); anular deja sus líneas como pérdida. | M | BR-37 |
+| RF-31b | Reporte de pérdidas del periodo por motivo y por plato. | S | BR-38b |
 | RF-32 | Vista imprimible de la factura con la leyenda "Documento simulado, sin valor fiscal". | S | BR-34 |
-| RF-33 | Dashboard del mes: costo operativo desglosado, ventas, ganancia, alertas activas, con gráficas Chart.js. | M | BR-31 |
+| RF-33 | Dashboard del mes: costo operativo desglosado, ventas, ganancia, pérdidas, alertas activas, con gráficas Chart.js. | M | BR-31, BR-38b |
 | RF-34 | Reporte de rentabilidad por plato en un periodo, con los más y los menos rentables. | M | BR-38, BR-39 |
 | RF-35 | Exportar el reporte de rentabilidad y el de costo operativo a Excel. | M | BR-40 |
 | RF-36 | Exportar los mismos reportes a PDF. | M | BR-40 |
 | RF-37 | Selector de mes y periodo en el dashboard y los reportes. | S | — |
-| RF-38 | Semilla con un restaurante de ejemplo (ingredientes, recetas, empleados, gastos y un mes de ventas) para la demo. | M | BR-46 |
+| RF-38 | Semilla con un restaurante de ejemplo (ingredientes, recetas, empleados, gastos y un mes de órdenes y ventas) para la demo. | M | BR-46 |
 
 ## 4. Requisitos no funcionales
 
@@ -97,7 +100,7 @@ Cada entrega funciona de punta a punta (interfaz, API, datos y pruebas).
 | RNF-05 | Seguridad | JWT firmado con secreto de entorno, contraseñas con hash, validación de toda entrada (Zod), autorización por rol en la API, CORS restringido, cabeceras de seguridad (helmet), sin secretos en el repo. |
 | RNF-06 | Exactitud | Cálculos con decimal exacto (BR-02); pruebas automatizadas del motor de costos con cobertura ≥ 90 % de líneas. |
 | RNF-07 | Portabilidad | Una sola imagen de contenedor (API + frontend). Se levanta con `docker compose up` o `podman compose up` sin cambios. |
-| RNF-08 | Despliegue | Producción en srv-fedora con Quadlet de Podman, usando el PostgreSQL 18 compartido de la red `apps`. |
+| RNF-08 | Despliegue | Producción en srv-fedora con Quadlet de Podman, usando el PostgreSQL 18 compartido y Stalwart (SMTPS 465) en la red `apps`. Acceso por HTTPS en `https://costeo.home.tessdra.com` (certificado comodín `*.home.tessdra.com`); fuera de casa, por Tailscale. |
 | RNF-09 | Mantenibilidad | TypeScript estricto, monorepo pnpm, lint y format automáticos, CI en GitHub Actions (lint + tests). |
 | RNF-10 | Trazabilidad | Commits identificables (humano o agente con `Co-Authored-By`), issues, PRs y [AI_LOG.md](AI_LOG.md) al día. |
 | RNF-11 | Idioma | Interfaz, mensajes de error y documentación en español (Panamá). |
@@ -105,7 +108,7 @@ Cada entrega funciona de punta a punta (interfaz, API, datos y pruebas).
 
 ## 5. Fuera del alcance
 
-App móvil nativa, reservas, pedidos en línea y delivery, facturación electrónica real (DGI) y punto de venta real, múltiples sucursales, multimoneda, reparto de costos indirectos por plato (pendiente de investigación, BR-33).
+App móvil nativa, reservas, pedidos en línea y delivery, facturación electrónica real (DGI) y punto de venta real, múltiples sucursales, multimoneda, reparto de costos indirectos por plato (decidido no hacerlo, BR-33).
 
 ## 6. Trazabilidad con los outcomes
 
@@ -115,4 +118,4 @@ App móvil nativa, reservas, pedidos en línea y delivery, facturación electró
 | O2: recálculo automático al cambiar un precio | RF-06, RF-13 |
 | O3: costo operativo del mes desglosado | RF-23 a RF-28, RF-33 |
 | O4: alertas de margen y de stock | RF-19 a RF-22 |
-| O5: platos más y menos rentables, exportables | RF-29 a RF-31, RF-34 a RF-36 |
+| O5: platos más y menos rentables, exportables | RF-29 a RF-31b, RF-34 a RF-36 |

@@ -36,7 +36,7 @@ El resultado es un dueño que trabaja mucho y no sabe si gana. Hay platos que se
 3. **Confiable.** Si cambia un precio, todo lo que depende de él se actualiza solo. El dueño nunca se pregunta si el número está viejo.
 4. **Tranquilo.** La app vigila por él: avisa cuando un plato cae bajo el margen mínimo o un ingrediente baja de su stock, sin que tenga que revisar nada.
 5. **Ligero.** Registrar algo (una compra, una receta, una venta, unas horas) toma segundos y no exige llenar campos que no aportan.
-6. **Honesto.** Cuando falta un dato (una merma sin definir, un precio sin registrar), la app lo dice en lugar de mostrar un número inventado.
+6. **Honesto.** Cuando falta un dato (una merma sin definir, un precio sin registrar), la app lo dice en lugar de mostrar un número inventado. Cuando un valor es aproximado, como la merma de referencia, la app indica que es un punto de partida que la cocina puede ajustar.
 
 ## 5. Momentos que definen la experiencia
 
@@ -87,5 +87,6 @@ App móvil nativa (es web responsiva), reservas, pedidos en línea y delivery, f
 
 | Fecha | Cambio |
 |-------|--------|
+| 2026-12-15 | La merma deja de esperar valores reales: se usan valores por defecto de una tabla de referencia ([MERMA.md](MERMA.md)), editables por cada cocina. |
 | 2026-12-08 | Auditoría: se reorienta a experiencia y "feel". Las incertidumbres pasan a [BUSINESS_RULES.md](BUSINESS_RULES.md), las entregas a [PRD.md](PRD.md) y [TASKS.md](TASKS.md), la verificación a [TESTS.md](TESTS.md) y los Dado/Cuando/Entonces a [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md). |
 | (anterior) | Versión inicial con intención, problema, O1–O5, incertidumbres y entregas. |

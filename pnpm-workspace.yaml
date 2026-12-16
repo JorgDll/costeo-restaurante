@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Dependencias a las que pnpm 10 puede ejecutar sus scripts de instalación.
+onlyBuiltDependencies:
+  - esbuild
+  - prisma
+  - "@prisma/engines"

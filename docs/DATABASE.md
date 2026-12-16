@@ -8,10 +8,13 @@
 
 - Tablas en `snake_case` plural (`@@map`) y modelos de Prisma en `PascalCase` singular.
 - Claves primarias `id` de tipo `uuid` (`@default(uuid())`).
-- Dinero: `numeric(12,2)`. Costos por unidad base: `numeric(14,6)`. Cantidades: `numeric(12,3)`. Porcentajes: `numeric(5,2)`. Nunca `float` (BR-02).
+- Dinero cobrado: `numeric(12,2)`. Costos por unidad base: `numeric(14,6)`. Costos congelados por porción y por línea (`order_lines.unit_cost`, `invoice_lines.unit_cost`, `invoice_lines.line_cost`): `numeric(14,6)` (BR-02, BR-35), para no acumular redondeo en ganancia y pérdidas (BR-38, BR-38b). Cantidades: `numeric(12,3)`. Porcentajes: `numeric(5,2)`. Nunca `float` (BR-02).
 - Auditoría: `created_at` y `updated_at` en todas las tablas editables.
 - Sin borrado físico de datos con historial: se usa `active boolean` (BR-45).
 - Enums de PostgreSQL vía Prisma.
+- El CLI de Prisma 7 se configura en `apps/api/prisma.config.ts` (schema, migraciones, semilla y URL del datasource); la URL ya no vive en `schema.prisma`.
+- El cliente se genera con `pnpm --filter api prisma generate` en `apps/api/generated/prisma`, cuya ruta se importa desde `src/lib/prisma.ts` y queda fuera de git.
+- Las claves foráneas usan `ON DELETE RESTRICT`: nada con historial se borra (BR-45). `orders.number` e `invoices.number` son consecutivos (`autoincrement`); `settings.id` es la fila única (`id = 1`).
 
 ## 2. Diagrama entidad-relación
 
@@ -28,8 +31,11 @@ erDiagram
   SETTING {
     int id PK "fila única = 1"
     decimal min_margin_pct "30.00"
-    decimal tax_rate_pct "7.00"
-    decimal payroll_burden_pct "0.00"
+    bool sells_alcohol "false = comida exenta"
+    decimal tax_rate_pct "7.00, solo si sells_alcohol"
+    decimal css_pct "13.25"
+    decimal edu_insurance_pct "1.50"
+    decimal occupational_risk_pct "2.10"
     string alert_email_to
   }
   INGREDIENT {
@@ -38,7 +44,9 @@ erDiagram
     string category
     BaseUnit base_unit
     PurchaseUnit default_purchase_unit
-    decimal waste_pct "nullable = sin definir"
+    decimal waste_pct "default 0"
+    WasteOrigin waste_origin
+    string waste_reference_key "nullable"
     decimal min_stock
     bool active
   }
@@ -60,7 +68,7 @@ erDiagram
     decimal quantity_base "con signo"
     string reason
     uuid purchase_id FK "nullable"
-    uuid invoice_line_id FK "nullable"
+    uuid order_line_id FK "nullable"
     uuid created_by FK
     timestamp occurred_at
   }
@@ -117,8 +125,29 @@ erDiagram
     date ends_on
     bool active
   }
+  ORDER {
+    int number PK "consecutivo"
+    string table_label "mesa o referencia"
+    OrderStatus status
+    timestamp opened_at
+    timestamp closed_at
+    uuid created_by FK
+  }
+  ORDER_LINE {
+    uuid id PK
+    int order_number FK
+    uuid dish_id FK
+    int portions
+    OrderLineStatus status
+    decimal unit_price "congelado al pasar a EN_COCINA"
+    decimal unit_cost "congelado al pasar a EN_COCINA"
+    timestamp sent_to_kitchen_at
+    LossReason loss_reason "si PERDIDA"
+    string loss_note
+  }
   INVOICE {
     int number PK "consecutivo"
+    int order_number FK
     timestamp issued_at
     decimal subtotal
     decimal tax_rate_pct
@@ -131,6 +160,7 @@ erDiagram
   INVOICE_LINE {
     uuid id PK
     int invoice_number FK
+    uuid order_line_id FK
     uuid dish_id FK
     int portions
     decimal unit_price "congelado"
@@ -146,9 +176,13 @@ erDiagram
   INGREDIENT ||--o{ RECIPE_ITEM : "se usa en"
   DISH ||--o{ RECIPE_ITEM : compone
   PURCHASE ||--o| INVENTORY_MOVEMENT : genera
+  USER ||--o{ ORDER : toma
+  ORDER ||--|{ ORDER_LINE : contiene
+  DISH ||--o{ ORDER_LINE : "se ordena en"
+  ORDER_LINE ||--o{ INVENTORY_MOVEMENT : "descuenta al pasar a cocina"
+  ORDER ||--o| INVOICE : "se factura en"
   INVOICE ||--|{ INVOICE_LINE : contiene
-  DISH ||--o{ INVOICE_LINE : "se vende en"
-  INVOICE_LINE ||--o{ INVENTORY_MOVEMENT : descuenta
+  ORDER_LINE ||--o| INVOICE_LINE : "se cobra en"
   INGREDIENT ||--o{ ALERT : "alerta de stock"
   DISH ||--o{ ALERT : "alerta de margen"
   EMPLOYEE ||--o{ WORK_LOG : registra
@@ -161,9 +195,13 @@ erDiagram
 | `Role` | `ADMIN`, `INVENTARIO`, `RRHH` (BR-41) |
 | `BaseUnit` | `G`, `ML`, `U` (BR-03) |
 | `PurchaseUnit` | `KG`, `G`, `L`, `ML`, `U` (BR-04) |
-| `MovementType` | `ENTRADA`, `SALIDA_VENTA`, `SALIDA_MERMA`, `AJUSTE`, `REVERSO_ANULACION` (BR-20, BR-37) |
-| `AlertType` | `MARGEN_BAJO`, `STOCK_BAJO`, `STOCK_NEGATIVO` (BR-22, BR-23, BR-21b) |
+| `MovementType` | `ENTRADA`, `SALIDA_PREPARACION`, `SALIDA_MERMA`, `AJUSTE` (BR-20, BR-21) |
+| `OrderStatus` | `ABIERTA`, `CERRADA` |
+| `OrderLineStatus` | `TOMADA`, `EN_COCINA`, `FACTURADA`, `CANCELADA`, `PERDIDA` (BR-21a) |
+| `LossReason` | `CLIENTE_SE_FUE`, `CAMBIO_DE_PLATO`, `NO_PAGO`, `DEVOLUCION`, `FACTURA_ANULADA`, `OTRO` (BR-21a, BR-37) |
+| `AlertType` | `MARGEN_BAJO`, `STOCK_BAJO` (BR-22, BR-23) |
 | `AlertStatus` | `ACTIVA`, `RESUELTA` |
+| `WasteOrigin` | `REFERENCIA`, `PERSONALIZADA`, `SIN_DEFINIR` (BR-11) |
 | `PayType` | `FIJO`, `POR_HORA` (BR-26) |
 | `ExpenseCategory` | `ALQUILER`, `ELECTRICIDAD`, `GAS`, `AGUA`, `INTERNET`, `OTROS` (BR-30) |
 | `Periodicity` | `MENSUAL`, `ANUAL` (BR-30) |
@@ -173,26 +211,35 @@ erDiagram
 
 | Tabla.campo | Regla |
 |-------------|-------|
-| `ingredients.waste_pct` | `NULL` = "merma sin definir", se calcula como 0 (BR-11). `CHECK (waste_pct >= 0 AND waste_pct < 100)`. |
+| `ingredients.waste_pct` | `NOT NULL DEFAULT 0`, `CHECK (waste_pct >= 0 AND waste_pct < 100)` (BR-09). Merma en crudo, sin pérdida por cocción. |
+| `ingredients.waste_origin` | `REFERENCIA` si el valor se copió de la tabla de referencia, `PERSONALIZADA` si la cocina indicó o cambió `waste_pct`, `SIN_DEFINIR` si no hay referencia ni valor (BR-11). Un % explícito junto a una referencia válida prevalece como `PERSONALIZADA` y conserva `waste_reference_key`. La referencia `limon` no define % y exige uno explícito. |
+| `ingredients.waste_reference_key` | Clave del catálogo `packages/shared/src/waste-reference.ts` ([MERMA.md](MERMA.md)); `NULL` si no se eligió. El valor se copia, no se enlaza (BR-11b). |
 | `ingredients.default_purchase_unit` | Debe ser de la misma familia que `base_unit` (BR-04); se valida en Zod y en el servicio. |
-| `purchases.unit_cost_base` | Se guarda al registrar: `total_price / (quantity × factor)` (BR-05). El costo vigente de un ingrediente es el `unit_cost_base` de su compra más reciente (`purchased_at DESC, created_at DESC`, BR-06). |
+| `purchases.unit_cost_base` | Se guarda al registrar: `total_price / (quantity × factor)` (BR-05), redondeado en el dominio a los 6 decimales de la columna (half-up) antes de persistir, para que el repositorio de pruebas y PostgreSQL guarden el mismo valor; si ese redondeo diera `0` la compra se rechaza con 400 (BR-05/BR-08). El costo vigente de un ingrediente es el `unit_cost_base` de su compra más reciente (`purchased_at DESC, created_at DESC`, BR-06). |
+| `purchases.quantity`, `purchases.total_price` | `CHECK (quantity > 0)` y `CHECK (total_price > 0)` (BR-05): una compra a $0 no existe; lo recibido sin costo entra como `AJUSTE` con motivo. `unit_cost_base >= 0`. |
 | `purchases.*` | Inmutable: no se edita ni se borra (BR-07). Para corregir, se registra un `AJUSTE` y una compra nueva. |
-| `inventory_movements.quantity_base` | Positivo en `ENTRADA` y `REVERSO_ANULACION`; negativo en las salidas; `AJUSTE` con signo libre y `reason` obligatoria. Stock = `SUM(quantity_base)` (BR-20). |
+| `inventory_movements.quantity_base` | Positivo en `ENTRADA`; negativo en las salidas (`SALIDA_PREPARACION` se crea en la misma transacción que el paso de la línea a `EN_COCINA`); `AJUSTE` con signo libre y `reason` obligatoria. Stock = `SUM(quantity_base)` (BR-20) y **nunca < 0** (BR-21b): el servicio bloquea las filas del ingrediente (`SELECT … FOR UPDATE`), verifica el saldo y rechaza el movimiento dentro de la misma transacción. |
 | `recipe_items` | `UNIQUE (dish_id, ingredient_id)`; `net_quantity_base > 0`. |
 | `dishes.sale_price` | `CHECK (sale_price > 0)` (BR-16). Los campos costo y margen **no existen**: son derivados (BR-14). |
-| `alerts` | Índice único parcial `(type, ingredient_id) WHERE status='ACTIVA'` y `(type, dish_id) WHERE status='ACTIVA'`: una alerta activa por objeto y tipo (BR-24). Se crea con SQL en la migración. |
+| `alerts` | Índice único parcial `(type, ingredient_id) WHERE status='ACTIVA'` y `(type, dish_id) WHERE status='ACTIVA'`: una alerta activa por objeto y tipo (BR-24). Se crea con SQL en la migración. `CHECK` de coherencia: `MARGEN_BAJO` exige `dish_id` e `ingredient_id` nulo, y `STOCK_BAJO` al revés. |
 | `work_logs` | `UNIQUE (employee_id, work_date)`; `hours > 0 AND hours <= 24`; `work_date <= CURRENT_DATE` (BR-27). |
 | `employees` | `CHECK` coherente: `FIJO` ⇒ `monthly_salary NOT NULL`; `POR_HORA` ⇒ `hourly_rate NOT NULL`. |
-| `invoices.number` | Secuencia (`autoincrement`), sin huecos visibles al usuario. |
-| `invoice_lines.unit_price / unit_cost` | Congelados al emitir (BR-35); no se recalculan nunca. |
-| `settings` | Una sola fila (`id = 1`), creada por la semilla. |
+| `order_lines.status` | Solo las transiciones de BR-21a; se validan en el dominio y con `CHECK` (`loss_reason NOT NULL` si `status='PERDIDA'`; `unit_price`/`unit_cost NOT NULL` si `status IN ('EN_COCINA','FACTURADA','PERDIDA')`). |
+| `orders` | Se cierra (`CERRADA`) cuando todas sus líneas están `FACTURADA`, `CANCELADA` o `PERDIDA`. |
+| `inventory_movements` (CHECK) | Signo según el tipo (`ENTRADA` > 0, salidas < 0, `AJUSTE` ≠ 0 con motivo no vacío); toda `ENTRADA` tiene `purchase_id` y toda `SALIDA_PREPARACION` tiene `order_line_id`. El stock no negativo **no** es un `CHECK` (es una suma): lo garantiza el servicio (BR-21b). |
+| `invoices` (índice parcial) | `UNIQUE (order_number) WHERE status = 'EMITIDA'`: a lo sumo una factura emitida por orden; `ANULADA` exige `void_reason`. |
+| `invoices.number` | Secuencia (`autoincrement`), sin huecos visibles al usuario. Una orden tiene a lo sumo una factura emitida. |
+| `invoice_lines.unit_price / unit_cost` | `unit_cost` y `line_cost` son `numeric(14,6)`. Se copian de la línea de orden, congelados al pasar a `EN_COCINA` (BR-35); no se recalculan nunca. |
+| `settings.tax_rate_pct` | Se aplica solo si `sells_alcohol = true`; si no, la factura guarda 0 % (BR-34). |
+| `settings` | Una sola fila (`CHECK (id = 1)`), creada por la semilla. `CHECK (min_margin_pct >= 0 AND min_margin_pct < 100)` (BR-18). |
 
 ## 5. Consultas importantes
 
 - **Costo vigente por ingrediente:** `DISTINCT ON (ingredient_id) ... ORDER BY ingredient_id, purchased_at DESC, created_at DESC`. Una vista `v_ingredient_current_cost` facilita el uso desde Prisma con `$queryRaw` tipado.
 - **Stock actual:** `SUM(quantity_base) GROUP BY ingredient_id`. Vista `v_ingredient_stock`.
 - **Rentabilidad de un periodo:** agregación sobre `invoice_lines` ⨝ `invoices` con `status='EMITIDA'` y `issued_at` en el rango (BR-38).
-- Índices: `purchases (ingredient_id, purchased_at DESC)`, `inventory_movements (ingredient_id)`, `invoices (issued_at)`, `work_logs (work_date)`.
+- **Pérdidas de un periodo:** `order_lines` con `status='PERDIDA'` y `sent_to_kitchen_at` en el rango, agrupadas por `loss_reason` y plato (BR-38b).
+- Índices: `purchases (ingredient_id, purchased_at DESC)`, `inventory_movements (ingredient_id)`, `invoices (issued_at)`, `order_lines (status, sent_to_kitchen_at)`, `work_logs (work_date)`.
 
 ## 6. Migraciones
 
@@ -206,12 +253,13 @@ erDiagram
 `apps/api/prisma/seed.ts` crea el restaurante ficticio **"Fonda La Tinaja Demo"** (BR-46):
 
 - 3 usuarios, uno por rol (credenciales en `.env.example`, solo para la demo);
-- configuración: margen mínimo 30 %, ITBMS 7 %, cargas 0 %;
-- unos 25 ingredientes con compras de dos fechas (para que haya historial de precios), algunos con merma y otros "sin definir";
+- configuración: margen mínimo 30 %, no vende alcohol (impuesto 0 %; tasa configurada 7 %), CSS 13.25 %, seguro educativo 1.50 %, riesgo profesional 2.10 %;
+- unos 25 ingredientes con compras de dos fechas (para que haya historial de precios), la mayoría con la merma de referencia de [MERMA.md](MERMA.md), uno con merma ajustada por la cocina y uno "sin definir";
 - unos 12 platos panameños típicos con receta (sancocho, arroz con pollo, ropa vieja, patacones…); al menos uno queda **bajo el margen mínimo** y uno **sin precio de ingrediente**;
 - 6 empleados (fijos y por hora) con horas del mes;
 - gastos fijos: alquiler, electricidad, gas, agua e internet, más uno anual;
-- unas 150 facturas simuladas repartidas en el mes en curso, para alimentar el dashboard y los reportes;
+- unas 150 órdenes del mes en curso, casi todas facturadas, con algunas líneas canceladas antes de cocina y unas pocas perdidas (cliente que se fue, *dine and dash*), para alimentar el dashboard, los reportes y el dato de pérdidas;
+- una orden abierta con una línea `TOMADA` y otra `EN_COCINA`, para mostrar el ciclo en la demo;
 - un ingrediente cerca del stock mínimo, para mostrar la alerta en vivo durante la demo.
 
 La semilla es idempotente (`upsert`) y se ejecuta con `pnpm --filter api db:seed`.

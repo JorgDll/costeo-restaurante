@@ -23,6 +23,18 @@
 		{ "action": "read", "resource": ".env.*", "effect": "ask" }
 	],
 
+	// Documentación vigente de librerías para los trabajadores (sin clave usa el límite gratuito;
+	// con CONTEXT7_API_KEY en el entorno, OpenCode la envía). Nunca pongas la clave en este archivo.
+	"mcp": {
+		"servers": {
+			"context7": {
+				"type": "remote",
+				"url": "https://mcp.context7.com/mcp",
+				"oauth": false
+			}
+		}
+	},
+
 	"watcher": {
 		"ignore": ["dist/**", "coverage/**", "node_modules/**"]
 	}

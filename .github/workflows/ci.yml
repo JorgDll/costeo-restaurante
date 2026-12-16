@@ -1,0 +1,202 @@
+# Integración continua (AC-INF-02): en cada push a `dev` y en cada pull request
+# hacia `main` o `dev` corre lint, typecheck, pruebas y las migraciones de Prisma
+# contra un PostgreSQL 18 real (el mismo de docs/ARCHITECTURE.md).
+#
+# Las credenciales y variables de entorno de este archivo son ficticias (BR-46):
+# solo existen dentro del runner y no dan acceso a nada fuera de él.
+name: CI
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [main, dev]
+
+# Dos corridas sobre la misma rama: la nueva cancela la anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  calidad:
+    name: Lint, typecheck y pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: costeo
+          POSTGRES_PASSWORD: costeo
+          POSTGRES_DB: costeo_test
+        ports:
+          - 5432:5432
+        # El job no arranca los pasos hasta que la base acepta conexiones.
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    # Todo el job comparte estas variables. La lista y los valores ficticios
+    # salen de `.env.example`; `apps/api/src/config/env.ts` exige las mismas.
+    env:
+      NODE_ENV: test
+      PORT: "3000"
+      DATABASE_URL: postgresql://costeo:costeo@localhost:5432/costeo_test?schema=public
+      JWT_SECRET: secreto-ficticio-de-ci-suficientemente-largo
+      JWT_EXPIRES_IN: 8h
+      CORS_ORIGIN: http://localhost:5173
+      PUBLIC_URL: http://localhost:3000
+      SMTP_HOST: localhost
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      SMTP_TLS_INSECURE: "false"
+      # Vacías = SMTP sin autenticación (Mailpit local); Stalwart no se usa en CI.
+      SMTP_USER: ""
+      SMTP_PASS: ""
+      SMTP_FROM: "Costeo CI <alertas@demo.local>"
+      ALERT_EMAIL_TO: admin@demo.local
+      SEED_ADMIN_EMAIL: admin@demo.local
+      SEED_ADMIN_PASSWORD: AdminDemo1234
+
+    steps:
+      - name: Descarga el código
+        uses: actions/checkout@v7
+
+      # Sin `version`: pnpm/action-setup lee el `packageManager` del package.json raíz.
+      - name: Instala pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Instala Node 24 con la caché de pnpm
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: pnpm
+
+      - name: Instala las dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Genera el cliente Prisma
+        run: pnpm --filter api exec prisma generate
+
+      - name: Lint (Biome)
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      # Valida de verdad que la migración inicial se aplica en un PostgreSQL 18
+      # limpio: CHECK, índices parciales y vistas escritos a mano incluidos.
+      - name: Aplica las migraciones
+        run: pnpm --filter api exec prisma migrate deploy
+
+      - name: Pruebas
+        run: pnpm test
+
+      - name: Cobertura del dominio (umbral 90 %)
+        run: pnpm --filter api test:coverage
+
+      - name: Build
+        run: pnpm build
+
+  contenedor:
+    name: Build de la imagen del contenedor
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    # La imagen aplica las migraciones al arrancar: hace falta un PostgreSQL
+    # real para comprobarlo. Los datos son ficticios (BR-46).
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: costeo
+          POSTGRES_PASSWORD: costeo
+          POSTGRES_DB: costeo_contenedor
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    # Solo construye: no publica la imagen en ningún registro (el repo es
+    # privado y la imagen no sale de la máquina que la construye).
+    steps:
+      - name: Descarga el código
+        uses: actions/checkout@v7
+
+      # Valida el Dockerfile multi-etapa: build de la API y de la web, imagen
+      # final sin devDependencies, usuario sin privilegios y HEALTHCHECK.
+      - name: Construye la imagen
+        run: docker build --tag costeo:ci .
+
+      # El compose de la contingencia (AC-INF-01) tiene que ser válido para
+      # Docker y para Podman: aquí se valida el esquema de Compose.
+      # Los secretos son obligatorios en el compose (`:?`), así que se pasan
+      # valores ficticios solo para poder validar el esquema (refs #4).
+      - name: Valida el compose de la contingencia
+        env:
+          JWT_SECRET: secreto-ficticio-de-ci-suficientemente-largo
+          POSTGRES_PASSWORD: costeo
+          SEED_ADMIN_PASSWORD: AdminDemo1234
+        run: docker compose config --quiet
+
+      # La imagen debe aplicar las migraciones, arrancar y responder en
+      # /api/v1/health. Se le pasa un entorno ficticio porque la API valida
+      # las variables al arrancar (AC-INF-04).
+      #
+      # `host.docker.internal` no resuelve en el runner de ubuntu-latest:
+      # `--add-host=host.docker.internal:host-gateway` lo apunta al host,
+      # que es donde el servicio `postgres` publica el puerto 5432 (refs #4).
+      - name: Arranca la imagen y comprueba el healthcheck
+        run: |
+          docker run --detach --name costeo-ci --publish 3006:3000 \
+            --add-host=host.docker.internal:host-gateway \
+            --env NODE_ENV=production \
+            --env PORT=3000 \
+            --env DATABASE_URL=postgresql://costeo:costeo@host.docker.internal:5432/costeo_contenedor \
+            --env JWT_SECRET=secreto-ficticio-de-ci-suficientemente-largo \
+            --env CORS_ORIGIN=http://localhost:3006 \
+            --env PUBLIC_URL=http://localhost:3006 \
+            --env SMTP_HOST=localhost \
+            --env SMTP_PORT=1025 \
+            --env SMTP_SECURE=false \
+            --env SMTP_FROM="Costeo CI <alertas@demo.local>" \
+            --env ALERT_EMAIL_TO=admin@demo.local \
+            --env SEED_ADMIN_EMAIL=admin@demo.local \
+            --env SEED_ADMIN_PASSWORD=AdminDemo1234 \
+            costeo:ci
+          # El contenedor aplica las migraciones y luego sirve la API y la
+          # web; se espera a que responda el healthcheck.
+          for intento in $(seq 1 45); do
+            if curl --silent --fail http://localhost:3006/api/v1/health > /dev/null; then
+              echo "La imagen responde en /api/v1/health"
+              break
+            fi
+            sleep 2
+          done
+          curl --silent --fail http://localhost:3006/api/v1/health
+          # La misma imagen sirve la web (una sola imagen, ADR 3).
+          curl --silent --fail http://localhost:3006/ | grep --quiet 'id="root"'
+          echo "La imagen sirve también la web."
+
+      # La imagen debe cargar argon2 (BR-44: las contraseñas se guardan con
+      # hash) y correr como usuario sin privilegios (refs #4).
+      - name: Comprueba argon2 y el usuario sin privilegios
+        run: |
+          # argon2 está en el node_modules de la API: se comprueba desde ahí.
+          docker exec costeo-ci sh -c "cd /app/apps/api && node -e \"import('argon2').then(m=>m.default.hash('x')).then(()=>console.log('argon2 ok')).catch(e=>{console.error(e.message);process.exit(1)})\""
+          docker exec costeo-ci id -u | tee /tmp/uid
+          test "$(cat /tmp/uid)" != "0"
+          echo "El contenedor corre como usuario $(cat /tmp/uid) (no root)."
+
+      - name: Logs del contenedor
+        if: failure()
+        run: docker logs costeo-ci || true

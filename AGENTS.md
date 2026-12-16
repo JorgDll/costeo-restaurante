@@ -14,6 +14,7 @@ Idioma del proyecto: **español** (código en inglés para identificadores; inte
 |-----------|---------------|
 | [docs/OUTCOME.md](docs/OUTCOME.md) | Siempre, la primera vez: qué se busca y cómo debe sentirse. |
 | [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md) | **Antes de tocar cualquier cálculo o flujo.** Las reglas `BR-xx` son restricciones que no puedes ignorar. |
+| [docs/MERMA.md](docs/MERMA.md) | Toques ingredientes, merma, el catálogo `waste-reference` o la semilla. |
 | [docs/PRD.md](docs/PRD.md) | Necesites saber qué requisito (RF/RNF) cubre tu tarea. |
 | [docs/ACCEPTANCE_CRITERIA.md](docs/ACCEPTANCE_CRITERIA.md) | Antes de empezar y antes de terminar: la DoD y los `AC-…` de tu módulo. |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Toques la estructura, capas, dependencias, despliegue o integraciones. |
@@ -28,16 +29,16 @@ Idioma del proyecto: **español** (código en inglés para identificadores; inte
 
 Node 24 + TypeScript, Express 5, Prisma ORM 7, PostgreSQL 18, React 19 + Vite + Chart.js, Zod, Vitest + Supertest, Biome, pnpm workspaces (`apps/api`, `apps/web`, `packages/shared`). Detalle en ARCHITECTURE.md.
 
-> Los comandos existirán después de la tarea `scaffold` (S0). Mantén esta tabla al día.
-
 | Acción | Comando |
 |--------|---------|
 | Instalar (configura también el hook) | `pnpm install` |
 | Desarrollo | `pnpm dev` (API :3000, web :5173) |
 | Pruebas | `pnpm test` · `pnpm test:coverage` |
-| Calidad | `pnpm lint` · `pnpm typecheck` |
-| Migración | `pnpm --filter api prisma migrate dev --name <cambio>` |
+| Calidad | `pnpm lint` · `pnpm typecheck` · `pnpm format` (aplica las correcciones de Biome) |
+| Cliente Prisma | `pnpm --filter api prisma generate` (lo corren antes `dev`, `test`, `test:coverage`, `db:seed` y `typecheck` de la API) |
+| Migración | `pnpm --filter api prisma migrate dev --name <cambio>` (requiere Postgres y los modelos de `esquema-bd`) |
 | Semilla | `pnpm --filter api db:seed` |
+| Primer ADMIN de la demo (idempotente; usa `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD`) | `pnpm --filter api db:create-admin` |
 | Contenedor | `docker compose up -d --build` o `podman compose up -d --build` → http://localhost:3006 |
 
 Antes de escribir código que use una librería, consulta su documentación vigente (MCP context7).
@@ -51,6 +52,7 @@ Antes de escribir código que use una librería, consulta su documentación vige
 - Las pruebas de reglas citan su ID: `it("BR-13 …")`.
 - UI: usa las skills `impeccable`, `unslop` y `modern-web-guidance` y respeta DESIGN.md (nada de estética genérica de IA).
 - Datos de ejemplo siempre ficticios (BR-46). Nunca subas secretos ni `.env`.
+- Edita archivos con la herramienta de edición del agente, no con scripts. Si de verdad necesitas Python auxiliar, usa solo `D:\coding\python\py-for-claude\.venv\Scripts\python.exe`; nunca `python`, `python3` ni `py` globales, y nunca instales paquetes globales.
 
 ## Commits y firma
 
@@ -98,6 +100,8 @@ El coordinador elige según la dificultad. Prioridad: **los modelos de OpenCode 
 | **M · media** | CRUD con validación, pantallas, endpoints, pruebas de integración, contenedor | `opencode-go/glm-5.3`, `opencode-go/minimax-m3`, `opencode-go/qwen3.7-plus` |
 | **A · alta** | Motor de costos, auth/roles, esquema de BD, alertas, facturación, reportes | `opencode-go/kimi-k3.1-pro`, `opencode-go/deepseek-v4-pro`, `opencode-go/glm-5.4` |
 | **C · respaldo/crítica** | Cupo de Go agotado o la tarea falló dos veces con Go | Claude Code `claude-sonnet-5-5`; `claude-opus-5-5` si es crítica |
+
+**Disponibilidad:** el 2026-12-15 Jorge activó *Allow models hosted in China* en la consola de OpenCode, así que `opencode-go/deepseek-v4-pro` y los demás modelos alojados en China ya están disponibles. Si un modelo falla con "hosted outside Europe and the United States", ese ajuste se volvió a apagar: avisa a Jorge y usa el siguiente de la fila.
 
 Sobre los límites de OpenCode Go ($10/mes): los modelos de pago comparten un cupo. El límite de 5 h equivale al 20 % del cupo mensual y el semanal al 50 % (reinicia los lunes a las 00:00 UTC). Las solicitudes estimadas por cada 5 h varían mucho entre modelos (p. ej. ~2 640 en `glm-5.3` frente a ~590 en `kimi-k3.1-pro`). Antes de una tarea larga de dificultad A, el coordinador revisa el consumo en la consola de OpenCode. Los modelos gratis tienen un límite diario y algunos usan las solicitudes para entrenar: nunca les pases secretos.
 

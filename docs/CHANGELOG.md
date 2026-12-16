@@ -4,7 +4,19 @@
 
 ## [Sin publicar]
 
+## [0.1.0] - 2026-12-16 · S0 completa y backend de S1
+
 ### Agregado
+- Monorepo pnpm (`apps/api`, `apps/web`, `packages/shared`) con TypeScript estricto, Biome, Vitest y Prisma 7; `/health` y variables de entorno validadas (`scaffold`).
+- Modelo de datos: 15 tablas, 14 enums y migración inicial con `CHECK` por regla, vistas de costo vigente y stock (`esquema-bd`).
+- Motor de costos puro con decimal exacto: unidades, costo por unidad base, costo vigente, merma, costo de plato, margen y consumo; catálogo de merma de referencia (`motor-costos`).
+- CI en GitHub Actions: lint, typecheck, migraciones sobre PostgreSQL 18, pruebas, cobertura, build y construcción y arranque de la imagen (`ci`, `contenedor`).
+- Autenticación JWT con argon2id y límite de intentos, usuarios, configuración y matriz de permisos BR-42 compartida (`auth-roles`, `matriz-platos`).
+- Imagen Docker única (API + web), `compose.yaml` de contingencia con Postgres 18 y Mailpit, y `TRUST_PROXY` (`contenedor`).
+- Interfaz base: tokens con contraste WCAG AA, layout responsivo, navegación y rutas por rol, login y componentes base (`diseno-base`).
+- API de ingredientes, catálogo de merma y compras con entrada de stock en transacción (`ingredientes-api`).
+- API de platos y recetas con costo derivado, margen, precio sugerido, desglose por línea y platos afectados al cambiar un costo (`platos-api`).
+- Pruebas de integración contra PostgreSQL en el CI para los repositorios de ingredientes y platos.
 - Concepción del proyecto: specs en `docs/` (OUTCOME, PRD, ARCHITECTURE, DATABASE, BUSINESS_RULES, API, DESIGN, ACCEPTANCE_CRITERIA, TESTS, TASKS, AI_LOG, CHANGELOG).
 - `AGENTS.md` (punto de entrada para agentes) y `CLAUDE.md`.
 - Configuración multiagente: `.claude/` (settings, subagentes `revisor` y `trabajador`), `.opencode/agents/`, `opencode.jsonc`.
@@ -13,4 +25,13 @@
 - Plantillas de GitHub: issue de feedback para agentes y PR.
 
 ### Cambiado
+- BR-45: un ingrediente desactivado no recibe compras (`409`); hay que reactivarlo antes (AC-S1-11).
+- BR-42: la fila de platos se divide en "Costo de platos" (INVENTARIO lee) y "Precio de venta, margen y ganancia bruta" (INVENTARIO sin acceso), coherente con AC-AUTH-04.
+- BR-45: los usuarios se desactivan, no se borran, y un ADMIN no puede desactivarse ni quitarse el rol a sí mismo (`409`).
+- BR-21b: el stock nunca puede ser negativo; pasar a cocina, la merma o el ajuste se rechazan si no alcanza. Se elimina la alerta `STOCK_NEGATIVO`; las pérdidas se mantienen aparte del costo operativo.
+- Reglas decididas por Jorge: BR-19 (precio sugerido), BR-28 (prorrateo por días), BR-29 (CSS 13.25 %, seguro educativo 1.50 %, riesgo profesional 2.10 %), BR-32, BR-34 (comida exenta salvo que se venda alcohol: 7 %), BR-39.
+- Inventario: la salida se registra al pasar una línea de orden a "En cocina" (BR-21) con el ciclo TOMADA → EN_COCINA → FACTURADA / CANCELADA / PERDIDA (BR-21a). Nuevas tablas `orders` y `order_lines`, endpoints `/orders`, reporte de pérdidas (BR-38b); anular una factura ya no devuelve inventario (BR-37).
+- BR-33 decidida: los costos indirectos no se reparten por plato (incertidumbre #4 cerrada).
+- Merma con valores por defecto: tabla de referencia `docs/MERMA.md` (USDA Food Buying Guide, US Foods y estimaciones marcadas), BR-09 aclarada (solo merma en crudo, sin pérdida por cocción), BR-11 reescrita y nueva BR-11b (origen REFERENCIA / PERSONALIZADA / SIN_DEFINIR). Ajustados DATABASE, API (`GET /waste-references`), PRD, ACCEPTANCE_CRITERIA, TESTS, DESIGN, OUTCOME y TASKS.
+- Infraestructura al día con el homelab (10 dic): dominio `*.home.tessdra.com` con HTTPS (app en `https://costeo.home.tessdra.com`), Stalwart ya instalado y alcanzable como `stalwart:465` (SMTPS, TLS implícito) en la red `apps`, webmail SnappyMail para leer las alertas, nueva variable `SMTP_TLS_INSECURE`. Mailpit queda solo para la contingencia local. Nuevos criterios AC-INF-06 y MV-INF-02.
 - `OUTCOME.md` reorientado a la experiencia ("feel"); los criterios técnicos pasan a `ACCEPTANCE_CRITERIA.md`.

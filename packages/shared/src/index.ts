@@ -1,0 +1,21 @@
+export * from "./auth";
+export * from "./decimal-string";
+export * from "./dishes";
+export * from "./ingredients";
+export * from "./permissions";
+export * from "./roles";
+export * from "./settings";
+export * from "./waste-reference";
+
+/** Códigos de error del contrato de docs/API.md (sección Errores). */
+export const ERROR_CODES = [
+  "VALIDATION_ERROR",
+  "UNAUTHENTICATED",
+  "FORBIDDEN",
+  "NOT_FOUND",
+  "CONFLICT",
+  "BUSINESS_RULE",
+  "RATE_LIMITED",
+  "INTERNAL",
+] as const;
+export type ErrorCode = (typeof ERROR_CODES)[number];

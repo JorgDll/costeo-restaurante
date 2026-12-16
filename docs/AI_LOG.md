@@ -15,6 +15,254 @@
 
 ---
 
+## 2026-12-16 · platos-api · OpenCode – GLM 5.4 → Claude Code – Sonnet 5.5 · trabajadores (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge decidió que una compra de un ingrediente desactivado se rechaza con `409` (BR-45, AC-S1-11) y pidió lanzar `platos-api`.
+
+**Respuesta del agente / plan propuesto:**
+- El coordinador escribió la regla en BUSINESS_RULES, ACCEPTANCE_CRITERIA, API y CHANGELOG, y la incluyó como primer paso de `platos-api` porque toca el mismo módulo.
+- GLM 5.4 hizo el 409, los esquemas y el costo con margen del dominio y se quedó sin el **cupo semanal** de OpenCode Go a mitad. Según AGENTS.md, el coordinador pasó la tarea al trabajador de respaldo de Claude (Sonnet 5.5) en el mismo worktree, que conservó esos commits y terminó el resto.
+
+**Resultado:**
+- Platos y recetas con costo derivado (BR-14), INCOMPLETO (BR-08), margen y precio sugerido (BR-17, BR-19), lista ordenada por margen sin filtrar el margen a INVENTARIO (AC-AUTH-04), receta en transacción, `affectedDishes` en compras y mermas (BR-15) y detalle < 300 ms (O1). IT-DB-03 corre contra Postgres en CI.
+- El revisor no encontró bloqueantes. Issue #7 (mismo modelo): prueba fuerte del orden para INVENTARIO, suscriptores de eventos aislados con `allSettled` y revalidación de ingredientes inactivos con `FOR SHARE` dentro de la transacción. 476 pruebas locales, lint sin avisos y CI en verde. Issue cerrado, tarea 🟨.
+
+---
+
+## 2026-12-15 · ingredientes-api · OpenCode – GLM 5.3 · trabajador (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge pidió lanzar `ingredientes-api` al terminar la revisión de `diseno-base`.
+
+**Respuesta del agente / plan propuesto:**
+- CRUD de ingredientes, catálogo `/waste-references`, compras con historial y movimiento ENTRADA en la misma transacción, autorización por la matriz BR-42 y pruebas de integración con repositorios en memoria. Alertas y recálculo de platos fuera de alcance, con un punto de extensión (`IngredientEvents`).
+
+**Resultado:**
+- El revisor no encontró bloqueantes, pero sí tres entradas que pasaban Zod y reventaban en PostgreSQL con 500 (merma con más de 2 decimales, costo unitario con más de 6 o redondeado a 0, cantidades que desbordan `numeric(12,3)`), invisibles para el repositorio en memoria. Se confirmó que los 4 decimales del costo unitario en las respuestas son de presentación (BR-02).
+- Issue #6: el mismo modelo lo corrigió en 8 commits y agregó IT-DB-02, una prueba del repositorio Prisma que corre contra el Postgres 18 del CI (6 pruebas ejecutadas, se omite en local sin BD). 409 pruebas locales, lint sin avisos y CI en verde. Issue cerrado, tarea 🟨.
+- Queda para Jorge decidir si se aceptan compras de ingredientes desactivados (hoy se permiten).
+
+---
+
+## 2026-12-15 · diseno-base · OpenCode – Qwen 3.7 Plus · trabajador (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge pidió lanzar `diseno-base` junto con `contenedor` y, al terminar la revisión, seguir con `ingredientes-api`.
+
+**Respuesta del agente / plan propuesto:**
+- Tokens CSS (oklch, modo claro y oscuro), layout responsivo con barra lateral y navegación inferior, navegación filtrada con la matriz BR-42 de `shared`, login contra la API, componentes base y páginas vacías por módulo, con las skills `impeccable`, `unslop` y `modern-web-guidance`.
+
+**Resultado:**
+- Primera entrega en un solo commit grande. El revisor confirmó el contrato con la API y la estética, pero encontró contraste por debajo de WCAG AA en las alertas (2.62:1) y en los bordes (2.0:1), rutas sin guarda por rol, logout con recarga completa, un enlace muerto, 5 avisos de lint y la navegación móvil recortada a 5 módulos.
+- Issue #5: el mismo modelo lo corrigió en 9 commits (`--color-warn-text`, bordes ≥ 3:1, `RequireModule`, `onUnauthorized`, hoja "Más" en móvil, pruebas). Lint sin avisos, 329 pruebas (55 de la web) y CI en verde. Issue cerrado, tarea 🟨. Con esto S0 queda completa.
+
+---
+
+## 2026-12-15 · contenedor · OpenCode – MiniMax M3 · trabajador (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge pidió lanzar `contenedor` y `diseno-base`; cuando el sistema detuvo las shells por falta de memoria, pidió relanzarlos de uno en uno.
+
+**Respuesta del agente / plan propuesto:**
+- Imagen única (Express sirve el build de la web), `compose.yaml` de contingencia con Postgres 18 y Mailpit, `TRUST_PROXY` para el límite de login detrás de NPM, y un job de CI que construye la imagen porque en la PC no había daemon de Docker.
+- No hizo falta relanzar: los trabajadores corren dentro del servicio `opencode serve`, así que siguieron y terminaron aunque se cortaron las shells que los lanzaron.
+
+**Resultado:**
+- Primera entrega: el job de la imagen falló (faltaba `tsconfig.base.json` en la etapa de build y OpenSSL para Prisma). El revisor encontró además una bandera `ALLOW_EXAMPLE_JWT_SECRET` que reabría el agujero cerrado en #3 y un job de CI que no llegaba a Postgres.
+- Issue #4: el mismo modelo quitó la bandera, exigió los secretos en el compose, publicó los puertos solo en 127.0.0.1, arregló el job (arranca, migra, responde `/health`, carga argon2, usuario no root), 404 para archivos inexistentes y endureció `TRUST_PROXY`. CI en verde y 290 pruebas locales. Issue cerrado, tarea 🟨.
+
+---
+
+## 2026-12-15 · matriz-platos (BR-42 y BR-45) · OpenCode – DeepSeek V4.1 Flash (gratis) · trabajador (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge aprobó dividir la fila de platos de la matriz BR-42 y escribir en BR-45 que un ADMIN no puede desactivarse a sí mismo; pidió lanzar `contenedor` y `diseno-base`.
+
+**Respuesta del agente / plan propuesto:**
+- El coordinador actualizó BUSINESS_RULES (BR-42 con las filas "Costo de platos" y "Precio de venta, margen y ganancia bruta"; BR-45 con la regla del ADMIN), TESTS y CHANGELOG.
+- El cambio en el código es pequeño y mecánico (dificultad B): se asignó a un modelo gratis en paralelo con `contenedor` (MiniMax M3) y `diseno-base` (Qwen 3.7 Plus).
+
+**Resultado:**
+- `dish_pricing` se dividió en `dish_cost` (INVENTARIO lee) y `sale_pricing` (INVENTARIO sin acceso); `canSeeSalePricing` usa `sale_pricing`. Pruebas nuevas para los dos módulos y para `redactSalePricing` con RRHH.
+- Revisión directa del coordinador (diff de 4 archivos): sin hallazgos. 245 pruebas en verde local y en CI. Tarea 🟨.
+
+---
+
+## 2026-12-15 · auth-roles · Claude Code – Sonnet 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge pidió lanzar `ci` y `auth-roles` en paralelo.
+
+**Respuesta del agente / plan propuesto:**
+- `auth-roles` es de dificultad alta y el cupo de Go estaba agotado, así que se asignó al trabajador de respaldo de Claude (Sonnet 5.5).
+- Como no hay Postgres local, los repositorios se inyectan: las pruebas usan repositorios en memoria con argon2 y JWT reales, y el CI corre contra Postgres 18.
+
+**Resultado:**
+- La entrega incluye login JWT, argon2id, middleware de rol, usuarios (sin borrado, BR-45), settings validados (BR-18, BR-29, BR-34) y la matriz BR-42 en `shared` con una prueba parametrizada.
+- El subagente `revisor` no encontró bloqueantes. Sí encontró 4 problemas de seguridad importantes:
+  - `JWT_SECRET` corto;
+  - `exp`/`sub` no obligatorios;
+  - login sin límite de intentos;
+  - el hash podía quedar en los logs.
+- Se abrió el issue #3 y el mismo modelo lo corrigió en 8 commits. Ahora hay 241 pruebas en verde local y en CI, y el issue se cerró.
+- Quedan dos decisiones para Jorge: dividir `dish_pricing` en la matriz (contradicción BR-42 / AC-AUTH-04) y escribir la regla de que un ADMIN no se desactiva a sí mismo.
+- `TRUST_PROXY` quedó anotado para el despliegue.
+- Tarea 🟨.
+
+---
+
+## 2026-12-15 · ci · OpenCode – DeepSeek V4.1 Flash (gratis) · trabajador (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge pidió lanzar `ci` y `auth-roles` en paralelo.
+
+**Respuesta del agente / plan propuesto:** `ci` es de dificultad baja, así que se asignó a un modelo gratis. Su encargo fue un workflow de GitHub Actions con un servicio Postgres 18 y estos pasos: lint, typecheck, `prisma migrate deploy`, pruebas, cobertura y build. Al modelo gratis no se le pasaron secretos, solo credenciales ficticias que existen únicamente dentro del runner.
+
+**Resultado:**
+- Un commit firmado.
+- La primera corrida en GitHub pasó en verde en 1 min. Con eso, la migración inicial de `esquema-bd` quedó aplicada por primera vez en un PostgreSQL 18 real.
+- La insignia de CI se agregó al README.
+- Tarea 🟨.
+
+---
+
+## 2026-12-15 · motor-costos y esquema-bd · OpenCode (Kimi K3.1 Pro, GLM 5.4) y Claude Code (Sonnet 5.5) · trabajadores (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge pidió lanzar `esquema-bd` en paralelo con `motor-costos`. Durante la revisión aprobó dos reglas: BR-05 (precio de compra mayor que 0) y BR-18 (margen mínimo menor que 100 %). También activó los modelos alojados en China.
+
+**Respuesta del agente / plan propuesto:**
+- `motor-costos` se asignó a `kimi-k3.1-pro`. `esquema-bd` se asignó primero a `deepseek-v4-pro`, que estaba bloqueado por región, y después a `glm-5.4`.
+- No hay Postgres local, así que la migración se genera sin base de datos con `prisma migrate diff`.
+- Cuando se agotó el cupo de 5 h de Go, `esquema-bd` pasó al trabajador de respaldo de Claude (Sonnet 5.5), según AGENTS.md.
+
+**Resultado:**
+- **motor-costos:**
+  - Fórmulas BR-04 a BR-21 con decimal exacto, catálogo de merma y 100 % de cobertura.
+  - El issue #2 (validar la merma explícita, errores tipados y Decimal aislado) lo resolvió el mismo modelo y se cerró.
+  - Queda 🟨.
+- **esquema-bd:**
+  - 15 tablas, 14 enums y una migración con restricciones CHECK comentadas por regla, vistas e índices.
+  - Sonnet revisó lo que hizo glm-5.4, arregló la prueba que fallaba y añadió BR-05 y BR-18.
+  - El coordinador detectó que los costos congelados a 2 decimales violaban BR-02. Ahora se guardan como `numeric(14,6)`.
+  - 123 pruebas en verde. Queda 🟨.
+  - Falta aplicar la migración en un Postgres real, que llegará con `ci` o `contenedor`.
+
+---
+
+## 2026-12-15 · br-05-br-18 · Claude Code – Opus 5.5 · coordinador
+
+**Mensaje recibido del usuario:** Jorge aprobó que el margen mínimo esté entre 0 y menos de 100 % y que el precio de una compra sea mayor que 0. Además activó en OpenCode los modelos alojados en China.
+
+**Respuesta del agente / plan propuesto:** La revisión de `motor-costos` dejó dos dudas de reglas. La primera era que con un margen mínimo de 100 % o más el precio sugerido no tiene solución. La segunda, que una compra a $0 aparentaba un costo completo. Se propuso acotar BR-18 y BR-05 y registrar lo recibido gratis como ajuste de inventario.
+
+**Resultado:** BR-05 y BR-18 actualizadas y AC-S1-02 ampliado con los casos `400`. En AGENTS.md, `deepseek-v4-pro` vuelve a estar disponible.
+
+---
+
+## 2026-12-15 · scaffold · OpenCode – GLM 5.3 · trabajador (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** "Iniciemos con el scaffold". Más tarde preguntó cómo dar context7 a OpenCode sin abrirlo a mano.
+
+**Respuesta del agente / plan propuesto:**
+- El coordinador creó el worktree `wt/scaffold` y lanzó a OpenCode con `glm-5.3` (dificultad M).
+- Alcance: monorepo pnpm, TS estricto, Biome, Vitest, Express 5 con `/health`, entorno validado con Zod y Prisma 7 sin modelos.
+- Problemas de herramientas resueltos en el camino:
+  - `opencode run` en segundo plano necesita stdin cerrado;
+  - el agente `trabajador` no podía editar archivos en modo no interactivo; se le dio un permiso base y las prohibiciones siguen encima;
+  - context7 se agregó como MCP remoto en `opencode.jsonc`.
+
+**Resultado:**
+- 6 commits firmados en `dev`.
+- El subagente `revisor` y las pruebas del coordinador encontraron 3 problemas importantes:
+  - el bundle dejaba `@costeo/shared` sin compilar;
+  - un JSON mal formado respondía 500;
+  - faltaba `prisma generate` antes de `dev` y de las pruebas.
+- También hubo 4 hallazgos menores.
+- Se abrió el issue #1 y el mismo modelo lo corrigió en 5 commits `refs #1`.
+- El coordinador lo verificó: 20 pruebas, build y arranque real.
+- Issue cerrado; tarea 🟨.
+
+---
+
+## 2026-12-15 · br-21b · Claude Code – Opus 5.5 · coordinador
+
+**Mensaje recibido del usuario:** BR-21b: el stock nunca puede ser negativo; de un ingrediente se tiene o no se tiene. Por eso importan las notificaciones de stock bajo; quedarse corto es un tema de planificación que no nos compete por ahora. Las pérdidas se mantienen aparte.
+
+**Respuesta del agente / plan propuesto:** Rechazar con `422 BR-21b` cualquier paso a cocina, merma o ajuste que deje un stock negativo, sin cambios parciales y con bloqueo de filas para solicitudes simultáneas. Quitar la alerta `STOCK_NEGATIVO` y dejar las pérdidas fuera del costo operativo.
+
+**Resultado:** BR-21b ✅ y todas las reglas de negocio decididas, salvo la merma real de cada cocina, que se afina con la prueba de rendimiento. Ajustados DATABASE, API, ACCEPTANCE_CRITERIA (AC-S2-08), TESTS, DESIGN y CHANGELOG.
+
+---
+
+## 2026-12-15 · reglas-pendientes · Claude Code – Opus 5.5 · coordinador
+
+**Mensaje recibido del usuario:**
+Jorge decidió las reglas que estaban como propuesta:
+- **BR-19** (precio sugerido) se queda.
+- **BR-28:** sí se prorratea.
+- **BR-29:** sí hay cargas patronales: CSS 13.25 %, seguro educativo 1.50 % y riesgo profesional 2.10 %, como valores de referencia del rubro.
+- **BR-32** se queda igual.
+- **BR-34:** el impuesto es configurable; la comida está exenta salvo que el establecimiento venda bebidas alcohólicas, y entonces aplica el 7 %.
+- **BR-39:** de acuerdo, ranking por ganancia total.
+- **BR-21:** explicó los tres puntos donde puede estar la comida:
+  - *toma de la orden*: los ingredientes pueden volver al inventario si no se prepararon;
+  - *en preparación o al salir de cocina*: ya son una salida, se cobren o no, porque legalmente no se pueden revender;
+  - *al facturar*: es lo más fácil, pero oculta el *dine and dash* y los platos no consumidos.
+  Pidió replicar ese punto óptimo para registrar la salida.
+
+**Respuesta del agente / plan propuesto:**
+- Modelar la orden (comanda) con un ciclo por línea: TOMADA → EN_COCINA → FACTURADA, con salidas a CANCELADA (solo desde TOMADA, sin movimiento) y PERDIDA (solo desde EN_COCINA, con motivo, sin devolver inventario).
+- El inventario sale y el precio y el costo se congelan **al pasar a "En cocina"**, que es el punto sin retorno. Facturar no mueve inventario.
+- Anular una factura deja sus líneas como pérdida.
+- Las pérdidas se reportan aparte, sin entrar al costo operativo, para respetar BR-32 tal como está.
+
+**Resultado:**
+- BR-19, BR-21, BR-21a (nueva), BR-28, BR-29, BR-32, BR-34, BR-35, BR-36, BR-37, BR-38b (nueva) y BR-39 actualizadas; incertidumbres 7 y 8 cerradas. Solo queda pendiente BR-21b (stock negativo).
+- DATABASE (orders, order_lines, enums, settings de impuesto y cargas, semilla), API (`/orders`, factura desde la orden, `/reports/losses`, ejemplos con exento y cargas), ACCEPTANCE_CRITERIA (AC-S3-02, AC-S4-01 a 05, 09 y 10), TESTS (UT-ORD-01/02, IT-S4-01/02), PRD (RF-29 a RF-31b), ARCHITECTURE (flujo y ADR 7), DESIGN (vista de cocina) y TASKS (`facturacion`).
+
+---
+
+## 2026-12-15 · br-33 · Claude Code – Opus 5.5 · coordinador
+
+**Mensaje recibido del usuario:** Por simplicidad, BR-33 queda como que no se reparten los costos indirectos.
+
+**Respuesta del agente / plan propuesto:** Marcar BR-33 como decidida, aclarar que el costo y el margen del plato solo incluyen ingredientes y cerrar la incertidumbre #4.
+
+**Resultado:** BR-33 ✅ en BUSINESS_RULES, incertidumbre #4 cerrada, PRD (fuera de alcance) y CHANGELOG actualizados.
+
+---
+
+## 2026-12-15 · merma-referencia · Claude Code – Opus 5.5 · coordinador
+
+**Mensaje recibido del usuario:**
+Jorge contó que alguien con estudios de costeo en gastronomía le recomendó investigar las "tablas de merma en gastronomía" para tener porcentajes aproximados por ingrediente. Pidió mantener la merma configurable, pero con valores por defecto, para que cada cocina tenga un valor inicial y lo cambie si lo necesita. Pidió ajustar las reglas de negocio y corregir todas las menciones.
+
+**Respuesta del agente / plan propuesto:**
+- Se investigaron tablas de rendimiento. Los porcentajes de verduras se extrajeron de las tablas oficiales de USDA (Food Buying Guide): el PDF se convirtió a texto y se leyó la columna "1 lb AP = x lb ready-to-cook". Se usaron también datos de US Foods. Donde no hubo una fuente directa en crudo (carnes, camarón, ajo, ñame, pescado), los valores van marcados como estimación. Las tablas de carne de USDA solo dan rendimientos ya cocidos, así que no se usaron como merma en crudo.
+- Se aclara que la merma es solo de limpieza en crudo y no incluye la pérdida por cocción, para que la receta use peso neto en crudo.
+- Diseño: un catálogo de referencia copia su valor al ingrediente; la merma tiene un origen visible (REFERENCIA / PERSONALIZADA / SIN_DEFINIR); cambiar el catálogo no altera los ingredientes existentes.
+
+**Resultado:**
+- Nuevo `docs/MERMA.md` con unos 30 valores, su origen y sus fuentes.
+- BR-09 aclarada, BR-11 reescrita, BR-11b nueva y la incertidumbre #2 cerrada.
+- Ajustados DATABASE (`waste_origin`, `waste_reference_key`), API (`GET /waste-references`, ejemplos), PRD (RF-05, RF-08, RF-08b), ACCEPTANCE_CRITERIA (AC-S1-04), TESTS (UT-COST-08), DESIGN, OUTCOME, TASKS, AGENTS y README.
+
+---
+
+## 2026-12-15 · actualizar-infra · Claude Code – Opus 5.5 · coordinador
+
+**Mensaje recibido del usuario:**
+Jorge pidió un primer cambio solo de documentación. Stalwart sigue siendo el servidor de correo, pero en la configuración se vio que solo ofrece el servidor y no una forma de abrir los buzones, así que instaló el webmail SnappyMail. Los cambios del homelab que afectan la infraestructura decidida los dejó listados en `docs/ACTUALIZAR-INFRA.md`.
+
+**Respuesta del agente / plan propuesto:**
+Aplicar la lista en un solo commit, sin tocar reglas de negocio:
+- dominio `*.home.arpa` → `*.home.tessdra.com` con HTTPS y certificado comodín;
+- Stalwart pasa de "planificado" a instalado, en la red `apps`, SMTP 465 con TLS implícito (no 587);
+- webmail SnappyMail para la demo;
+- variable configurable `SMTP_TLS_INSECURE` en lugar de desactivar TLS en el código;
+- Mailpit solo para la contingencia local.
+El diagrama original no se toca.
+
+**Resultado:**
+- Actualizados ARCHITECTURE (diagramas, integraciones, variables, despliegue con el `.env` de producción), API, BUSINESS_RULES (BR-25, sin cambiar la regla), ACCEPTANCE_CRITERIA (AC-INF-03 y nuevo AC-INF-06), PRD (RNF-08), TASKS (`deploy-fedora`, `contenedor`, `scaffold`), TESTS (MV-INF-02), README y CHANGELOG.
+- `docs/ACTUALIZAR-INFRA.md` marcado como hecho.
+
+---
+
 ## 2026-12-08 · concepcion · Claude Code – Opus 5.5 · coordinador
 
 **Mensaje recibido del usuario:**
@@ -42,7 +290,10 @@ Jorge compartió la guía del proyecto final (PDF del curso), el `OUTCOME.md` y 
 
 **Resultado:**
 
-- Repo inicializado con `main` y `dev`, hook `commit-msg` probado (rechaza el commit de agente sin firma, acepta el humano).
+- Repo privado creado en GitHub (`JorgDll/costeo-restaurante`) con `main` y `dev`, etiquetas del flujo (`feedback`, `conflicto`, `agente:*`, `modelo:*`, `S0`–`S4`) y plantillas. Sin colaboradores por ahora: Jorge lo hará público para la entrega.
+- Página *Homelab* de Notion: filas nuevas en los puertos de srv-fedora para la app (3006, `costeo.home.arpa`) y Stalwart (25/587/993, panel 3007).
+- Verificado que OpenCode carga los skills de `.claude/skills`, el agente `trabajador` y AGENTS.md, y que Claude Code detecta los skills del proyecto.
+- Hook `commit-msg` probado (rechaza el commit de agente sin firma, acepta el humano).
 - Skills instaladas con el CLI `skills` (impeccable, unslop, modern-web-guidance) y `tarea`/`worktree` reescritas para este flujo.
 - 12 documentos de specs más README, AGENTS y CLAUDE. Backlog de 22 tareas en TASKS.md.
 - Decisiones pendientes para Jorge: reglas 🟠 de BUSINESS_RULES (ITBMS 7 %, cargas patronales, consumo por venta, stock negativo, criterio de ranking) y el valor real de la merma.

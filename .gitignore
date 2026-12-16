@@ -27,3 +27,9 @@ Thumbs.db
 
 # Reportes exportados en pruebas manuales
 exports/
+
+# Cliente de Prisma generado (pnpm --filter api prisma generate)
+apps/api/generated/
+
+# Artefactos de Vitest 5
+.vitest/

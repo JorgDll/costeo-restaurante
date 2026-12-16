@@ -1,0 +1,73 @@
+import type { Role } from "@costeo/shared";
+
+/**
+ * Esperados de IT-AUTH-02 escritos a mano desde la tabla BR-42 de
+ * BUSINESS_RULES.md, a propósito independientes de `PERMISSION_MATRIX` y
+ * `hasPermission`: si alguien cambia la matriz por error, esta tabla lo delata.
+ * Estado esperado: 403 = rol sin permiso; "pasa" = la autorización lo deja
+ * llegar al handler (no 401/403).
+ */
+export interface ExpectedCase {
+  role: Role;
+  method: "get" | "post" | "put" | "patch" | "delete";
+  path: string;
+  expected: 403 | "pasa";
+}
+
+const endpointsSoloAdmin: Array<Pick<ExpectedCase, "method" | "path">> = [
+  { method: "get", path: "/api/v1/users" },
+  { method: "post", path: "/api/v1/users" },
+  { method: "patch", path: "/api/v1/users/:id" },
+  { method: "get", path: "/api/v1/settings" },
+  { method: "put", path: "/api/v1/settings" },
+];
+
+/** Ingredientes y compras: ADMIN e INVENTARIO escriben, RRHH no entra (BR-42). */
+const endpointsIngredientes: Array<Pick<ExpectedCase, "method" | "path">> = [
+  { method: "get", path: "/api/v1/ingredients" },
+  { method: "post", path: "/api/v1/ingredients" },
+  { method: "get", path: "/api/v1/ingredients/:id" },
+  { method: "patch", path: "/api/v1/ingredients/:id" },
+  { method: "delete", path: "/api/v1/ingredients/:id" },
+  { method: "get", path: "/api/v1/ingredients/:id/purchases" },
+  { method: "post", path: "/api/v1/ingredients/:id/purchases" },
+  { method: "get", path: "/api/v1/waste-references" },
+];
+
+/** Platos: leer el costo y editar la receta es de ADMIN e INVENTARIO; crear el plato y su precio, solo ADMIN (BR-42). */
+const endpointsPlatosAmbos: Array<Pick<ExpectedCase, "method" | "path">> = [
+  { method: "get", path: "/api/v1/dishes" },
+  { method: "get", path: "/api/v1/dishes/:id" },
+  { method: "put", path: "/api/v1/dishes/:id/recipe" },
+];
+const endpointsPlatosSoloAdmin: Array<Pick<ExpectedCase, "method" | "path">> = [
+  { method: "post", path: "/api/v1/dishes" },
+  { method: "patch", path: "/api/v1/dishes/:id" },
+];
+
+export const EXPECTED_CASES: ExpectedCase[] = [
+  ...endpointsSoloAdmin.flatMap(({ method, path }): ExpectedCase[] => [
+    { role: "ADMIN", method, path, expected: "pasa" },
+    { role: "INVENTARIO", method, path, expected: 403 },
+    { role: "RRHH", method, path, expected: 403 },
+  ]),
+  ...endpointsIngredientes.flatMap(({ method, path }): ExpectedCase[] => [
+    { role: "ADMIN", method, path, expected: "pasa" },
+    { role: "INVENTARIO", method, path, expected: "pasa" },
+    { role: "RRHH", method, path, expected: 403 },
+  ]),
+  ...endpointsPlatosAmbos.flatMap(({ method, path }): ExpectedCase[] => [
+    { role: "ADMIN", method, path, expected: "pasa" },
+    { role: "INVENTARIO", method, path, expected: "pasa" },
+    { role: "RRHH", method, path, expected: 403 },
+  ]),
+  ...endpointsPlatosSoloAdmin.flatMap(({ method, path }): ExpectedCase[] => [
+    { role: "ADMIN", method, path, expected: "pasa" },
+    { role: "INVENTARIO", method, path, expected: 403 },
+    { role: "RRHH", method, path, expected: 403 },
+  ]),
+  // /auth/me: cualquier rol autenticado.
+  { role: "ADMIN", method: "get", path: "/api/v1/auth/me", expected: "pasa" },
+  { role: "INVENTARIO", method: "get", path: "/api/v1/auth/me", expected: "pasa" },
+  { role: "RRHH", method: "get", path: "/api/v1/auth/me", expected: "pasa" },
+];

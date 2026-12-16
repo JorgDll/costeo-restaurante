@@ -20,14 +20,14 @@
 |------------|----------------|
 | Visibilidad del estado | Contador de alertas en la navegación; el recálculo se nota ("3 platos actualizados"). |
 | Coincidencia con el mundo real | Unidades de cocina (g, ml, kg, L, unidades); recetas por porción. |
-| Control y libertad | Deshacer en eliminaciones suaves; anular facturas en lugar de borrarlas. |
+| Control y libertad | Deshacer en eliminaciones suaves; cancelar líneas de orden mientras no entren a cocina; anular facturas en lugar de borrarlas. |
 | Consistencia | Mismo patrón de lista → detalle → editar en todos los módulos. |
-| Prevención de errores | Solo se ofrecen las unidades compatibles con el ingrediente (BR-04); se confirma antes de anular una factura. |
+| Prevención de errores | Solo se ofrecen las unidades compatibles con el ingrediente (BR-04); se confirma antes de anular una factura y antes de pasar a "En cocina" (avisa que el inventario se descuenta y ya no se puede cancelar). |
 | Reconocer antes que recordar | Buscador con autocompletado de ingredientes al armar una receta. |
 | Flexibilidad | Atajos de teclado en escritorio (`/` para buscar, `N` para nuevo). |
 | Diseño minimalista | Sin decoración que no informe. |
 | Ayuda ante errores | Mensajes en español que dicen qué pasó y cómo seguir. |
-| Ayuda y documentación | Texto de ayuda en línea junto a los conceptos (merma, margen). |
+| Ayuda y documentación | Texto de ayuda en línea junto a los conceptos (merma, margen). La merma muestra su origen ("valor de referencia", "ajustado por tu cocina", "sin definir") y explica cómo medirla con una prueba de rendimiento. |
 
 ### Carga cognitiva
 
@@ -56,7 +56,10 @@ flowchart TD
   PD --> PE[Editar receta y precio]
   D --> AL[Alertas]
   D --> REP[Rentabilidad<br/>exportar Excel/PDF]
-  D --> FAC[Facturación simulada] --> FN[Nueva factura]
+  D --> ORD[Órdenes] --> ON[Nueva orden]
+  ORD --> COC[Vista de cocina<br/>En cocina · pérdida]
+  ORD --> FN[Facturar orden]
+  INV --> COC
   D --> GF[Gastos fijos]
   D --> CFG[Configuración y usuarios]
 
@@ -75,7 +78,7 @@ flowchart TD
 2. **Registrar una compra con un precio nuevo (O2):** Ingrediente → "Registrar compra" → cantidad, unidad y total pagado → Guardar → aviso: "Precio actualizado. 4 platos recalculados, 1 quedó bajo el margen mínimo" con un enlace a esos platos.
 3. **Revisar una alerta (O4):** Badge en la navegación → lista de alertas → acción directa (ir al plato para ajustar el precio o registrar una compra).
 4. **Cierre del mes (O3/O5):** Dashboard → selector de mes → desglose de costos → rentabilidad → Exportar.
-5. **Registrar una venta (S4):** Facturación → "Nueva factura" → tocar los platos (cuadrícula con buscador) → porciones con +/− → Emitir → vista imprimible.
+5. **Registrar una venta (S4):** Órdenes → "Nueva orden" → mesa → tocar los platos (cuadrícula con buscador) → porciones con +/− → Guardar (líneas *Tomada*, se pueden cancelar sin costo). En la **vista de cocina**, "Pasar a cocina" descuenta el inventario; si el cliente se va o cambia de plato después de eso, "Marcar pérdida" con motivo. Al final, "Facturar" → vista imprimible. Cada línea muestra su estado con texto y color: Tomada, En cocina, Facturada, Cancelada, Pérdida.
 
 ## 5. Layout y diseño responsivo
 
@@ -104,40 +107,165 @@ Concepto: **"libreta de costos de una cocina profesional"**. Sobria, cálida y p
 
 Gradientes morados o azules de fondo, texto con gradiente, brillos y *glows*, emojis como iconos o etiquetas, insignias "New ✨", tarjetas idénticas en rejilla sin jerarquía, etiquetas en mayúsculas con mucho tracking, elementos que pulsan sin motivo, sombras exageradas. Antes de cerrar una pantalla se pasa la skill `unslop`.
 
-## 7. Tokens (punto de partida)
+## 7. Tokens (implementados en `diseno-base`)
+
+Los tokens están definidos en `apps/web/src/styles/tokens.css` y se aplican automáticamente.
+
+### Color
 
 ```css
 :root {
-  /* Neutros (papel/tinta) */
-  --color-bg: oklch(98.5% 0.006 85);
-  --color-surface: oklch(100% 0 0);
-  --color-text: oklch(24% 0.015 60);
-  --color-text-muted: oklch(48% 0.015 60);
-  --color-border: oklch(90% 0.01 80);
-  /* Acento (achiote) */
-  --color-accent: oklch(58% 0.15 45);
+  /* Fondos */
+  --color-bg: oklch(98.5% 0.006 85);           /* Papel cálido */
+  --color-surface: oklch(100% 0 0);             /* Blanco puro */
+  --color-surface-raised: oklch(99.5% 0.003 85);
+
+  /* Texto — tres roles */
+  --color-text: oklch(24% 0.015 60);            /* Tinta principal */
+  --color-text-secondary: oklch(40% 0.015 60);
+  --color-text-muted: oklch(55% 0.012 60);
+
+  /* Bordes */
+  --color-border: oklch(88% 0.008 80);
+  --color-border-strong: oklch(41% 0.012 75);   /* 3.08:1 sobre surface (WCAG 1.4.11) */
+
+  /* Acento (achiote / terracota) */
+  --color-accent: oklch(55% 0.15 45);
+  --color-accent-hover: oklch(50% 0.16 45);
   --color-accent-contrast: oklch(99% 0 0);
-  /* Estados */
-  --color-ok: oklch(55% 0.12 150);
-  --color-warn: oklch(72% 0.14 75);
-  --color-bad: oklch(55% 0.18 27);
-  /* Forma y espacio */
-  --radius-control: 8px;
-  --radius-container: 14px;
-  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
-  --space-6: 24px; --space-8: 32px; --space-12: 48px;
+
+  /* Semánticos — tono (icono) y texto (badge/toast) */
+  --color-ok: oklch(52% 0.14 150);
+  --color-ok-text: oklch(30% 0.12 150);         /* 4.54:1 sobre ok-subtle */
+  --color-warn: oklch(68% 0.14 75);
+  --color-warn-text: oklch(30% 0.12 75);        /* 4.95:1 sobre warn-subtle */
+  --color-bad: oklch(52% 0.18 27);
+  --color-bad-text: oklch(32% 0.16 27);
+}
+```
+
+Modo oscuro activado automáticamente con `@media (prefers-color-scheme: dark)`.
+Los valores de `-text` también tienen contraste ≥ 4.5:1 en modo oscuro.
+
+### Contraste verificado (WCAG AA)
+
+| Par | Modo claro | Modo oscuro |
+|-----|-----------|-------------|
+| warn-text sobre warn-subtle | 4.95:1 | 4.52:1 |
+| ok-text sobre ok-subtle | 4.54:1 | 4.64:1 |
+| border-strong sobre surface | 3.08:1 | 3.07:1 |
+
+### Tipografía
+
+```css
+:root {
+  /* Fuentes del sistema (sin dependencias externas, sin emojis) */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", monospace;
+
+  /* Escala modular 1.2 */
+  --text-xs: 0.75rem;    /* 12px */
+  --text-sm: 0.8125rem;  /* 13px */
+  --text-base: 1rem;     /* 16px */
+  --text-md: 1.125rem;   /* 18px */
+  --text-lg: 1.2rem;     /* ~19.2px */
+  --text-xl: 1.44rem;    /* ~23px */
+  --text-2xl: 1.728rem;  /* ~27.6px */
+}
+```
+
+Cifras con `font-variant-numeric: tabular-nums` y fuente monoespaciada (clase `.tabular`).
+
+### Espaciado (escala de 4px)
+
+```css
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+}
+```
+
+### Forma
+
+```css
+:root {
+  --radius-control: 8px;    /* Botones, inputs */
+  --radius-container: 12px; /* Tarjetas, modales */
+  --radius-badge: 6px;
 }
 ```
 
 Los valores se validan para contraste AA en `diseno-base` y se documentan aquí si cambian.
 
-## 8. Componentes y estados
+## 8. Componentes (implementados en `diseno-base`)
+
+Los componentes base están en `apps/web/src/components/` y se exportan desde `index.ts`.
+
+### Componentes de UI
+
+| Componente | Ubicación | Descripción |
+|------------|-----------|-------------|
+| `Button` | `components/Button.tsx` | Botón con variantes (primary, secondary, ghost, danger) y tamaños (sm, md, lg). Soporta loading state. |
+| `Field` | `components/Field.tsx` | Input con label, error y hint. Accesible con `aria-describedby` y `aria-invalid`. |
+| `Select` | `components/Select.tsx` | Select con label, error y hint. Mismo estilo que Field. |
+| `Table` | `components/Table.tsx` | Tabla responsiva: en móvil se convierte en tarjetas. Columnas configurables. |
+| `MetricCard` | `components/MetricCard.tsx` | Tarjeta de cifra clave con formato monetario (USD es-PA) y numerales tabulares. |
+| `Badge` | `components/Badge.tsx` | Badge de estado con variantes (ok, warn, bad, info, neutral). Siempre incluye texto. |
+| `MarginBadge` | `components/Badge.tsx` | Badge específico para margen de platos (usa BR-18). |
+| `StockBadge` | `components/Badge.tsx` | Badge específico para stock (usa BR-23). |
+| `EmptyState` | `components/EmptyState.tsx` | Estado vacío con icono, título, descripción y acción opcional. |
+| `ErrorState` | `components/ErrorState.tsx` | Estado de error con mensaje y opción de reintentar. |
+| `Skeleton` | `components/Skeleton.tsx` | Skeleton de carga para textos, tablas y tarjetas. |
+| `Toast` | `components/Toast.tsx` | Notificaciones toast con tipos (success, error, warning, info). Auto-dismiss en 5s. |
+
+### Componentes de layout
+
+| Componente | Ubicación | Descripción |
+|------------|-----------|-------------|
+| `AppLayout` | `components/AppLayout.tsx` | Layout principal con sidebar (escritorio) y bottom-nav (móvil). |
+| `Sidebar` | `components/Sidebar.tsx` | Barra lateral de navegación (≥768px). Filtra ítems por rol (BR-42). |
+| `BottomNav` | `components/BottomNav.tsx` | Navegación inferior para móvil (<768px). Máximo 4 ítems + botón "Más" con hoja accesible (foco atrapado, cierra con Esc). |
+| `ProtectedRoute` | `components/ProtectedRoute.tsx` | Ruta protegida: redirige a /login si no hay sesión. Muestra ErrorState con reintentar ante error de red. |
+| `RequireModule` | `components/ProtectedRoute.tsx` | Guarda por módulo (BR-42): redirige a la primera ruta legible del rol si no tiene `read`. |
+
+### Utilidades
+
+| Función | Ubicación | Descripción |
+|---------|-----------|-------------|
+| `formatCurrency(amount)` | `components/MetricCard.tsx` | Formatea números o strings decimales (BR-02) como moneda USD con locale es-PA. |
+| `formatPercent(value, decimals)` | `components/MetricCard.tsx` | Formatea números como porcentaje. |
+| `filterNavByRole(role)` | `lib/navigation.ts` | Filtra la navegación según el rol (BR-42). Usa PERMISSION_MATRIX de @costeo/shared. |
+| `defaultRouteForRole(role)` | `lib/navigation.ts` | Primera ruta legible del rol (ADMIN→/dashboard, INVENTARIO→/ingredients, RRHH→/employees). |
+
+### Uso
+
+```tsx
+import { Button, Field, MetricCard, formatCurrency } from "./components";
+
+function Ejemplo() {
+  return (
+    <>
+      <Field label="Correo" type="email" error="Correo inválido" />
+      <Button variant="primary">Guardar</Button>
+      <MetricCard label="Costo total" value={formatCurrency(1234.56)} />
+    </>
+  );
+}
+```
 
 | Componente | Notas |
 |------------|-------|
 | `MoneyCell` / `PercentCell` | Alineados a la derecha, con numerales tabulares; el porcentaje lleva el chip de estado. |
 | `MarginBadge` | Bien / Cerca del mínimo (≤ mínimo + 5 pp) / Bajo el mínimo, con icono y texto. |
 | `StockMeter` | Barra frente al mínimo, con el texto "Quedan 1.2 kg (mín. 2 kg)". |
+| Stock insuficiente | En la vista de cocina, si un plato no alcanza, "Pasar a cocina" se bloquea con el mensaje "No alcanza: Cebolla, faltan 40 g" y un enlace para registrar la compra. Nunca se muestra un stock negativo (BR-21b). |
 | `IngredientPicker` | Combobox accesible con autocompletado. |
 | `EmptyState` | Explica qué va aquí y ofrece la acción para empezar ("Registra tu primer ingrediente"). |
 | `InlineError` | Junto al campo; resumen arriba del formulario si hay varios errores. |
@@ -146,15 +274,102 @@ Los valores se validan para contraste AA en `diseno-base` y se documentan aquí 
 
 Cada vista define cuatro estados: **vacío, cargando, error y con datos**.
 
-## 9. Accesibilidad (WCAG 2.2 AA)
+## 9. Autenticación y rutas (implementado en `diseno-base`)
 
-- Contraste ≥ 4.5:1 para texto y ≥ 3:1 para componentes de interfaz.
-- Foco visible propio (`:focus-visible`), orden lógico, *skip link*.
+### Cliente API (`lib/api.ts`)
+
+El cliente HTTP maneja:
+- Token en memoria + sessionStorage (no localStorage por seguridad)
+- Header `Authorization: Bearer <token>` automático
+- `onUnauthorized(cb)` para notificar a los suscriptores ante un 401 (sin recargar la página)
+- Distinción entre errores de red (status 0) y errores HTTP
+- Manejo de errores con códigos de la API (ERROR_CODES)
+
+```tsx
+import { login, getMe, logout, ApiRequestError } from "./lib/api";
+
+// Login
+try {
+  const response = await login({ email: "admin@demo.local", password: "AdminDemo1234" });
+  // response.user contiene el UserDto
+  // response.token se guarda automáticamente
+} catch (err) {
+  if (err instanceof ApiRequestError) {
+    console.log(err.code, err.status, err.message);
+  }
+}
+
+// Logout
+logout(); // Limpia token y redirige a /login
+```
+
+### Contexto de autenticación (`lib/auth.tsx`)
+
+```tsx
+import { AuthProvider, useAuth } from "./lib/auth";
+
+// En App.tsx
+<AuthProvider>
+  <App />
+</AuthProvider>
+
+// En cualquier componente
+function MiComponente() {
+  const { user, loading, error, setUser, refresh } = useAuth();
+  
+  if (loading) return <Skeleton />;
+  if (error) return <ErrorState message={error} onRetry={refresh} />;
+  if (!user) return <Navigate to="/login" />;
+  
+  return <p>Hola, {user.fullName}</p>;
+}
+```
+
+El AuthProvider se suscribe a `onUnauthorized` para limpiar la sesión sin recargar cuando cualquier petición recibe un 401. Distingue error de red (muestra ErrorState con reintentar) de 401 (limpia el token).
+
+### Router (`router.tsx`)
+
+React Router v7 con rutas protegidas y guarda por módulo:
+
+```tsx
+import { router } from "./router";
+
+<RouterProvider router={router} />
+```
+
+Rutas principales:
+- `/login` — público
+- `/` — `SmartRedirect` según el rol (ADMIN→/dashboard, INVENTARIO→/ingredients, RRHH→/employees)
+- `/dashboard`, `/ingredients`, `/dishes`, etc. — `RequireModule` verifica `read` en el módulo (BR-42)
+
+### Navegación filtrada por rol (BR-42)
+
+La navegación se filtra automáticamente según el rol del usuario usando `PERMISSION_MATRIX` de `@costeo/shared`:
+
+```tsx
+import { filterNavByRole, defaultRouteForRole } from "./lib/navigation";
+
+const navItems = filterNavByRole(user.role);
+const home = defaultRouteForRole(user.role);
+// ADMIN ve todos los módulos → /dashboard
+// INVENTARIO ve: ingredientes, platos (L), cocina, alertas (L_STOCK) → /ingredients
+// RRHH ve: empleados → /employees
+```
+
+"Platos" acepta `modules: PermissionModule[]` porque el costo se rige por `dish_cost` y el precio por `sale_pricing` (BR-42).
+
+**Nota:** Ocultar botones en la interfaz no es control (BR-43). La API valida en cada endpoint.
+
+## 10. Accesibilidad (WCAG 2.2 AA)
+
+- Contraste ≥ 4.5:1 para texto y ≥ 3:1 para componentes de interfaz (WCAG 1.4.11).
+- Foco visible con `:focus-visible` (no `outline: none`), orden lógico, *skip link*.
 - Formularios con `<label>` explícito, errores asociados con `aria-describedby` y `aria-invalid`.
-- Diálogos con `<dialog>` nativo y gestión de foco.
+- Diálogos con `<dialog>` nativo y gestión de foco (la hoja "Más" del BottomNav usa `role="dialog"` con `aria-modal` y cierra con Escape).
+- Toast: `role="status"` para info/success/warning, `role="alert"` para errores.
 - Gráficas con resumen textual o una tabla alternativa.
 - Respetar `prefers-reduced-motion`.
 
-## 10. Revisión de diseño
+## 11. Revisión de diseño
 
 Cada pantalla se acepta con: capturas a 375 px y 1280 px adjuntas en la revisión, el checklist de esta sección, una pasada de `unslop` y la prueba de la tarea en menos tiempo que la meta del flujo (sección 4).

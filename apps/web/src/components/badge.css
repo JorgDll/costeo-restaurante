@@ -1,0 +1,45 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-badge);
+  font-size: var(--text-xs);
+  font-weight: var(--font-medium);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.badge__icon {
+  display: flex;
+}
+
+.badge__text {
+  /* Sin mayúsculas forzadas (anti-slop) */
+}
+
+/* Variantes */
+.badge--ok {
+  background-color: var(--color-ok-subtle);
+  color: var(--color-ok-text);
+}
+
+.badge--warn {
+  background-color: var(--color-warn-subtle);
+  color: var(--color-warn-text);
+}
+
+.badge--bad {
+  background-color: var(--color-bad-subtle);
+  color: var(--color-bad-text);
+}
+
+.badge--info {
+  background-color: var(--color-accent-subtle);
+  color: var(--color-accent);
+}
+
+.badge--neutral {
+  background-color: var(--color-surface-raised);
+  color: var(--color-text-secondary);
+}

@@ -1,10 +1,14 @@
 # Costeo de platos y costo operativo para restaurantes
 
+[![CI](https://github.com/JorgDll/costeo-restaurante/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/JorgDll/costeo-restaurante/actions/workflows/ci.yml)
+
 Aplicación web responsiva para que el dueño de un restaurante sepa **cuánto le cuesta cada plato**, **qué margen le deja** y **cuánto le cuesta operar el negocio cada mes**, sin hojas de cálculo.
 
 > Proyecto final de Tópicos Especiales II, UTP, FISC, grupo 1GS-241 (II semestre 2026). Desarrollado con un equipo de agentes de IA: Claude Code como coordinador y OpenCode como trabajadores, bajo la dirección de Jorge.
 
 **Estado:** 🧱 concepción terminada (specs, flujo multiagente). Siguiente: scaffold (S0). Ver [docs/TASKS.md](docs/TASKS.md).
+
+**CI:** GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) corre lint, typecheck, pruebas y `prisma migrate deploy` contra un PostgreSQL 18 real en **cada push a `dev`** y en **cada pull request** hacia `main` o `dev` (AC-INF-02).
 
 ## Qué resuelve
 
@@ -24,29 +28,65 @@ Node 24 + Express 5 + Prisma 7 + PostgreSQL 18 en el backend; React + Vite + Cha
 
 ## Levantar el proyecto
 
-> Disponible después de la tarea `scaffold`/`contenedor` (S0).
+> Contenedores: disponibles desde la tarea `contenedor` (S0). Desarrollo local: disponible desde `scaffold`.
 
 ### Opción A: contenedores (recomendada para la demo)
 
 ```bash
-cp .env.example .env              # ajusta secretos si quieres
-docker compose up -d --build      # o: podman compose up -d --build
+cp .env.example .env                          # 1. copia la configuración
+openssl rand -base64 48                       # 2. genera un secreto JWT
+#    (edita .env y pega el secreto en JWT_SECRET; también pon una
+#     contraseña en POSTGRES_PASSWORD y SEED_ADMIN_PASSWORD)
+docker compose up -d --build                  # 3. o: podman compose up -d --build
 ```
 
+El compose **exige** `JWT_SECRET`, `POSTGRES_PASSWORD` y `SEED_ADMIN_PASSWORD`:
+si falta alguno, se niega a arrancar y dice cuál. No hay secretos de ejemplo
+en el repo: el valor de `.env.example` solo vale para desarrollo local y la
+app lo rechaza en producción (BR-44).
+
 - App: http://localhost:3006 (usuarios de demo en `.env.example`)
-- Bandeja de correo (Mailpit): http://localhost:8025
+- Bandeja de correo (Mailpit, solo en esta contingencia local): http://localhost:8025
+
+Qué hace el compose:
+
+| Servicio | Qué es | Puerto en el host |
+|----------|--------|--------------------|
+| `app` | La imagen del `Dockerfile`: la API y el build de la web en el mismo contenedor | 127.0.0.1:3006 → 3000 |
+| `db` | PostgreSQL 18 con volumen `costeo-db` | ninguno (5433 si lo descomentas) |
+| `mailpit` | Bandeja de correo de la demo | 127.0.0.1:8025 (web) y 127.0.0.1:1025 (SMTP) |
+
+Los puertos se publican solo en `127.0.0.1`: la app no queda expuesta a la red
+local, se accede por el proxy (en el homelab) o por el túnel de Tailscale.
+
+Al arrancar, el contenedor aplica las migraciones (`prisma migrate deploy`) y
+solo después levanta la API; espera a que PostgreSQL esté sano. Para ver los
+registros: `docker compose logs -f app` (o `podman compose logs -f app`).
+
+La imagen es la misma que se despliega en el homelab: una sola, con la API
+sirviendo también el build de la web.
+
+### Producción (homelab)
+
+- App: **https://costeo.home.tessdra.com** (red de casa o Tailscale).
+- Correo: las alertas salen de `alertas@home.tessdra.com` por el servidor Stalwart del homelab y se leen en el webmail **https://webmail.home.tessdra.com** (buzón `admin@home.tessdra.com`).
+- Despliegue y variables de entorno: [docs/ARCHITECTURE.md §6](docs/ARCHITECTURE.md#6-despliegue).
 
 ### Opción B: desarrollo local
 
-Requisitos: Node 24, pnpm 10, PostgreSQL 18 (o `docker compose up -d db`).
+Requisitos: Node 24 y pnpm 10 (PostgreSQL 18 llega con `esquema-bd`/`contenedor`).
 
 ```bash
+cp .env.example .env              # valores ficticios de desarrollo
 pnpm install                      # también activa el hook de commits
-pnpm --filter api prisma migrate dev
-pnpm --filter api db:seed
 pnpm dev                          # API :3000 · web :5173
-pnpm test
+pnpm test                         # pnpm test:coverage para el informe del dominio
+pnpm lint && pnpm typecheck
 ```
+
+> Trabajando en un worktree: cambia `PORT`, `WEB_PORT` y `API_PROXY_TARGET` en tu `.env`
+> (p. ej. API :3001, web :5174) para no chocar con el checkout principal.
+> Migraciones y semilla llegan con `esquema-bd` y `semilla-demo`.
 
 ## Documentación (specs)
 
@@ -55,6 +95,7 @@ pnpm test
 | [OUTCOME](docs/OUTCOME.md) | Resultado esperado y cómo debe sentirse la app |
 | [PRD](docs/PRD.md) | Requisitos funcionales y no funcionales |
 | [BUSINESS_RULES](docs/BUSINESS_RULES.md) | Reglas del negocio (BR-xx) |
+| [MERMA](docs/MERMA.md) | Tabla de merma de referencia (valores por defecto) |
 | [ARCHITECTURE](docs/ARCHITECTURE.md) | Stack, módulos, integraciones, despliegue, diagramas |
 | [DATABASE](docs/DATABASE.md) | Modelo de datos (ER) y diccionario |
 | [API](docs/API.md) | Endpoints con ejemplos |

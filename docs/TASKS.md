@@ -13,30 +13,31 @@
 | Tarea (rama `wt/…`) | Entrega | Dif. | Estado | Agente / modelo | Issue | Notas |
 |---------------------|---------|:----:|:------:|-----------------|-------|-------|
 | `concepcion` | — | A | ✅* | Claude Code · Opus 5.5 (coordinador) | — | Repo, specs, agentes, skills, hook. *Pasa a ✅ en main cuando Jorge mergee el primer PR. |
+| `scaffold` | S0 | M | 🟨 | OpenCode · `opencode-go/glm-5.3` | [#1](https://github.com/JorgDll/costeo-restaurante/issues/1) (cerrado) | Monorepo pnpm, TS estricto, Biome, Vitest, Prisma 7, Express 5 + `/health`, env validado. Pasa a ✅ con el PR a main |
+| `motor-costos` | S1 | A | 🟨 | OpenCode · `opencode-go/kimi-k3.1-pro` | [#2](https://github.com/JorgDll/costeo-restaurante/issues/2) (cerrado) | Worktree `../proyecto-final-wt/motor-costos`, API :3002 · web :5175. `domain/costing` puro + catálogo `waste-reference.ts` + UT-COST-01 a 08 |
+| `esquema-bd` | S0 | A | 🟨 | OpenCode · `opencode-go/glm-5.4` → Claude Code · Sonnet 5.5 (cupo de Go agotado) | — | 15 tablas, 14 enums, migración init con CHECK por regla (incluye BR-05 y BR-18), vistas e índices; costos congelados en `numeric(14,6)`. Aplicación real contra Postgres pendiente de `ci`/`contenedor` |
+| `ci` | S0 | B | 🟨 | OpenCode · `opencode/deepseek-v4.1-flash-free` | — | `.github/workflows/ci.yml`: lint, typecheck, `prisma migrate deploy` en Postgres 18, pruebas, cobertura y build. Primera corrida en verde (1 min) |
+| `auth-roles` | Base | A | 🟨 | Claude Code · Sonnet 5.5 (cupo de Go agotado) | [#3](https://github.com/JorgDll/costeo-restaurante/issues/3) (cerrado) | Login JWT (HS256, `exp`/`sub` obligatorios), argon2id, límite de intentos, middleware de rol, usuarios, settings, matriz BR-42 en `shared`. Jorge aprobó dividir `dish_pricing` (ver `matriz-platos`) y la regla de auto-desactivación del ADMIN (BR-45) |
+| `matriz-platos` | Base | B | 🟨 | OpenCode · `opencode/deepseek-v4.1-flash-free` | — | Divide `dish_pricing` en `dish_cost` (INVENTARIO lee) y `sale_pricing` (INVENTARIO sin acceso) según BR-42; `canSeeSalePricing` usa `sale_pricing`. 245 pruebas y CI en verde |
+| `contenedor` | S0 | M | 🟨 | OpenCode · `opencode-go/minimax-m3` | [#4](https://github.com/JorgDll/costeo-restaurante/issues/4) (cerrado) | Dockerfile multi-etapa, `compose.yaml` (app, db, mailpit solo para la contingencia local), migraciones al arrancar, `TRUST_PROXY` (Express `trust proxy`) para que el límite de login cuente la IP real detrás de NPM. Secretos obligatorios en `.env`, puertos en 127.0.0.1; el CI construye, arranca y migra la imagen y comprueba argon2 y usuario no root |
+| `diseno-base` | S0 | M | 🟨 | OpenCode · `opencode-go/qwen3.7-plus` + skills UI | [#5](https://github.com/JorgDll/costeo-restaurante/issues/5) (cerrado) | Contraste AA verificado, guarda por rol en rutas (`RequireModule`), sesión sin recarga, 55 pruebas de la web. Tokens, tipografía, layout responsivo, navegación por rol, login, componentes base. Actualiza DESIGN.md |
+| `ingredientes-api` | S1 | M | 🟨 | OpenCode · `opencode-go/glm-5.3` | [#6](https://github.com/JorgDll/costeo-restaurante/issues/6) (cerrado) | IT-DB-02 contra Postgres en CI. Jorge decidió rechazar con 409 las compras de ingredientes desactivados (lo implementa `platos-api`). CRUD de ingredientes, `/waste-references`, compras con historial y entrada de stock (BR-04 a BR-11b, BR-45) |
+| `platos-api` | S1 | A | 🟨 | OpenCode · `opencode-go/glm-5.4` → Claude Code · Sonnet 5.5 (cupo semanal de Go agotado) | [#7](https://github.com/JorgDll/costeo-restaurante/issues/7) (cerrado) | CRUD de platos, receta, detalle con desglose, costo derivado y recálculo (BR-12 a BR-19, AC-S1-05 a 08 y 10, AC-AUTH-04). Incluye AC-S1-11 (compra de ingrediente desactivado → 409) |
 
 ## Backlog
 
 | Tarea (rama `wt/…`) | Entrega | Dif. | Modelo sugerido | Depende de | Estado | Notas |
 |---------------------|---------|:----:|-----------------|------------|:------:|-------|
-| `scaffold` | S0 | M | `opencode-go/glm-5.3` | concepcion | 🟡 | Monorepo pnpm (api, web, shared), TS estricto, Biome, Vitest, Prisma 7 + `prisma.config.ts`, Express 5 base + `/health`, validación de variables de entorno, `.env.example` |
-| `ci` | S0 | B | `opencode/deepseek-v4.1-flash-free` | scaffold | 🟡 | GitHub Actions: lint, typecheck, test con Postgres 18 |
-| `contenedor` | S0 | M | `opencode-go/minimax-m3` | scaffold | 🟡 | Dockerfile multi-etapa, `compose.yaml` (app, db, mailpit), migraciones al arrancar |
-| `diseno-base` | S0 | M | `opencode-go/qwen3.7-plus` + skills UI | scaffold | 🟡 | Tokens, tipografía, layout responsivo, navegación por rol, componentes base. Actualiza DESIGN.md |
-| `esquema-bd` | S0 | A | `opencode-go/kimi-k3.1-pro` | scaffold | 🟡 | `schema.prisma` completo según DATABASE.md, SQL extra (índices parciales, CHECK, vistas) |
-| `auth-roles` | Base | A | `opencode-go/deepseek-v4-pro` | esquema-bd | 🟡 | Login JWT, argon2, middleware de rol, CRUD de usuarios, settings, prueba de la matriz |
-| `motor-costos` | S1 | A | `opencode-go/kimi-k3.1-pro` | scaffold | 🟡 | `domain/costing` puro + pruebas UT-COST-* (cobertura ≥ 90 %) |
-| `ingredientes-api` | S1 | M | `opencode-go/glm-5.3` | esquema-bd, motor-costos | 🟡 | CRUD de ingredientes + compras + historial |
-| `platos-api` | S1 | A | `opencode-go/glm-5.4` | ingredientes-api | 🟡 | CRUD de platos, receta, detalle con desglose, recálculo (IT-S1-*) |
 | `s1-ui` | S1 | M | `opencode-go/qwen3.7-plus` | diseno-base, platos-api | 🟡 | Pantallas de ingredientes, compras, platos y receta con costo en vivo |
 | `inventario` | S2 | M | `opencode-go/glm-5.3` | ingredientes-api | 🟡 | Movimientos, stock, kardex, UI |
 | `alertas` | S2 | A | `opencode-go/deepseek-v4-pro` | inventario, platos-api | 🟡 | `domain/alerts`, persistencia, notificador SMTP, centro de alertas y badge |
 | `rrhh` | S3 | M | `opencode-go/minimax-m3` | auth-roles | 🟡 | Empleados, horas, costo de personal (UT-OPX-01) + UI |
 | `gastos-fijos` | S3 | B | `opencode/mimo-v2.6-flash-free` | auth-roles | 🟡 | CRUD + prorrateo (UT-OPX-02) + UI |
-| `facturacion` | S4 | A | `opencode-go/glm-5.4` | platos-api, inventario | 🟡 | Factura simulada, congelado, descuento de inventario, anulación |
+| `facturacion` | S4 | A | `opencode-go/glm-5.4` | platos-api, inventario | 🟡 | Órdenes con ciclo de vida (BR-21a): tomar, cancelar, pasar a cocina (salida de inventario + congelado), pérdidas; factura desde la orden con impuesto según alcohol; anulación → pérdida; vista de cocina; reporte de pérdidas |
 | `reportes` | S4 | A | `opencode-go/kimi-k3.1-pro` | facturacion, rrhh, gastos-fijos | 🟡 | Costo operativo, rentabilidad, dashboard con Chart.js |
 | `exportacion` | S4 | M | `opencode-go/glm-5.3` | reportes | 🟡 | Excel (ExcelJS) y PDF (PDFKit), prueba de totales |
-| `semilla-demo` | S4 | B | `opencode/deepseek-v4.1-flash-free` | esquema-bd | 🟡 | "Fonda La Tinaja Demo" según DATABASE §7 |
-| `deploy-fedora` | Infra | M | Claude Code · Sonnet 5.5 | contenedor | 🟡 | Quadlet, rol/BD en Postgres, NPM, Kuma. Requiere SSH: lo supervisa Jorge |
+| `semilla-demo` | S4 | B | `opencode/deepseek-v4.1-flash-free` | esquema-bd | 🟡 | "Fonda La Tinaja Demo" según DATABASE §7. La imagen debe crear el primer ADMIN con `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` al arrancar (hoy el compose las recibe pero nada las usa) |
+| `deploy-fedora` | Infra | M | Claude Code · Sonnet 5.5 | contenedor | 🟡 | Quadlet en red `apps`, rol/BD `costeo` en Postgres, `.env` con SMTP de Stalwart (ver ARCHITECTURE §6), proxy `https://costeo.home.tessdra.com` en NPM con el certificado comodín `*.home.tessdra.com` existente, monitor en Uptime Kuma y tarjeta en Homepage. Stalwart y el webmail ya están instalados. Requiere SSH: lo supervisa Jorge. Variable `TRUST_PROXY` (Express `trust proxy`) para que el límite de login cuente la IP real detrás de NPM |
 | `diagramas-finales` | Entrega | B | coordinador | todas | 🟡 | Exportar los Mermaid a PNG y actualizarlos si hubo cambios |
 | `presentacion` | Entrega | M | coordinador | todas | 🟡 | ≤ 5 láminas: arquitectura original + final, specs, AI log, README, demo |
 | `evidencias` | Entrega | B | coordinador | reportes | 🟡 | Hoja de cálculo manual O3, capturas, cronometraje O1 |
