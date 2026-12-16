@@ -36,6 +36,9 @@ const NAME_TAKEN = "Ya existe un ingrediente con ese nombre.";
 // BR-45: lo usado no se borra; la alternativa es desactivarlo.
 const IN_USE =
   "No se puede borrar: el ingrediente está en uso (receta, compras, movimientos o alertas). Desactívalo.";
+// BR-45: un ingrediente desactivado no recibe compras; antes hay que reactivarlo.
+const INACTIVE_INGREDIENT =
+  "El ingrediente está desactivado: reactívalo antes de registrar compras.";
 
 /**
  * Tope de las columnas de cantidades `numeric(12,3)` (DATABASE.md §1). La
@@ -321,6 +324,8 @@ export async function registerPurchase(
 ): Promise<PurchaseRegistration> {
   const record = await repo.findById(ingredientId);
   if (record === null) throw new ApiError(404, "NOT_FOUND", NOT_FOUND);
+  // BR-45: desactivado = fuera de uso; la compra no se registra ni mueve stock.
+  if (!record.active) throw new ApiError(409, "CONFLICT", INACTIVE_INGREDIENT);
 
   // BR-04 (familia) y BR-05 (cantidad y precio > 0) los valida el motor con su
   // regla citada; la capa HTTP los traduce a 400 (AC-S1-01, AC-S1-02).

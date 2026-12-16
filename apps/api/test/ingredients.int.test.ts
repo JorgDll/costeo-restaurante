@@ -699,6 +699,60 @@ describe("IT-S1-03: borrado de ingredientes en uso (AC-S1-09)", () => {
   });
 });
 
+describe("IT-S1-06: compra de un ingrediente desactivado (AC-S1-11)", () => {
+  it("BR-45 responde 409 con un mensaje claro; tras reactivarlo, la compra se acepta", async () => {
+    const { app, auth, ingredients } = await admin();
+    const created = await crearIngrediente(app, auth);
+    const id = created.body.id as string;
+    const compra = () =>
+      request(app)
+        .post(`/api/v1/ingredients/${id}/purchases`)
+        .set(auth)
+        .send({ purchasedAt: "2026-12-08", quantity: "1", unit: "KG", totalPrice: "9.50" });
+
+    const off = await request(app)
+      .patch(`/api/v1/ingredients/${id}`)
+      .set(auth)
+      .send({ active: false })
+      .expect(200);
+    expect(off.body.active).toBe(false);
+
+    // Decisión de Jorge: la compra de un ingrediente desactivado se rechaza con 409.
+    const res = await compra().expect(409);
+    expect(res.body.error.code).toBe("CONFLICT");
+    expect(res.body.error.message).toMatch(/desactivado/i);
+    expect(res.body.error.message).toMatch(/reactívalo/i);
+    // Nada quedó a medias: sin compra ni ENTRADA de inventario.
+    expect(ingredients.allPurchases()).toHaveLength(0);
+    expect(ingredients.allMovements()).toHaveLength(0);
+
+    // Reactivarlo vuelve a admitir compras (BR-45: desactivar es la alternativa a borrar).
+    const on = await request(app)
+      .patch(`/api/v1/ingredients/${id}`)
+      .set(auth)
+      .send({ active: true })
+      .expect(200);
+    expect(on.body.active).toBe(true);
+
+    const accepted = await compra().expect(201);
+    expect(accepted.body.ingredient).toMatchObject({
+      active: true,
+      missingPrice: false,
+      currentUnitCost: "0.0095",
+      stock: "1000.000",
+    });
+  });
+
+  it("BR-45 la compra de un ingrediente inexistente sigue respondiendo 404, no 409", async () => {
+    const { app, auth } = await admin();
+    await request(app)
+      .post("/api/v1/ingredients/00000000-0000-4000-8000-000000000000/purchases")
+      .set(auth)
+      .send({ purchasedAt: "2026-12-08", quantity: "1", unit: "KG", totalPrice: "9.50" })
+      .expect(404);
+  });
+});
+
 describe("Puntos de extensión de ingredientes (tareas alertas y platos, O2)", () => {
   it("una compra dispara onPurchaseRegistered y editar la merma onIngredientUpdated", async () => {
     const events: IngredientEvents = {
