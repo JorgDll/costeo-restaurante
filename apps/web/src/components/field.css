@@ -49,18 +49,6 @@
   opacity: 0.6;
 }
 
-/* Focus state */
-.field__input:focus {
-  outline: none;
-  border-color: var(--color-focus);
-  box-shadow: 0 0 0 3px oklch(55% 0.18 260 / 0.15);
-}
-
-/* Hover state (not disabled) */
-.field__input:hover:not(:disabled) {
-  border-color: var(--color-border-strong);
-}
-
 /* With icon */
 .field__icon ~ .field__input {
   padding-left: 40px;
@@ -71,8 +59,19 @@
   border-color: var(--color-bad);
 }
 
-.field--error .field__input:focus {
-  box-shadow: 0 0 0 3px oklch(52% 0.18 27 / 0.15);
+/* Focus state */
+.field__input:focus-visible {
+  border-color: var(--color-focus);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-focus) 15%, transparent);
+}
+
+/* Hover state (not disabled) */
+.field__input:hover:not(:disabled) {
+  border-color: var(--color-border-strong);
+}
+
+.field--error .field__input:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-bad) 15%, transparent);
 }
 
 .field__error {

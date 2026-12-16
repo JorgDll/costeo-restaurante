@@ -1,5 +1,7 @@
 import { createBrowserRouter, Navigate } from "react-router";
 import { AppLayout, ProtectedRoute, RequireModule } from "./components";
+import { useAuth } from "./lib/auth";
+import { defaultRouteForRole } from "./lib/navigation";
 import LoginPage from "./routes/LoginPage";
 import {
   AlertsPage,
@@ -12,8 +14,6 @@ import {
   OrdersPage,
   SettingsPage,
 } from "./routes/pages";
-import { defaultRouteForRole } from "./lib/navigation";
-import { useAuth } from "./lib/auth";
 
 /**
  * Redirige a la primera ruta legible del rol del usuario.

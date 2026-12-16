@@ -39,11 +39,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
         }}
       >
         <p style={{ marginBottom: "var(--space-4)" }}>{error}</p>
-        <button
-          type="button"
-          className="btn btn--secondary btn--md"
-          onClick={() => refresh()}
-        >
+        <button type="button" className="btn btn--secondary btn--md" onClick={() => refresh()}>
           Reintentar
         </button>
       </div>

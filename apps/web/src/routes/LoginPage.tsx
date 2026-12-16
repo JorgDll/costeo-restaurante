@@ -28,8 +28,7 @@ export default function LoginPage() {
 
   // Ruta a la que redirigir después del login (validada)
   const rawFrom = (location.state as { from?: { pathname: string } })?.from?.pathname;
-  const from =
-    rawFrom && rawFrom.startsWith("/") && !rawFrom.startsWith("//") ? rawFrom : null;
+  const from = rawFrom?.startsWith("/") && !rawFrom.startsWith("//") ? rawFrom : null;
 
   // Si ya hay sesión activa, redirigir automáticamente
   useEffect(() => {

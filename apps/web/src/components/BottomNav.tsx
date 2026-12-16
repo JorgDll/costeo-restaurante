@@ -24,9 +24,7 @@ export function BottomNav() {
   const sheetRef = useRef<HTMLDivElement>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
 
-  if (!user) return null;
-
-  const allItems = filterNavByRole(user.role);
+  const allItems = user ? filterNavByRole(user.role) : [];
   const visibleItems = allItems.slice(0, 4);
   const overflowItems = allItems.slice(4);
   const hasMore = overflowItems.length > 0;
@@ -57,6 +55,8 @@ export function BottomNav() {
     const first = sheetRef.current?.querySelector<HTMLElement>("button, a");
     first?.focus();
   }, [moreOpen]);
+
+  if (!user) return null;
 
   return (
     <>
@@ -100,7 +100,11 @@ export function BottomNav() {
       </nav>
 
       {moreOpen && (
-        <div className="bottom-nav__backdrop" onClick={() => setMoreOpen(false)} aria-hidden="true" />
+        <div
+          className="bottom-nav__backdrop"
+          onClick={() => setMoreOpen(false)}
+          aria-hidden="true"
+        />
       )}
       {moreOpen && (
         <div
@@ -121,7 +125,7 @@ export function BottomNav() {
               ×
             </button>
           </div>
-          <ul className="bottom-nav__sheet-list" role="list">
+          <ul className="bottom-nav__sheet-list">
             {overflowItems.map((item) => (
               <li key={item.path}>
                 <NavLink

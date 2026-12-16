@@ -76,7 +76,7 @@
 }
 
 .btn--danger:hover:not(:disabled) {
-  background-color: oklch(45% 0.18 27);
+  background-color: color-mix(in oklch, var(--color-bad) 85%, black);
 }
 
 /* Icono */

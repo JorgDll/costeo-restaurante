@@ -86,7 +86,9 @@ a:hover {
   outline-offset: 2px;
 }
 
-/* Respetar prefers-reduced-motion */
+/* Respetar prefers-reduced-motion.
+ * Se usa !important para garantizar que se anule TODA animación cuando
+ * el usuario lo solicita (WCAG 2.3.3). Excepción autorizada en biome.json. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

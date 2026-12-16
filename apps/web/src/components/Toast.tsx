@@ -50,7 +50,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="toast-container" aria-live="polite">
         {toasts.map((t) => (
-          <div key={t.id} className={`toast toast--${t.type}`} role="alert">
+          <div
+            key={t.id}
+            className={`toast toast--${t.type}`}
+            role={t.type === "error" ? "alert" : "status"}
+          >
             <span className="toast__icon" aria-hidden="true">
               {icons[t.type]}
             </span>

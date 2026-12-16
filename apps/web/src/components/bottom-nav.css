@@ -141,19 +141,18 @@
 }
 
 .bottom-nav__sheet-link {
+  font: inherit;
   display: flex;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-control);
   color: var(--color-text);
-  font-size: var(--text-base);
   text-decoration: none;
   background: transparent;
   border: none;
   width: 100%;
   cursor: pointer;
-  font: inherit;
   text-align: left;
 }
 

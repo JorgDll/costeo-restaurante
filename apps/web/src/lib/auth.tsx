@@ -8,7 +8,13 @@ import {
   useRef,
   useState,
 } from "react";
-import { ApiRequestError, getMe, isAuthenticated as checkAuth, getToken, onUnauthorized } from "./api";
+import {
+  ApiRequestError,
+  isAuthenticated as checkAuth,
+  getMe,
+  getToken,
+  onUnauthorized,
+} from "./api";
 
 interface AuthState {
   user: UserDto | null;
