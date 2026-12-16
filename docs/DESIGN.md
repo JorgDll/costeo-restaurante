@@ -307,6 +307,16 @@ Rutas de S3: `/employees` (lista, alta y filtros), `/employees/:id` (detalle, ho
 
 Rutas de S4: `/orders` (lista con chips Abiertas, Cerradas y Todas), `/orders/new`, `/orders/:number` (módulo `kitchen`: INVENTARIO llega desde la cocina), `/orders/:number/add`, `/kitchen`, `/invoices` y `/invoices/:number` (módulo `invoicing`, solo ADMIN; "Facturas" en la navegación).
 
+### Agregados en S4 (dashboard, reportes y exportación)
+
+| Pieza | Ubicación | Descripción |
+|-------|-----------|-------------|
+| Dashboard | `features/reports/DashboardPage.tsx` | Pantalla de inicio del ADMIN (`/dashboard`, módulo `dashboard_reports`). Una sola lectura de `/reports/dashboard`: cuatro tarjetas (`MetricCard`: ventas sin impuesto, ganancia de los platos, costo operativo y resultado del mes), aviso de alertas activas con enlace para actuar, costo operativo desglosado como libreta (ingredientes + personal con cargas + gastos fijos = total, con las compras y las pérdidas aparte), ventas por día, más y menos rentables (ordenados por ganancia total) y pérdidas por motivo y por plato. `MonthSwitcher` con `keepPrevious` (el mes anterior queda atenuado y `aria-busy` mientras llega el otro), `RefreshError` si falla la recarga y estado vacío si el mes no tiene ventas. |
+| Gráficas | `features/reports/charts.tsx` | Chart.js (`react-chartjs-2`, solo los elementos usados): anillo del costo operativo y barras de ventas y ganancia por día. Cada una lleva `role="img"` con un texto alternativo que repite las cifras, la de ventas trae además una tabla de datos en `<details>`, y el desglose del costo es la libreta de al lado. Colores en hex (el canvas no lee variables CSS) con los mismos tonos de `tokens.css`; las series se distinguen también por la leyenda y la tabla, no solo por color. |
+| Descargas | `DashboardPage.tsx` (`ExportButtons`), `lib/api.ts` (`apiDownload`) | Botones Excel y PDF junto al costo operativo y a la rentabilidad, con el nombre accesible completo ("Descargar la rentabilidad en Excel") y estado de carga; descargan el mes elegido con la sesión actual y un error sale como toast. |
+
+Cifras en `es-PA` (`formatMoney`, `formatMargin`). A 375 px las columnas se apilan y no hay desbordamiento horizontal.
+
 ### Uso
 
 ```tsx
