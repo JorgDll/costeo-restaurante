@@ -171,7 +171,12 @@ export interface OrderRepository {
     page: { skip: number; take: number },
   ): Promise<{ items: OrderRecord[]; total: number }>;
   /** @throws OrderNotFoundError · OrderClosedError */
-  addLines(number: number, lines: { dishId: string; portions: number }[]): Promise<OrderRecord>;
+  addLines(
+    number: number,
+    lines: { dishId: string; portions: number }[],
+    /** Momento de la toma (reloj del servicio): fija `created_at` de las líneas. */
+    at: Date,
+  ): Promise<OrderRecord>;
   /**
    * Pasa las líneas a `EN_COCINA` con sus valores congelados (BR-35), dentro
    * de la transacción del inventario (`tx`) que guarda la `SALIDA_PREPARACION`
@@ -375,12 +380,12 @@ export function createPrismaOrderRepository(getClient: () => PrismaClient): Orde
       return { items: rows.map(toOrderRecord), total };
     },
 
-    async addLines(number, lines) {
+    async addLines(number, lines, at) {
       return getClient().$transaction(async (tx) => {
         if (!(await lockOrder(tx, number))) throw new OrderNotFoundError();
         const order = await tx.order.findUniqueOrThrow({ where: { number } });
         if (order.status === "CERRADA") throw new OrderClosedError();
-        const base = Date.now();
+        const base = at.getTime();
         await tx.orderLine.createMany({
           data: lines.map((line, index) => ({
             orderNumber: number,
@@ -474,8 +479,15 @@ export function createPrismaOrderRepository(getClient: () => PrismaClient): Orde
           where: { id: { in: billed }, status: "EN_COCINA" },
           data: { status: "FACTURADA" },
         });
-        // El bloqueo de la orden impide que cambien entre la lectura y aquí.
-        if (updated.count !== billed.length) throw new Error("Las líneas facturadas cambiaron.");
+        // El bloqueo de la orden impide que cambien entre la lectura y aquí; si
+        // aun así pasara, se revierte todo y se informa como BR-21a.
+        if (updated.count !== billed.length) {
+          const changed = await tx.orderLine.findFirstOrThrow({
+            where: { id: { in: billed }, status: { not: "FACTURADA" } },
+            select: { id: true, status: true },
+          });
+          throw new LineStatusMismatchError(changed.id, changed.status, "EN_COCINA");
+        }
         await refreshOrderStatus(tx, number, at);
         const row = await tx.invoice.findUniqueOrThrow({
           where: { number: invoice.number },

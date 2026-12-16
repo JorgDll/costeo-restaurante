@@ -133,11 +133,11 @@ export function createMemoryOrderRepository(
       return { items: matching.slice(skip, skip + take).map(toOrder), total: matching.length };
     },
 
-    async addLines(number, input) {
+    async addLines(number, input, at) {
       const order = orders.get(number);
       if (order === undefined) throw new OrderNotFoundError();
       if (order.status === "CERRADA") throw new OrderClosedError();
-      newLines(number, input, now());
+      newLines(number, input, at);
       return toOrder(order);
     },
 

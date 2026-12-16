@@ -338,7 +338,10 @@ export async function addOrderLines(
   const order = await requireOrder(deps, number);
   if (order.status === "CERRADA") throw new ApiError(409, "CONFLICT", ORDER_CLOSED);
   await assertLinesOrderable(deps, input.lines);
-  return toOrderDto(await guard(() => deps.orders.addLines(number, input.lines)), viewer);
+  return toOrderDto(
+    await guard(() => deps.orders.addLines(number, input.lines, deps.clock())),
+    viewer,
+  );
 }
 
 /**
