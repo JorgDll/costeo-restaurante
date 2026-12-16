@@ -108,3 +108,17 @@ Estado: ⬜ por escribir · ✅ pasando · ❌ fallando.
 | MV-INF-04 | Imagen del contenedor | Job `contenedor` del CI: `docker build` de la imagen, arranque con migraciones aplicadas, respuesta en `/api/v1/health`, carga de `argon2` y usuario no root | AC-INF-01, AC-INF-04 | ✅ (2026-12-16, run 49686881691) |
 | MV-UX-01 | Responsivo y accesibilidad | Checklist de DESIGN §10, capturas a 375 y 1280 px | AC-UX-01 a 04 | ⬜ |
 | MV-DEMO-01 | Demo O1 y O3 | Cronometrar O1; comparar O3 con la hoja manual | O1, O3 | ⬜ |
+
+### Web (frontend)
+
+| ID | Archivo | Verifica | Criterio | Regla | Estado |
+|----|---------|----------|----------|-------|--------|
+| WT-NAV-01 | `lib/navigation.test.ts` | filterNavByRole por rol y defaultRouteForRole | AC-AUTH-03 | BR-42 | ✅ |
+| WT-LOGIN-01 | `routes/LoginPage.test.tsx` | Login exitoso, error 401, error 429 | AC-AUTH-01 | BR-44 | ✅ |
+| WT-METRIC-01 | `components/MetricCard.test.tsx` | formatCurrency y formatPercent, acepta string decimal (BR-02) | AC-S1-06 | BR-02 | ✅ |
+| WT-ROUTE-01 | `components/ProtectedRoute.test.tsx` | Redirige a /login sin sesión, ErrorState con reintentar ante error de red | AC-AUTH-01 | BR-42 | ✅ |
+| WT-ROUTE-02 | `components/ProtectedRoute.test.tsx` | RequireModule por rol (ADMIN, INVENTARIO, RRHH) | AC-AUTH-03 | BR-42 | ✅ |
+| WT-BADGE-01 | `components/Badge.test.tsx` | Variantes, iconos, MarginBadge (BR-18), StockBadge (BR-23) | AC-S1-06, AC-S2-03 | BR-18, BR-23 | ✅ |
+| WT-TABLE-01 | `components/Table.test.tsx` | Columnas, filas, mensaje vacío, onRowClick, scope='col' | AC-UX-01 | — | ✅ |
+| WT-SELECT-01 | `components/Select.test.tsx` | Label, placeholder, error con aria-invalid, hint | AC-UX-01 | — | ✅ |
+| WT-ERROR-01 | `components/ErrorState.test.tsx` | Mensaje, role='alert', botón de reintentar | AC-UX-01 | — | ✅ |
