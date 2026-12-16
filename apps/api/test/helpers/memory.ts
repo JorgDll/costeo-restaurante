@@ -47,7 +47,7 @@ import {
   type UserRepository,
 } from "../../src/modules/users/repository";
 import { fakeEnv } from "./fakeEnv";
-import { createMemoryEmployeeRepository } from "./memory-opex";
+import { createMemoryEmployeeRepository, createMemoryFixedExpenseRepository } from "./memory-opex";
 
 /**
  * Repositorios en memoria: las pruebas de integración de la API corren sin
@@ -521,7 +521,7 @@ export async function buildTestApp(
   options: AppOptions = {},
   deps: Omit<
     Partial<AppDeps>,
-    "users" | "ingredients" | "dishes" | "inventory" | "employees"
+    "users" | "ingredients" | "dishes" | "inventory" | "employees" | "fixedExpenses"
   > & {
     /** Repositorio en memoria de usuarios: conserva el helper `all()` de las pruebas. */
     users?: ReturnType<typeof createMemoryUserRepository>;
@@ -533,6 +533,8 @@ export async function buildTestApp(
     inventory?: InventoryRepository;
     /** Repositorio en memoria de empleados y jornadas (S3). */
     employees?: ReturnType<typeof createMemoryEmployeeRepository>;
+    /** Repositorio en memoria de gastos fijos (S3). */
+    fixedExpenses?: ReturnType<typeof createMemoryFixedExpenseRepository>;
     /** Reloj fijo para probar "hoy" y "el futuro" (BR-27). */
     clock?: Clock;
   } = {},
@@ -561,6 +563,7 @@ export async function buildTestApp(
   const dishes = deps.dishes ?? createMemoryDishRepository(ingredients);
   const inventory = deps.inventory ?? createMemoryInventoryRepository(ingredients);
   const employees = deps.employees ?? createMemoryEmployeeRepository();
+  const fixedExpenses = deps.fixedExpenses ?? createMemoryFixedExpenseRepository();
   const resolved: AppDeps = {
     users,
     settings,
@@ -568,6 +571,7 @@ export async function buildTestApp(
     dishes,
     inventory,
     employees,
+    fixedExpenses,
     ...(deps.clock === undefined ? {} : { clock: deps.clock }),
     ...(deps.ingredientEvents === undefined ? {} : { ingredientEvents: deps.ingredientEvents }),
     ...(deps.inventoryEvents === undefined ? {} : { inventoryEvents: deps.inventoryEvents }),
@@ -577,5 +581,17 @@ export async function buildTestApp(
   /** Token válido firmado como lo hace el login (sin pasar por argon2 en cada prueba). */
   const tokenFor = (user: UserRecord) =>
     signToken({ userId: user.id, role: user.role }, env.jwtSecret, "1h");
-  return { app, env, users, settings, ingredients, dishes, inventory, employees, seeded, tokenFor };
+  return {
+    app,
+    env,
+    users,
+    settings,
+    ingredients,
+    dishes,
+    inventory,
+    employees,
+    fixedExpenses,
+    seeded,
+    tokenFor,
+  };
 }

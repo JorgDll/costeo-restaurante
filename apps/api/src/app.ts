@@ -18,6 +18,8 @@ import {
   createPayrollRouter,
   createWorkLogsRouter,
 } from "./modules/employees/router";
+import { createPrismaFixedExpenseRepository } from "./modules/fixed-expenses/repository";
+import { createFixedExpensesRouter } from "./modules/fixed-expenses/router";
 import { healthRouter } from "./modules/health/router";
 import { mergeIngredientEvents } from "./modules/ingredients/events";
 import { createIngredientsRouter, createWasteReferencesRouter } from "./modules/ingredients/router";
@@ -112,6 +114,15 @@ export function createApp(
   app.use("/api/v1/employees", createEmployeesRouter(hrDeps));
   app.use("/api/v1/work-logs", createWorkLogsRouter(hrDeps));
   app.use("/api/v1/payroll", createPayrollRouter({ ...hrDeps, settings: deps.settings }));
+  // Gastos fijos (S3): solo ADMIN (módulo `fixed_expenses`, BR-42).
+  app.use(
+    "/api/v1/fixed-expenses",
+    createFixedExpensesRouter({
+      fixedExpenses: deps.fixedExpenses ?? createPrismaFixedExpenseRepository(getPrisma),
+      clock,
+      requireAuth: authenticate,
+    }),
+  );
 
   // En producción la misma imagen sirve el build de la SPA (una sola imagen
   // para API y web, ADR 3). El build no existe en desarrollo: entonces la

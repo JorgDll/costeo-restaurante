@@ -48,6 +48,13 @@ const endpointsPlatosSoloAdmin: Array<Pick<ExpectedCase, "method" | "path">> = [
   { method: "patch", path: "/api/v1/dishes/:id" },
 ];
 
+/** Gastos fijos: solo ADMIN (BR-42). */
+const endpointsGastosFijos: Array<Pick<ExpectedCase, "method" | "path">> = [
+  { method: "get", path: "/api/v1/fixed-expenses" },
+  { method: "post", path: "/api/v1/fixed-expenses" },
+  { method: "patch", path: "/api/v1/fixed-expenses/:id" },
+];
+
 /** RRHH (empleados, jornadas, planilla): ADMIN y RRHH entran, INVENTARIO no (BR-42). */
 const endpointsRrhh: Array<Pick<ExpectedCase, "method" | "path">> = [
   { method: "get", path: "/api/v1/employees" },
@@ -85,6 +92,11 @@ export const EXPECTED_CASES: ExpectedCase[] = [
     { role: "ADMIN", method, path, expected: "pasa" },
     { role: "INVENTARIO", method, path, expected: 403 },
     { role: "RRHH", method, path, expected: "pasa" },
+  ]),
+  ...endpointsGastosFijos.flatMap(({ method, path }): ExpectedCase[] => [
+    { role: "ADMIN", method, path, expected: "pasa" },
+    { role: "INVENTARIO", method, path, expected: 403 },
+    { role: "RRHH", method, path, expected: 403 },
   ]),
   // /auth/me: cualquier rol autenticado.
   { role: "ADMIN", method: "get", path: "/api/v1/auth/me", expected: "pasa" },

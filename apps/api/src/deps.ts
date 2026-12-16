@@ -6,6 +6,10 @@ import {
   createPrismaEmployeeRepository,
   type EmployeeRepository,
 } from "./modules/employees/repository";
+import {
+  createPrismaFixedExpenseRepository,
+  type FixedExpenseRepository,
+} from "./modules/fixed-expenses/repository";
 import type { IngredientEvents } from "./modules/ingredients/events";
 import {
   createPrismaIngredientRepository,
@@ -37,6 +41,8 @@ export interface AppDeps {
    * pruebas de BD de otros módulos no tienen que declararlo.
    */
   employees?: EmployeeRepository;
+  /** Gastos fijos (S3). Opcional por la misma razón que `employees`. */
+  fixedExpenses?: FixedExpenseRepository;
   /** Reloj de la app; por defecto el del sistema. Las pruebas lo fijan (BR-27). */
   clock?: Clock;
   /**
@@ -57,5 +63,6 @@ export function createPrismaDeps(env: Env): AppDeps {
     dishes: createPrismaDishRepository(getPrisma),
     inventory: createPrismaInventoryRepository(getPrisma),
     employees: createPrismaEmployeeRepository(getPrisma),
+    fixedExpenses: createPrismaFixedExpenseRepository(getPrisma),
   };
 }

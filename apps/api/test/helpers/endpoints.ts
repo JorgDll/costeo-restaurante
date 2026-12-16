@@ -86,11 +86,19 @@ export const PROTECTED_ENDPOINTS: ProtectedEndpoint[] = [
   { method: "post", path: "/api/v1/employees/:id/work-logs", module: "hr", action: "write" },
   { method: "delete", path: "/api/v1/work-logs/:id", module: "hr", action: "write" },
   { method: "get", path: "/api/v1/payroll", module: "hr", action: "read" },
+  // Gastos fijos (S3): solo ADMIN (módulo `fixed_expenses`).
+  { method: "get", path: "/api/v1/fixed-expenses", module: "fixed_expenses", action: "read" },
+  { method: "post", path: "/api/v1/fixed-expenses", module: "fixed_expenses", action: "write" },
+  {
+    method: "patch",
+    path: "/api/v1/fixed-expenses/:id",
+    module: "fixed_expenses",
+    action: "write",
+  },
 ];
 
 /** Módulos de la matriz cuyos endpoints todavía no existen (los traen las tareas S1 a S4). */
 export const PENDING_MODULES: PermissionModule[] = [
-  "fixed_expenses",
   "orders",
   "kitchen",
   "invoicing",
