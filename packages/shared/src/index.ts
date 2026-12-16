@@ -1,6 +1,7 @@
 export * from "./auth";
 export * from "./decimal-string";
 export * from "./dishes";
+export * from "./hr";
 export * from "./ingredients";
 export * from "./inventory";
 export * from "./permissions";

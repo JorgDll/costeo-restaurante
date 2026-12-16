@@ -48,6 +48,18 @@ const endpointsPlatosSoloAdmin: Array<Pick<ExpectedCase, "method" | "path">> = [
   { method: "patch", path: "/api/v1/dishes/:id" },
 ];
 
+/** RRHH (empleados, jornadas, planilla): ADMIN y RRHH entran, INVENTARIO no (BR-42). */
+const endpointsRrhh: Array<Pick<ExpectedCase, "method" | "path">> = [
+  { method: "get", path: "/api/v1/employees" },
+  { method: "post", path: "/api/v1/employees" },
+  { method: "get", path: "/api/v1/employees/:id" },
+  { method: "patch", path: "/api/v1/employees/:id" },
+  { method: "get", path: "/api/v1/employees/:id/work-logs" },
+  { method: "post", path: "/api/v1/employees/:id/work-logs" },
+  { method: "delete", path: "/api/v1/work-logs/:id" },
+  { method: "get", path: "/api/v1/payroll" },
+];
+
 export const EXPECTED_CASES: ExpectedCase[] = [
   ...endpointsSoloAdmin.flatMap(({ method, path }): ExpectedCase[] => [
     { role: "ADMIN", method, path, expected: "pasa" },
@@ -68,6 +80,11 @@ export const EXPECTED_CASES: ExpectedCase[] = [
     { role: "ADMIN", method, path, expected: "pasa" },
     { role: "INVENTARIO", method, path, expected: 403 },
     { role: "RRHH", method, path, expected: 403 },
+  ]),
+  ...endpointsRrhh.flatMap(({ method, path }): ExpectedCase[] => [
+    { role: "ADMIN", method, path, expected: "pasa" },
+    { role: "INVENTARIO", method, path, expected: 403 },
+    { role: "RRHH", method, path, expected: "pasa" },
   ]),
   // /auth/me: cualquier rol autenticado.
   { role: "ADMIN", method: "get", path: "/api/v1/auth/me", expected: "pasa" },

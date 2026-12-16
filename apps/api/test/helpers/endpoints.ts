@@ -77,11 +77,19 @@ export const PROTECTED_ENDPOINTS: ProtectedEndpoint[] = [
   { method: "get", path: "/api/v1/dishes/:id", module: "dish_cost", action: "read" },
   { method: "patch", path: "/api/v1/dishes/:id", module: "sale_pricing", action: "write" },
   { method: "put", path: "/api/v1/dishes/:id/recipe", module: "recipes", action: "write" },
+  // RRHH (S3): empleados, jornadas y planilla (módulo `hr`).
+  { method: "get", path: "/api/v1/employees", module: "hr", action: "read" },
+  { method: "post", path: "/api/v1/employees", module: "hr", action: "write" },
+  { method: "get", path: "/api/v1/employees/:id", module: "hr", action: "read" },
+  { method: "patch", path: "/api/v1/employees/:id", module: "hr", action: "write" },
+  { method: "get", path: "/api/v1/employees/:id/work-logs", module: "hr", action: "read" },
+  { method: "post", path: "/api/v1/employees/:id/work-logs", module: "hr", action: "write" },
+  { method: "delete", path: "/api/v1/work-logs/:id", module: "hr", action: "write" },
+  { method: "get", path: "/api/v1/payroll", module: "hr", action: "read" },
 ];
 
 /** Módulos de la matriz cuyos endpoints todavía no existen (los traen las tareas S1 a S4). */
 export const PENDING_MODULES: PermissionModule[] = [
-  "hr",
   "fixed_expenses",
   "orders",
   "kitchen",

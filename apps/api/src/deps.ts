@@ -1,6 +1,11 @@
 import type { Env } from "./config/env";
+import type { Clock } from "./lib/clock";
 import { getPrisma } from "./lib/prisma";
 import { createPrismaDishRepository, type DishRepository } from "./modules/dishes/repository";
+import {
+  createPrismaEmployeeRepository,
+  type EmployeeRepository,
+} from "./modules/employees/repository";
 import type { IngredientEvents } from "./modules/ingredients/events";
 import {
   createPrismaIngredientRepository,
@@ -28,6 +33,13 @@ export interface AppDeps {
   dishes: DishRepository;
   inventory: InventoryRepository;
   /**
+   * Empleados y jornadas (S3). Opcional: si falta, `createApp` usa Prisma, así las
+   * pruebas de BD de otros módulos no tienen que declararlo.
+   */
+  employees?: EmployeeRepository;
+  /** Reloj de la app; por defecto el del sistema. Las pruebas lo fijan (BR-27). */
+  clock?: Clock;
+  /**
    * Puntos de extensión opcionales del módulo de ingredientes: las tareas de
    * alertas (O2) lo engancha (los platos ya van incluidos en `createApp`) para reevaluar tras cada escritura.
    */
@@ -44,5 +56,6 @@ export function createPrismaDeps(env: Env): AppDeps {
     ingredients: createPrismaIngredientRepository(getPrisma),
     dishes: createPrismaDishRepository(getPrisma),
     inventory: createPrismaInventoryRepository(getPrisma),
+    employees: createPrismaEmployeeRepository(getPrisma),
   };
 }
