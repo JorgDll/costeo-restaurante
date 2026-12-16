@@ -259,4 +259,84 @@ describe("WT-INV-03: detalle de inventario y kardex", () => {
     renderPage();
     expect(await screen.findByText("No pudimos abrir este ingrediente")).toBeInTheDocument();
   });
+
+  it("el campo Cantidad recibe el foco al abrir el diálogo (refs #11)", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      [`GET ${ingredientPath}`]: { body: carne },
+      [`GET ${movementsPath}`]: { body: page(kardex) },
+    });
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Registrar merma" }));
+    const form = await screen.findByRole("form", { name: "Registrar movimiento" });
+    await waitFor(() =>
+      expect(within(form).getByRole("textbox", { name: "Cantidad" })).toHaveFocus(),
+    );
+  });
+
+  it("si falla la recarga del stock tras guardar lo avisa (refs #11)", async () => {
+    const user = userEvent.setup();
+    let saved = false;
+    mockApi({
+      [`GET ${ingredientPath}`]: () =>
+        saved ? apiError(500, "INTERNAL", "Error inesperado.") : { body: carne },
+      [`GET ${movementsPath}`]: { body: page(kardex) },
+      "POST /inventory/movements": () => {
+        saved = true;
+        return {
+          status: 201,
+          body: {
+            movement: movement({ type: "SALIDA_MERMA", quantityBase: "-10.000" }),
+            item: { ingredientId: carne.id, stock: "4990.000", status: "OK" },
+            alertsTriggered: [],
+          },
+        };
+      },
+    });
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Registrar merma" }));
+    const form = await screen.findByRole("form", { name: "Registrar movimiento" });
+    await user.type(within(form).getByRole("textbox", { name: "Cantidad" }), "10");
+    await user.click(within(form).getByRole("button", { name: "Registrar merma" }));
+
+    expect(await screen.findByText("No se pudo actualizar el stock")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Carne de res", level: 1 })).toBeInTheDocument();
+  });
+
+  it("'Ver movimientos anteriores' avisa si falla y no repite filas (refs #11)", async () => {
+    const user = userEvent.setup();
+    const first = Array.from({ length: 10 }, (_, n) =>
+      movement({ id: `a${n}`, reason: `Motivo ${n}` }),
+    );
+    let failing = true;
+    mockApi({
+      [`GET ${ingredientPath}`]: { body: carne },
+      [`GET ${movementsPath}`]: (call) =>
+        call.query.get("page") === "2"
+          ? failing
+            ? apiError(500, "INTERNAL", "Error inesperado.")
+            : {
+                body: {
+                  data: [
+                    movement({ id: "a9", reason: "Motivo 9" }),
+                    movement({ id: "b1", reason: "Más viejo" }),
+                  ],
+                  page: 2,
+                  pageSize: 10,
+                  total: 11,
+                },
+              }
+          : { body: { data: first, page: 1, pageSize: 10, total: 11 } },
+    });
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: /Ver movimientos anteriores/ }));
+    expect(await screen.findByText("No se pudo actualizar los movimientos")).toBeInTheDocument();
+    expect(screen.getByText("Motivo 0")).toBeInTheDocument();
+
+    failing = false;
+    await user.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(await screen.findByText("Más viejo")).toBeInTheDocument();
+    // a9 ya estaba en la primera página: no se duplica.
+    expect(screen.getAllByText("Motivo 9")).toHaveLength(1);
+  });
 });

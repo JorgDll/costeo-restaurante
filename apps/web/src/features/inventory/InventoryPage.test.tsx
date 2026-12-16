@@ -118,4 +118,21 @@ describe("WT-INV-02: pantalla Inventario", () => {
     expect(await screen.findByText("No pudimos cargar el inventario")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Reintentar/ })).toBeInTheDocument();
   });
+
+  it("si falla el cambio de filtro conserva la tabla y los conteos y avisa que está desactualizada (refs #11)", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      "GET /inventory": (call) =>
+        call.query.get("status") === "BAJO"
+          ? apiError(500, "INTERNAL", "Error inesperado.")
+          : { body: inventoryList([carne, cebolla]) },
+    });
+    renderPage();
+    await screen.findByRole("link", { name: "Carne de res" });
+    await user.click(screen.getByRole("button", { name: /Stock bajo/ }));
+
+    expect(await screen.findByText("No se pudo actualizar el inventario")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Carne de res" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Suficiente/ })).toHaveTextContent("1");
+  });
 });

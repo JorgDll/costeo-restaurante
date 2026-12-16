@@ -13,6 +13,7 @@ import {
   ErrorState,
   Notice,
   PageHeader,
+  RefreshError,
   Skeleton,
   Table,
   useToast,
@@ -68,15 +69,24 @@ export function InventoryDetailPage() {
     );
   }
 
-  return <InventoryDetail ingredient={ingredient.data} reload={ingredient.reload} />;
+  return (
+    <InventoryDetail
+      ingredient={ingredient.data}
+      reload={ingredient.reload}
+      reloadError={ingredient.error}
+    />
+  );
 }
 
 function InventoryDetail({
   ingredient,
   reload,
+  reloadError,
 }: {
   ingredient: IngredientDto;
   reload: () => void;
+  /** Error de la última recarga (p. ej. tras guardar): el stock en pantalla puede estar viejo. */
+  reloadError: unknown;
 }) {
   const { toast } = useToast();
   const canWrite = usePermission("ingredients_inventory", "write");
@@ -143,6 +153,8 @@ function InventoryDetail({
           ) : undefined
         }
       />
+
+      {reloadError != null && <RefreshError error={reloadError} what="el stock" onRetry={reload} />}
 
       {!ingredient.active && (
         <Notice
@@ -225,10 +237,16 @@ function Kardex({ ingredientId, unit }: { ingredientId: string; unit: Ingredient
     async (signal) => {
       const res = await listMovements(ingredientId, page, signal);
       if (signal.aborted) return res;
-      setRows((prev) => (page === 1 ? res.data : [...prev, ...res.data]));
+      setRows((prev) => {
+        if (page === 1) return res.data;
+        // Un movimiento nuevo corre la paginación: se descartan los repetidos.
+        const seen = new Set(prev.map((m) => m.id));
+        return [...prev, ...res.data.filter((m) => !seen.has(m.id))];
+      });
       return res;
     },
     [ingredientId, page],
+    { keepPrevious: true },
   );
 
   if (history.loading && rows.length === 0) return <Skeleton lines={4} />;
@@ -252,6 +270,9 @@ function Kardex({ ingredientId, unit }: { ingredientId: string; unit: Ingredient
   const total = history.data?.total ?? rows.length;
   return (
     <>
+      {history.error != null && (
+        <RefreshError error={history.error} what="los movimientos" onRetry={history.reload} />
+      )}
       <Table
         caption="Movimientos del más reciente al más antiguo, con el saldo que dejó cada uno"
         data={rows}

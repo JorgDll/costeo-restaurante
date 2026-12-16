@@ -8,6 +8,7 @@ import {
   ErrorState,
   Field,
   PageHeader,
+  RefreshError,
   Table,
   TableSkeleton,
 } from "../../components";
@@ -54,6 +55,8 @@ export function InventoryPage() {
   const inventory = useResource(
     (signal) => listInventory(filter === "ALL" ? undefined : filter, signal),
     [filter],
+    // Al cambiar de filtro la tabla y los contadores se quedan hasta que llegue lo nuevo.
+    { keepPrevious: true },
   );
 
   // Atajo de escritorio: "/" enfoca el buscador (DESIGN.md, heurística de flexibilidad).
@@ -104,6 +107,10 @@ export function InventoryPage() {
           message={describeError(inventory.error)}
           onRetry={inventory.reload}
         />
+      )}
+
+      {inventory.error != null && loaded && (
+        <RefreshError error={inventory.error} what="el inventario" onRetry={inventory.reload} />
       )}
 
       {loaded && counts.ALL === 0 && (

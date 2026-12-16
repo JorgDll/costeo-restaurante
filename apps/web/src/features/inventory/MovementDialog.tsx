@@ -180,6 +180,7 @@ function MovementForm({
           inputMode="decimal"
           autoComplete="off"
           placeholder="150"
+          data-autofocus
           required
         />
         <Select

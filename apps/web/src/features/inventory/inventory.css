@@ -9,6 +9,16 @@
   background-color: color-mix(in oklch, var(--color-warn-subtle) 60%, var(--color-surface));
 }
 
+/*
+ * Sobre el tinte, el texto atenuado sube a secundario: mismos tintes que
+ * .row--alert (bad 70 %) y .row--warn (warn 60 %) de platos, medidos en
+ * tokens.css: 8.48:1 y 8.61:1 (claro), 7.92:1 y 7.70:1 (oscuro).
+ */
+.row--stock-empty,
+.row--stock-low {
+  --color-text-muted: var(--color-text-secondary);
+}
+
 @media (max-width: 767px) {
   .table tbody tr.row--stock-empty {
     border-color: color-mix(in oklch, var(--color-bad) 35%, var(--color-border));
