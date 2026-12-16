@@ -103,3 +103,56 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+  contenedor:
+    name: Build de la imagen del contenedor
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    # Solo construye: no publica la imagen en ningún registro (el repo es
+    # privado y la imagen no sale de la máquina que la construye).
+    steps:
+      - name: Descarga el código
+        uses: actions/checkout@v7
+
+      # Valida el Dockerfile multi-etapa: build de la API y de la web, imagen
+      # final sin devDependencies, usuario sin privilegios y HEALTHCHECK.
+      - name: Construye la imagen
+        run: docker build --tag costeo:ci .
+
+      # La imagen debe arrancar y responder en /api/v1/health. Se le pasa un
+      # .env ficticio porque la API valida el entorno al arrancar (AC-INF-04);
+      # no hace falta base de datos para el healthcheck.
+      - name: Arranca la imagen y comprueba el healthcheck
+        run: |
+          docker run --detach --name costeo-ci --publish 3006:3000 \
+            --env NODE_ENV=production \
+            --env PORT=3000 \
+            --env DATABASE_URL=postgresql://costeo:costeo@127.0.0.1:5432/costeo \
+            --env JWT_SECRET=secreto-ficticio-de-ci-suficientemente-largo \
+            --env CORS_ORIGIN=http://localhost:3006 \
+            --env PUBLIC_URL=http://localhost:3006 \
+            --env SMTP_HOST=localhost \
+            --env SMTP_PORT=1025 \
+            --env SMTP_SECURE=false \
+            --env SMTP_FROM="Costeo CI <alertas@demo.local>" \
+            --env ALERT_EMAIL_TO=admin@demo.local \
+            --env SEED_ADMIN_EMAIL=admin@demo.local \
+            --env SEED_ADMIN_PASSWORD=AdminDemo1234 \
+            costeo:ci || true
+          # El entrypoint reintenta la migración mientras la base no esté; para
+          # esta comprobación basta con que la imagen arranque y sirva la web.
+          for intento in $(seq 1 30); do
+            if curl --silent --fail http://localhost:3006/api/v1/health > /dev/null; then
+              echo "La imagen responde en /api/v1/health"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "La imagen no respondió a tiempo; logs del contenedor:" >&2
+          docker logs costeo-ci >&2 || true
+          exit 1
+
+      - name: Logs del contenedor
+        if: failure()
+        run: docker logs costeo-ci || true

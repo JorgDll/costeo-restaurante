@@ -3,10 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { parseEnv } from "../src/config/env";
-import { createMemoryUserRepository, createMemorySettingsRepository } from "./helpers/memory";
-import { fakeEnv } from "./helpers/fakeEnv";
 import { createApp } from "../src/app";
+import { parseEnv } from "../src/config/env";
+import { fakeEnv } from "./helpers/fakeEnv";
+import { createMemorySettingsRepository, createMemoryUserRepository } from "./helpers/memory";
 
 /**
  * IT-INF-01: en producción Express sirve el build de la SPA (una sola imagen)
@@ -20,7 +20,7 @@ beforeAll(() => {
   mkdirSync(join(distPath, "assets"), { recursive: true });
   writeFileSync(
     join(distPath, "index.html"),
-    "<!doctype html><html lang=\"es\"><body><div id=\"root\"></div></body></html>",
+    '<!doctype html><html lang="es"><body><div id="root"></div></body></html>',
   );
   writeFileSync(join(distPath, "assets", "app-abc123.js"), "console.log('costeo');");
 });
@@ -77,7 +77,10 @@ describe("IT-INF-01: Express sirve el build de la web", () => {
 
   it("si el build no existe, la API sigue respondiendo (desarrollo con Vite)", async () => {
     const env = parseEnv(fakeEnv({ WEB_DIST_PATH: join(distPath, "no-existe") }));
-    const deps = { users: createMemoryUserRepository(), settings: createMemorySettingsRepository() };
+    const deps = {
+      users: createMemoryUserRepository(),
+      settings: createMemorySettingsRepository(),
+    };
     const app = createApp(env, deps, { loginRateLimit: false });
     await request(app).get("/api/v1/health").expect(200);
     const res = await request(app).get("/platos").expect(404);

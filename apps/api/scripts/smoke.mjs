@@ -3,8 +3,12 @@
 // 3001 y comprueba que /api/v1/health responda {"status":"ok"}. Falla si el
 // bundle dejó @costeo/shared como import externo: Node no puede cargar el
 // TypeScript que exporta el paquete desde node_modules.
+//
+// Con NODE_ENV=production comprueba además que la API sirve el build de la
+// web (una sola imagen, ADR 3): la raíz devuelve el index.html y una ruta de
+// la API inexistente devuelve 404 en JSON, no el index.html.
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parse as parseDotenv } from "dotenv";
 
@@ -15,9 +19,29 @@ const ejemplo = readFileSync(
   "utf8",
 );
 
+// Build de la web: si existe (lo deja `pnpm build`), se prueba el serving
+// de la SPA como en producción.
+const webDist = fileURLToPath(new URL("../../web/dist", import.meta.url));
+const hayWeb = existsSync(fileURLToPath(new URL("../../web/dist/index.html", import.meta.url)));
+const entorno = {
+  ...process.env,
+  ...parseDotenv(ejemplo),
+  PORT: String(PUERTO),
+  ...(hayWeb
+    ? {
+        NODE_ENV: "production",
+        WEB_DIST_PATH: webDist,
+        // En producción no se puede usar el secreto de ejemplo de
+        // .env.example (apps/api/src/config/env.ts lo rechaza); aquí va uno
+        // ficticio distinto.
+        JWT_SECRET: "secreto-ficticio-de-la-prueba-de-humo-0123456789",
+      }
+    : {}),
+};
+
 const server = spawn(process.execPath, ["dist/server.js"], {
   cwd: apiDir,
-  env: { ...process.env, ...parseDotenv(ejemplo), PORT: String(PUERTO) },
+  env: entorno,
   stdio: ["ignore", "pipe", "pipe"],
 });
 
@@ -52,14 +76,37 @@ if (respuesta === null) {
   process.exit(1);
 }
 
-server.kill();
-
 const cuerpo = await respuesta.json();
 if (cuerpo.status !== "ok") {
   console.error(`smoke: /health respondió algo inesperado: ${JSON.stringify(cuerpo)}`);
+  server.kill();
   process.exit(1);
 }
 
 console.log(
   `smoke: dist/server.js sirve http://127.0.0.1:${PUERTO}/api/v1/health → {"status":"ok"}`,
 );
+
+// Con el build de la web presente, se comprueba que la misma imagen sirve la
+// SPA y que la API sigue respondiendo en JSON.
+if (hayWeb) {
+  const raiz = await fetch(`http://127.0.0.1:${PUERTO}/`);
+  const html = await raiz.text();
+  if (!raiz.ok || !html.includes('id="root"')) {
+    console.error("smoke: la raíz no devolvió el index.html de la web.");
+    server.kill();
+    process.exit(1);
+  }
+
+  const rutaApi = await fetch(`http://127.0.0.1:${PUERTO}/api/v1/no-existe`);
+  const cuerpoApi = await rutaApi.json();
+  if (rutaApi.status !== 404 || cuerpoApi?.error?.code !== "NOT_FOUND") {
+    console.error("smoke: una ruta de la API inexistente no respondió 404 en JSON.");
+    server.kill();
+    process.exit(1);
+  }
+
+  console.log("smoke: la misma imagen sirve la web (index.html) y la API (404 en JSON).");
+}
+
+server.kill();

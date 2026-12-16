@@ -8,7 +8,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "prepare": "git config core.hooksPath .githooks",
+    "prepare": "node scripts/prepare.mjs",
     "dev": "pnpm --parallel --filter api --filter web dev",
     "build": "pnpm -r build",
     "test": "pnpm -r test",

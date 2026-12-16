@@ -168,6 +168,8 @@ Las versiones exactas se fijan en el scaffold (S0), usando la última versión e
 ├── deploy/
 │   ├── fedora/               # costeo.container (Quadlet), costeo.env.example
 │   └── README.md
+├── docker/
+│   └── entrypoint.sh         # migraciones y arranque del contenedor
 ├── docs/                     # specs (este archivo y demás)
 ├── compose.yaml              # contingencia: app + postgres + mailpit
 ├── Dockerfile
@@ -206,7 +208,17 @@ Las versiones exactas se fijan en el scaffold (S0), usando la última versión e
 
 ### Variables de entorno (`.env.example`)
 
-`NODE_ENV`, `PORT` (3000 dentro del contenedor), `DATABASE_URL`, `JWT_SECRET` (mínimo 32 caracteres; en producción no puede ser el valor de ejemplo de `.env.example`), `JWT_EXPIRES_IN` (número + `s`, `m`, `h` o `d`, p. ej. `8h`), `CORS_ORIGIN`, `PUBLIC_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_TLS_INSECURE` (`true` solo con `SMTP_HOST=stalwart` o la IP de Fedora: Stalwart presenta un certificado que no coincide con ese nombre; Nodemailer usa entonces `tls.rejectUnauthorized=false`; por defecto `false`; en ambos booleanos la cadena vacía, típica de compose con `${X:-}`, cuenta como variable ausente: `SMTP_SECURE` falla nombrándose y `SMTP_TLS_INSECURE` cae en su valor por defecto), `SMTP_USER` y `SMTP_PASS` (opcionales: vacías o ausentes = SMTP sin autenticación, como el Mailpit local; Stalwart sí las necesita), `SMTP_FROM`, `ALERT_EMAIL_TO`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`. Opcionales y solo para el dev server de Vite: `API_PROXY_TARGET` (destino del proxy `/api`, por defecto `http://localhost:3000`) y `WEB_PORT` (por defecto 5173). Se validan con Zod al arrancar: si falta una requerida, la app no arranca y dice cuál falta.
+`NODE_ENV`, `PORT` (3000 dentro del contenedor), `DATABASE_URL`, `JWT_SECRET` (mínimo 32 caracteres; en producción no puede ser el valor de ejemplo de `.env.example`), `JWT_EXPIRES_IN` (número + `s`, `m`, `h` o `d`, p. ej. `8h`), `CORS_ORIGIN`, `PUBLIC_URL`, `TRUST_PROXY` (opcional: `'false'` por defecto, `'true'`, un número de saltos como `1`, o una lista de IP/CIDR como `loopback, 10.0.0.0/8`; le dice a Express qué proxy de reenvío es de fiar para calcular `req.ip`), `WEB_DIST_PATH` (opcional: ruta del build de la SPA que sirve Express; por defecto `/app/apps/web/dist`, que es donde lo deja la imagen), `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_TLS_INSECURE` (`true` solo con `SMTP_HOST=stalwart` o la IP de Fedora: Stalwart presenta un certificado que no coincide con ese nombre; Nodemailer usa entonces `tls.rejectUnauthorized=false`; por defecto `false`; en ambos booleanos la cadena vacía, típica de compose con `${X:-}`, cuenta como variable ausente: `SMTP_SECURE` falla nombrándose y `SMTP_TLS_INSECURE` cae en su valor por defecto), `SMTP_USER` y `SMTP_PASS` (opcionales: vacías o ausentes = SMTP sin autenticación, como el Mailpit local; Stalwart sí las necesita), `SMTP_FROM`, `ALERT_EMAIL_TO`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`. Opcionales y solo para el dev server de Vite: `API_PROXY_TARGET` (destino del proxy `/api`, por defecto `http://localhost:3000`) y `WEB_PORT` (por defecto 5173). Se validan con Zod al arrancar: si falta una requerida, la app no arranca y dice cuál falta.
+
+### Una sola imagen: la API sirve la web
+
+La imagen del `Dockerfile` lleva la API y el build de la SPA (ADR 3). En producción (`NODE_ENV=production`) Express monta el contenido de `WEB_DIST_PATH`:
+
+- los archivos del build (`/assets/…`) se sirven como estáticos; los que tienen hash en el nombre se cachean un año (`immutable`), el `index.html` no, para que un despliegue nuevo se vea de inmediato;
+- cualquier ruta que **no** empiece por `/api` ni por `/health` y no exista como archivo recibe el `index.html`, para que React Router resuelva del lado del cliente;
+- las rutas de la API nunca reciben el `index.html`: `/api/v1/health` sigue siendo JSON y una ruta inexistente de la API responde `404` con el formato de errores de [API.md](API.md).
+
+En desarrollo la web la sirve el dev server de Vite (`:5173`) y el contenedor no monta nada: `WEB_DIST_PATH` solo aplica cuando el build existe.
 
 ## 5. Herramientas de IA y MCP en el desarrollo
 
@@ -262,6 +274,35 @@ Las reglas del flujo están en [AGENTS.md](../AGENTS.md#trabajo-multiagente).
 | `mail` | `axllent/mailpit` (solo contingencia local; en el homelab se usa Stalwart) | 8025 (bandeja web) |
 
 `docker compose up -d --build` → migraciones + semilla del restaurante de ejemplo → `http://localhost:3006`. Objetivo: menos de 5 minutos (RNF-12). Llevar la imagen precargada (`docker save`) por si no hay internet.
+
+Detalles del compose:
+
+- **Orden de arranque:** `app` declara `depends_on: db: condition: service_healthy`, así que espera a que PostgreSQL acepte conexiones antes de empezar. El `entrypoint.sh` del contenedor aplica las migraciones (`prisma migrate deploy`, con reintentos si la base todavía no responde) y solo después arranca la API con `node apps/api/dist/server.js`.
+- **Semilla:** el contenedor **no** siembra datos. La semilla de la demo la aplica la tarea `semilla-demo` (S4); hasta entonces la base queda vacía y solo existe el usuario admin que se crea a mano.
+- **Secretos:** todos vienen de `.env` (fichero no versionado, valores ficticios de ejemplo en `.env.example`). `JWT_SECRET` en producción no puede ser el valor de ejemplo (`apps/api/src/config/env.ts` lo rechaza).
+- **Correo:** el compose apunta al Mailpit (`SMTP_HOST=mailpit`, puerto 1025, sin TLS ni autenticación). En el homelab se cambia a Stalwart por SMTPS 465.
+- **Proxy de reenvío:** `TRUST_PROXY` va en `false` (en local no hay proxy delante). En el homelab, detrás del Nginx Proxy Manager, va en `1` (un solo salto): sin eso, `req.ip` sería la IP del proxy y el límite de intentos de login (BR-44) bloquearía a todos los usuarios a la vez.
+
+#### La imagen (`Dockerfile`)
+
+Multi-etapa, sobre `node:24-bookworm-slim`:
+
+| Etapa | Qué hace |
+|-------|----------|
+| `deps` | `corepack` activa pnpm 10.15.0 y `pnpm install --frozen-lockfile` (instalación con las devDependencies, para poder compilar). |
+| `build` | `prisma generate`, build de la API (bundle ESM en `apps/api/dist/server.js`) y build de la SPA (`apps/web/dist`). |
+| `prod-deps` | `pnpm install --frozen-lockfile --prod --filter api...`: solo dependencias de producción. |
+| `runtime` | Copia las dependencias de producción y los artefactos de build, corre como el usuario `node` (sin privilegios) y define el `HEALTHCHECK` contra `/api/v1/health`. |
+
+Detalles que importan:
+
+- **`argon2` es un módulo nativo**: el paquete trae el binario precompilado (`prebuilds/linux-x64`) y la etapa final lo instala desde el mismo lockfile, así que carga sin herramientas de compilación en la imagen final.
+- **`prisma` es dependencia normal de la API** (no de desarrollo): el contenedor necesita el CLI para aplicar las migraciones al arrancar.
+- **`prisma.config.ts`** viaja a la imagen: el CLI lo carga para ubicar el esquema y las migraciones. La URL de la base sale de `DATABASE_URL` (no de un `.env` dentro de la imagen).
+- **Healthcheck** con el `fetch` que trae Node 24: la imagen no necesita `wget` ni `curl` instalados.
+- **`.dockerignore`** deja fuera `node_modules`, `dist`, `coverage`, `.git`, `.env*`, `docs` y las carpetas de los agentes: al contexto de build solo va lo que hace falta, y ningún secreto entra en la imagen.
+
+El CI (`.github/workflows/ci.yml`, job `contenedor`) construye la imagen en cada push a `dev` y en cada PR, y comprueba que arranca y responde en `/api/v1/health`. No publica la imagen en ningún registro.
 
 ## 7. Decisiones de arquitectura (ADR breves)
 

@@ -28,7 +28,7 @@ Node 24 + Express 5 + Prisma 7 + PostgreSQL 18 en el backend; React + Vite + Cha
 
 ## Levantar el proyecto
 
-> Contenedores: pendiente de la tarea `contenedor` (S0). Desarrollo local: disponible desde `scaffold`.
+> Contenedores: disponibles desde la tarea `contenedor` (S0). Desarrollo local: disponible desde `scaffold`.
 
 ### Opción A: contenedores (recomendada para la demo)
 
@@ -39,6 +39,21 @@ docker compose up -d --build      # o: podman compose up -d --build
 
 - App: http://localhost:3006 (usuarios de demo en `.env.example`)
 - Bandeja de correo (Mailpit, solo en esta contingencia local): http://localhost:8025
+
+Qué hace el compose:
+
+| Servicio | Qué es | Puerto en el host |
+|----------|--------|--------------------|
+| `app` | La imagen del `Dockerfile`: la API y el build de la web en el mismo contenedor | 3006 → 3000 |
+| `db` | PostgreSQL 18 con volumen `costeo-db` | ninguno (5433 si lo descomentas) |
+| `mailpit` | Bandeja de correo de la demo | 8025 (web) y 1025 (SMTP) |
+
+Al arrancar, el contenedor aplica las migraciones (`prisma migrate deploy`) y
+solo después levanta la API; espera a que PostgreSQL esté sano. Para ver los
+registros: `docker compose logs -f app` (o `podman compose logs -f app`).
+
+La imagen es la misma que se despliega en el homelab: una sola, con la API
+sirviendo también el build de la web.
 
 ### Producción (homelab)
 

@@ -65,8 +65,10 @@ const TRUST_PROXY_IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
  */
 function isValidTrustProxyEntry(entry: string): boolean {
   if (["loopback", "linklocal", "uniquelocal"].includes(entry)) return true;
-  const [address, prefix, ...rest] = entry.split("/");
-  if (rest.length > 0) return false;
+  const parts = entry.split("/");
+  if (parts.length > 2) return false;
+  const address = parts[0] ?? "";
+  const prefix = parts[1];
   if (prefix !== undefined && !/^\d{1,3}$/.test(prefix)) return false;
   if (address.includes(":")) {
     // IPv6 (con CIDR opcional): la valida Express al aplicar la lista.
@@ -105,7 +107,9 @@ export function parseTrustProxy(raw: string | undefined): TrustProxySetting {
     );
   }
   // Una sola entrada se deja como cadena; varias, como lista.
-  return entries.length === 1 ? entries[0] : entries;
+  const first = entries[0];
+  if (first === undefined) return DEFAULT_TRUST_PROXY;
+  return entries.length === 1 ? first : entries;
 }
 
 const envSchema = z

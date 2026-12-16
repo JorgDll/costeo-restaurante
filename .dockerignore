@@ -1,0 +1,46 @@
+# Contexto de build de Docker: solo lo necesario para construir la imagen.
+# Ver docs/ARCHITECTURE.md §6 (despliegue).
+
+# Dependencias y builds: se instalan y se compilan dentro de la imagen.
+node_modules
+**/node_modules
+dist
+**/dist
+build
+**/build
+coverage
+**/coverage
+.vitest
+**/.vitest
+*.tsbuildinfo
+apps/api/generated
+
+# Entorno y secretos: NUNCA se suben a la imagen (BR-46).
+.env
+.env.*
+!.env.example
+
+# Control de versiones y herramientas del agente.
+.git
+.gitignore
+.gitattributes
+.github
+.githooks
+.claude
+.opencode
+.vscode
+.idea
+
+# Documentación y artefactos que no hacen falta en la imagen.
+docs
+README.md
+CLAUDE.md
+AGENTS.md
+opencode.jsonc
+skills-lock.json
+biome.json
+
+# Sistema operativo y editores.
+.DS_Store
+Thumbs.db
+*.log

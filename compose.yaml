@@ -1,0 +1,106 @@
+# Contingencia local: la app (una imagen), PostgreSQL 18 y Mailpit.
+# Compatible con `docker compose` y con `podman compose` (docs/ARCHITECTURE.md §6).
+#
+# Uso:
+#   cp .env.example .env      # valores ficticios; ajusta los secretos
+#   docker compose up -d --build
+#   podman compose up -d --build
+#
+# App:      http://localhost:3006
+# Mailpit:  http://localhost:8025 (bandeja de la demo)
+#
+# Los secretos vienen de `.env` (nunca se suben al repo, BR-46).
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: localhost/costeo:dev
+    restart: unless-stopped
+    ports:
+      # El puerto 3006 del host es el que vigilan Uptime Kuma y el proxy
+      # (srv-fedora lo publica con PublishPort=3006:3000).
+      - "3006:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      # Base de datos del servicio `db` de este compose.
+      DATABASE_URL: postgresql://costeo:${POSTGRES_PASSWORD:-costeo}@db:5432/${POSTGRES_DB:-costeo}?schema=public
+      # Secretos: si no están en el entorno, compose los toma del `.env`.
+      JWT_SECRET: ${JWT_SECRET:-cambia-esto-por-un-secreto-ficticio-largo-de-desarrollo}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3006}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3006}
+      # Proxy de reenvío: en la contingencia local no hay ninguno delante.
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      # Correo: Mailpit local, sin TLS y sin autenticación.
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      SMTP_TLS_INSECURE: "false"
+      SMTP_USER: ""
+      SMTP_PASS: ""
+      SMTP_FROM: ${SMTP_FROM:-Costeo Demo <alertas@demo.local>}
+      ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-admin@demo.local}
+      # Datos del usuario admin de la demo (ficticios).
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@demo.local}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-AdminDemo1234}
+      # Ruta del build de la SPA dentro de la imagen.
+      WEB_DIST_PATH: /app/apps/web/dist
+    depends_on:
+      db:
+        # La app espera a que PostgreSQL acepte conexiones: las migraciones
+        # se aplican al arrancar y necesitan la base viva.
+        condition: service_healthy
+    healthcheck:
+      # El `fetch` que trae Node 24: la imagen no necesita wget ni curl.
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:3000/api/v1/health')
+          .then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-costeo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-costeo}
+      POSTGRES_DB: ${POSTGRES_DB:-costeo}
+    volumes:
+      # Volumen con los datos: sobrevive a `compose down`.
+      - costeo-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-costeo} -d ${POSTGRES_DB:-costeo}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    # El puerto no se publica: la app habla con la base por la red de compose.
+    # Para depurar desde el host, descomenta:
+    # ports:
+    #   - "5433:5432"
+
+  mailpit:
+    # Solo para la contingencia local; en el homelab se usa Stalwart
+    # (docs/ARCHITECTURE.md §6).
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      # Bandeja web (http://localhost:8025) y SMTP (1025) para la app.
+      - "8025:8025"
+      - "1025:1025"
+
+volumes:
+  costeo-db:
+    name: costeo-db

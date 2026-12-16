@@ -95,7 +95,7 @@ describe("TRUST_PROXY (proxy de reenvío, docs/ARCHITECTURE.md §6)", () => {
     expect(parseEnv(fakeEnv({ TRUST_PROXY: undefined })).trustProxy).toBe(false);
   });
 
-  it("la cadena vacía cuenta como variable ausente (compose con ${X:-})", () => {
+  it("la cadena vacía cuenta como variable ausente (compose con una variable vacía)", () => {
     expect(parseEnv(fakeEnv({ TRUST_PROXY: "" })).trustProxy).toBe(false);
   });
 
