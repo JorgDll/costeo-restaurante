@@ -15,6 +15,29 @@
 
 ---
 
+## 2026-12-16 · facturacion · Claude Code – Opus 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge pidió seguir sin aprobaciones manuales salvo los PR. `facturacion` es la tarea de mayor riesgo, así que se asignó a Opus.
+
+**Respuesta del agente / plan propuesto:**
+- Dominio puro de órdenes (transiciones BR-21a), del plan de paso a cocina y de los totales de factura con impuesto half-up.
+- `withinTransaction` en el repositorio de inventario, para que el cambio a `EN_COCINA` y la `SALIDA_PREPARACION` se confirmen o se reviertan juntos.
+- API de órdenes, cocina, facturas, anulación y pérdidas, y pantallas de toma de orden, comandas y factura imprimible.
+
+**Resultado:**
+- Dos sesiones se cortaron por el límite de uso y se retomaron sin perder trabajo.
+- El revisor no encontró bloqueantes: rollback completo, sin interbloqueos, congelado, anulación y permisos correctos.
+- El coordinador registró las decisiones del trabajador en BR-34 y BR-36, pendientes de que Jorge las ratifique.
+- Issue #15, atendido por el mismo modelo:
+  - una prueba inestable entre suites de BD;
+  - pruebas que fijan BR-34 y BR-36;
+  - reloj inyectado y error tipado;
+  - listas paginadas;
+  - marca "ANULADA" al imprimir y aviso de stock bajo al pasar a cocina.
+- CI en verde 3 de 3 veces, con IT-DB-08 e IT-DB-09. Issue cerrado y tarea 🟨.
+
+---
+
 ## 2026-12-16 · alertas · Claude Code – Sonnet 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
 
 **Mensaje recibido del usuario:** antes de dormir, Jorge pidió seguir trabajando sin esperar aprobaciones manuales, salvo los PR.
