@@ -1,4 +1,5 @@
 import type { AffectedDishDto } from "@costeo/shared";
+import { describeErrorForLog } from "../../middleware/errors";
 
 /**
  * Puntos de extensión del módulo de ingredientes.
@@ -83,16 +84,37 @@ export function mergeIngredientEvents(
   const active: Subscriber[] = subscribers.filter(
     (subscriber): subscriber is Subscriber => subscriber !== undefined,
   );
+  /**
+   * La escritura ya está confirmada: si un suscriptor falla no puede convertir
+   * la respuesta en un 500. Se registra el fallo (sin datos sensibles) y se
+   * combinan solo los resultados de los suscriptores que terminaron bien.
+   */
+  async function runAll(
+    hook: string,
+    calls: readonly Promise<IngredientEventOutcome | undefined>[],
+  ): Promise<IngredientEventOutcome> {
+    const settled = await Promise.allSettled(calls);
+    const fulfilled: (IngredientEventOutcome | undefined)[] = [];
+    for (const result of settled) {
+      if (result.status === "fulfilled") fulfilled.push(result.value);
+      else
+        console.error(
+          `[ingredients] un suscriptor de ${hook} falló:`,
+          describeErrorForLog(result.reason),
+        );
+    }
+    return mergeOutcomes(fulfilled);
+  }
   return {
-    async onPurchaseRegistered(event) {
-      return mergeOutcomes(
-        await Promise.all(active.map((subscriber) => subscriber.onPurchaseRegistered?.(event))),
-      );
-    },
-    async onIngredientUpdated(event) {
-      return mergeOutcomes(
-        await Promise.all(active.map((subscriber) => subscriber.onIngredientUpdated?.(event))),
-      );
-    },
+    onPurchaseRegistered: (event) =>
+      runAll(
+        "onPurchaseRegistered",
+        active.map(async (subscriber) => subscriber.onPurchaseRegistered?.(event)),
+      ),
+    onIngredientUpdated: (event) =>
+      runAll(
+        "onIngredientUpdated",
+        active.map(async (subscriber) => subscriber.onIngredientUpdated?.(event)),
+      ),
   };
 }

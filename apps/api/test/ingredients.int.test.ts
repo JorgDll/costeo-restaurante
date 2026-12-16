@@ -807,6 +807,39 @@ describe("Puntos de extensión de ingredientes (tareas alertas y platos, O2)", (
     });
   });
 
+  it("refs #7: un suscriptor que lanza no convierte la compra confirmada en 500", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const roto: IngredientEvents = {
+      onPurchaseRegistered: () => {
+        throw new Error("falla del suscriptor");
+      },
+      onIngredientUpdated: async () => {
+        throw new Error("falla del suscriptor");
+      },
+    };
+    const { app, tokenFor, seeded } = await buildTestApp({}, { ingredientEvents: roto });
+    const auth = { Authorization: `Bearer ${await tokenFor(seeded.admin)}` };
+    const created = await crearIngrediente(app, auth);
+    const id = created.body.id as string;
+
+    const compra = await request(app)
+      .post(`/api/v1/ingredients/${id}/purchases`)
+      .set(auth)
+      .send({ purchasedAt: "2026-12-08", quantity: "1", unit: "KG", totalPrice: "10.00" })
+      .expect(201);
+    expect(compra.body.affectedDishes).toEqual([]);
+    expect(compra.body.alertsTriggered).toEqual([]);
+
+    const editado = await request(app)
+      .patch(`/api/v1/ingredients/${id}`)
+      .set(auth)
+      .send({ wastePct: "8" })
+      .expect(200);
+    expect(editado.body.affectedDishes).toEqual([]);
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+
   it("INVENTARIO también registra compras y crea ingredientes (BR-42)", async () => {
     const { app, tokenFor, seeded } = await buildTestApp();
     const auth = { Authorization: `Bearer ${await tokenFor(seeded.inventario)}` };
