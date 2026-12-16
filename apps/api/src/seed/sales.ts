@@ -23,25 +23,27 @@ import {
  * órdenes, sembradas o reales, no se toca).
  */
 
-/** Platos de la demo que se venden: activos y con costo completo (sin mariscos, corvina ni el de habanero: el stock de la demo no alcanza para venderlos todo el mes). */
+/** Platos de la demo que se venden: activos y con costo completo (sin el pulpo, que no se repone, ni el arroz negro, con costo incompleto). */
 export const DEMO_SALES_MENU = [
-  "Sancocho panameño",
-  "Arroz con pollo",
-  "Ropa vieja",
-  "Patacones con queso",
-  "Desayuno típico",
-  "Lentejas guisadas con arroz",
-  "Pollo guisado",
-  "Picadillo con papas",
-  "Ensalada de repollo",
+  "Patatas bravas",
+  "Pan con tomate",
+  "Croquetas de jamón ibérico (6 u)",
+  "Camarones al ajillo",
+  "Calamares a la andaluza",
+  "Tortilla española de patata y cebolla",
+  "Ensalada de la casa con quinoa y vinagreta de miel y mostaza",
+  "Ceviche de corvina",
+  "Pechuga de pollo al vino blanco y laurel",
+  "Filete de res 220 g",
+  "Rigatoni con chorizo ibérico y crema de manchego",
 ] as const;
 
 const MS_PER_DAY = 86_400_000;
 /** Panamá es UTC−5 todo el año. */
 const PANAMA_OFFSET_HOURS = 5;
 const MAX_LINES_PER_ORDER = 3;
-/** Un restaurante pequeño con servicio de almuerzo y cena: unas 15 a 20 órdenes al día. */
-const MIN_ORDERS_PER_DAY = 15;
+/** Una taberna con servicio de almuerzo y cena: unas 14 a 20 órdenes al día. */
+const MIN_ORDERS_PER_DAY = 14;
 const MAX_ORDERS_PER_DAY = 20;
 const MAX_PORTIONS_PER_LINE = 4;
 

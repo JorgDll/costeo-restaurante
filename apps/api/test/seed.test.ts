@@ -152,11 +152,11 @@ describe("semilla de la demo (memoria)", () => {
   it("BR-45 no pisa lo que ya existe: un plato editado conserva su precio", async () => {
     const deps = build();
     await seedDemo(deps, { users: USERS, now: () => NOW });
-    const dish = (await deps.dishes.list({ q: "Sancocho" }))[0];
+    const dish = (await deps.dishes.list({ q: "Patatas" }))[0];
     expect(dish).toBeDefined();
     await deps.dishes.update(dish?.id ?? "", { salePrice: "9.99" });
     await seedDemo(deps, { users: USERS, now: () => NOW });
-    expect((await deps.dishes.list({ q: "Sancocho" }))[0]?.salePrice).toBe("9.99");
+    expect((await deps.dishes.list({ q: "Patatas" }))[0]?.salePrice).toBe("9.99");
   });
 });
 

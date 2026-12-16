@@ -24,7 +24,7 @@ import { expectCoherentDemo } from "./helpers/seed-checks";
  * IT-DB-04: la semilla de la demo contra un PostgreSQL real (docs/TESTS.md).
  * En el CI hay un PostgreSQL 18 con las migraciones aplicadas; sin BD
  * alcanzable la suite se omite sola. Como la semilla usa nombres fijos
- * ("Cebolla blanca", "Sancocho panameño"…), la suite también se omite si la
+ * ("Cebolla blanca", "Patatas bravas"…), la suite también se omite si la
  * base ya tiene datos de la demo: nunca los borra ni los pisa. Al terminar
  * limpia lo que sembró.
  */
@@ -189,7 +189,7 @@ describe.skipIf(!status.reachable || status.hasDemo)(
           expect(afterFirst.invoices).toBeGreaterThan(0);
           expect(afterFirst.salidas).toBeGreaterThan(0);
         }
-        // BR-22, BR-23: la demo arranca con alertas (camarón en su mínimo y platos bajo margen).
+        // BR-22, BR-23: la demo arranca con alertas (pulpo en su mínimo, tinta sin compras y dos platos bajo margen).
         expect(afterFirst.alerts).toBeGreaterThan(0);
 
         const second = await seedDemoOnDatabase(() => client, env, noLog);
