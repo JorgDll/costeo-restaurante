@@ -1,15 +1,18 @@
 import { createBrowserRouter, Navigate } from "react-router";
 import { AppLayout, ProtectedRoute, RequireModule } from "./components";
+import { DishDetailPage } from "./features/dishes/DishDetailPage";
+import { DishesPage } from "./features/dishes/DishesPage";
+import { RecipeEditorPage } from "./features/dishes/RecipeEditorPage";
+import { IngredientDetailPage } from "./features/ingredients/IngredientDetailPage";
+import { IngredientsPage } from "./features/ingredients/IngredientsPage";
 import { useAuth } from "./lib/auth";
 import { defaultRouteForRole } from "./lib/navigation";
 import LoginPage from "./routes/LoginPage";
 import {
   AlertsPage,
   DashboardPage,
-  DishesPage,
   EmployeesPage,
   ExpensesPage,
-  IngredientsPage,
   KitchenPage,
   OrdersPage,
   SettingsPage,
@@ -68,10 +71,34 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        path: "ingredients/:id",
+        element: (
+          <RequireModule module="ingredients_inventory">
+            <IngredientDetailPage />
+          </RequireModule>
+        ),
+      },
+      {
         path: "dishes",
         element: (
           <RequireModule module="recipes">
             <DishesPage />
+          </RequireModule>
+        ),
+      },
+      {
+        path: "dishes/:id",
+        element: (
+          <RequireModule module="dish_cost">
+            <DishDetailPage />
+          </RequireModule>
+        ),
+      },
+      {
+        path: "dishes/:id/recipe",
+        element: (
+          <RequireModule module="recipes">
+            <RecipeEditorPage />
           </RequireModule>
         ),
       },

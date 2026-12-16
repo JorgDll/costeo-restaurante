@@ -1,0 +1,624 @@
+/* Platos y recetas (S1). Los patrones comunes viven en styles/patterns.css. */
+
+/* ──────────────────────────────────────────────
+ * Lista
+ * ────────────────────────────────────────────── */
+
+.list-toolbar__sort {
+  flex: 0 1 220px;
+}
+
+.cell-title__missing {
+  font-size: var(--text-sm);
+  color: var(--color-warn-text);
+}
+
+/* Filas que piden atención: tinte suave, el estado lo dice el chip con texto */
+.row--alert {
+  background-color: color-mix(in oklch, var(--color-bad-subtle) 70%, var(--color-surface));
+}
+
+.row--warn {
+  background-color: color-mix(in oklch, var(--color-warn-subtle) 60%, var(--color-surface));
+}
+
+@media (max-width: 767px) {
+  .table tbody tr.row--alert {
+    border-color: color-mix(in oklch, var(--color-bad) 35%, var(--color-border));
+  }
+
+  .table tbody tr.row--warn {
+    border-color: color-mix(in oklch, var(--color-warn) 45%, var(--color-border));
+  }
+}
+
+/* ──────────────────────────────────────────────
+ * La cuenta del plato (precio − costo = te deja)
+ * ────────────────────────────────────────────── */
+
+.account {
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-container);
+  background-color: var(--color-surface);
+}
+
+@media (min-width: 768px) {
+  .account {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-10);
+    padding: var(--space-8);
+  }
+}
+
+.account--alert {
+  border-color: color-mix(in oklch, var(--color-bad) 40%, var(--color-border));
+}
+
+.account__ledger {
+  display: flex;
+  flex-direction: column;
+}
+
+.account__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+}
+
+.account__row dt {
+  color: var(--color-text-secondary);
+}
+
+.account__row dd {
+  font-size: var(--text-lg);
+  font-weight: var(--font-medium);
+}
+
+.account__op {
+  color: var(--color-text-muted);
+}
+
+/* Total con raya simple arriba y doble raya contable abajo */
+.account__row--total {
+  margin-top: var(--space-1);
+  padding: var(--space-3) 0 var(--space-2);
+  border-top: 1px solid var(--color-text);
+  border-bottom: 3px double var(--color-text);
+}
+
+.account__row--total dt {
+  color: var(--color-text);
+  font-weight: var(--font-semibold);
+}
+
+.account__row--total dd {
+  font-size: var(--text-2xl);
+  font-weight: var(--font-semibold);
+}
+
+.account__verdict {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.account__margin {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3rem);
+  font-weight: var(--font-semibold);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.account__margin-label {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: var(--font-normal);
+  letter-spacing: 0;
+  color: var(--color-text-secondary);
+}
+
+.account__note {
+  max-width: 44ch;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+.account__missing {
+  font-family: var(--font-sans);
+  color: var(--color-warn-text);
+}
+
+.account--cost-only {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.account__label {
+  color: var(--color-text-secondary);
+}
+
+.account__big {
+  font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3rem);
+  font-weight: var(--font-semibold);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+/* ──────────────────────────────────────────────
+ * Desglose por línea
+ * ────────────────────────────────────────────── */
+
+.panel__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+
+.panel__hint {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.panel__empty-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.breakdown__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.breakdown__table :where(th, td) {
+  padding: var(--space-3) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.breakdown__table :where(th:first-child, td:first-child) {
+  padding-left: 0;
+}
+
+.breakdown__table :where(th:last-child, td:last-child) {
+  padding-right: 0;
+}
+
+.breakdown__table thead th {
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--color-text-secondary);
+}
+
+.breakdown__table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.breakdown__table tbody th {
+  font-weight: var(--font-normal);
+}
+
+.breakdown__name {
+  color: var(--color-text);
+  font-weight: var(--font-medium);
+}
+
+.breakdown__name:hover {
+  color: var(--color-accent);
+}
+
+.breakdown__share {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.breakdown__bar {
+  flex: 0 1 140px;
+  height: 4px;
+  border-radius: 2px;
+  background-color: var(--color-border);
+  overflow: hidden;
+}
+
+.breakdown__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background-color: var(--color-accent);
+}
+
+.breakdown__share-text {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.breakdown__cost {
+  font-weight: var(--font-medium);
+}
+
+.breakdown__row--missing {
+  background-color: color-mix(in oklch, var(--color-warn-subtle) 60%, transparent);
+}
+
+.breakdown__table tfoot th,
+.breakdown__table tfoot td {
+  padding-top: var(--space-4);
+  border-bottom: 3px double var(--color-text);
+  font-weight: var(--font-semibold);
+}
+
+.breakdown__table tfoot td {
+  font-size: var(--text-lg);
+}
+
+@media (max-width: 640px) {
+  .breakdown__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .breakdown__table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--space-1) var(--space-4);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .breakdown__table tbody th,
+  .breakdown__table tbody td {
+    display: block;
+    padding: 0;
+    border: none;
+  }
+
+  .breakdown__table tbody th {
+    grid-column: 1 / -1;
+  }
+
+  .breakdown__table tbody td {
+    display: flex;
+    justify-content: space-between;
+    grid-column: 1 / -1;
+    text-align: right;
+  }
+
+  .breakdown__table tbody td::before {
+    content: attr(data-label);
+    color: var(--color-text-secondary);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+  }
+
+  .breakdown__table tfoot tr {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 3px double var(--color-text);
+  }
+
+  .breakdown__table tfoot th,
+  .breakdown__table tfoot td {
+    display: block;
+    border-bottom: none;
+  }
+}
+
+/* ──────────────────────────────────────────────
+ * Editor de receta
+ * ────────────────────────────────────────────── */
+
+.recipe {
+  padding-bottom: var(--space-4);
+}
+
+.picker {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.picker__control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.picker__icon {
+  position: absolute;
+  left: var(--space-3);
+  display: flex;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.picker__input {
+  height: 48px;
+  padding-left: 40px;
+}
+
+.picker__list {
+  position: absolute;
+  top: calc(100% - 22px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 320px;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+  box-shadow: 0 8px 24px oklch(0% 0 0 / 0.12);
+}
+
+.picker__list[hidden] {
+  display: none;
+}
+
+.picker__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: calc(var(--radius-control) - 2px);
+  cursor: pointer;
+}
+
+.picker__option[aria-selected="true"] {
+  background-color: var(--color-accent-subtle);
+}
+
+.picker__option-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-weight: var(--font-medium);
+}
+
+.picker__option-sub {
+  font-size: var(--text-sm);
+  font-weight: var(--font-normal);
+  color: var(--color-text-muted);
+}
+
+.picker__option-cost {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.picker__none {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.recipe__empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-container);
+  color: var(--color-text-secondary);
+}
+
+.recipe__lines {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recipe__line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px 96px 44px;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.recipe__line:last-child {
+  border-bottom: none;
+}
+
+.recipe__line-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.recipe__line-title {
+  font-weight: var(--font-medium);
+  overflow-wrap: anywhere;
+}
+
+.recipe__line-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* La etiqueta larga del campo la leen los lectores; a la vista basta el nombre */
+.recipe__qty .field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.recipe__qty .field__input {
+  text-align: right;
+}
+
+.recipe__line-cost {
+  font-weight: var(--font-medium);
+  text-align: right;
+}
+
+.recipe__price-link {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+}
+
+.recipe__remove {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.recipe__remove:hover {
+  background-color: var(--color-bad-subtle);
+  color: var(--color-bad-text);
+}
+
+@media (max-width: 560px) {
+  .recipe__line {
+    grid-template-columns: minmax(0, 1fr) auto 44px;
+    grid-template-areas:
+      "name name remove"
+      "qty cost cost";
+  }
+
+  .recipe__line-name {
+    grid-area: name;
+  }
+
+  .recipe__qty {
+    grid-area: qty;
+  }
+
+  .recipe__line-cost {
+    grid-area: cost;
+  }
+
+  .recipe__remove {
+    grid-area: remove;
+  }
+}
+
+/* Barra fija con el costo en vivo y las acciones */
+.recipe__bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-2) var(--space-6);
+  margin-inline: calc(var(--space-4) * -1);
+  padding: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  background-color: color-mix(in oklch, var(--color-surface) 94%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+@media (max-width: 767px) {
+  .recipe__bar {
+    bottom: var(--bottom-nav-height);
+  }
+}
+
+@media (min-width: 768px) {
+  .recipe__bar {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    margin-inline: 0;
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-container);
+    box-shadow: 0 -4px 16px oklch(0% 0 0 / 0.05);
+  }
+}
+
+.recipe__bar-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-8);
+}
+
+.recipe__bar-cost,
+.recipe__bar-margin {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.recipe__bar-label {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.recipe__bar-value {
+  font-size: var(--text-xl);
+  font-weight: var(--font-semibold);
+}
+
+.recipe__bar-margin-value {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.recipe__bar-note {
+  grid-column: 1;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.recipe__bar-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+@media (min-width: 768px) {
+  .recipe__bar-actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
+@media (max-width: 767px) {
+  .recipe__bar-actions > * {
+    flex: 1 1 auto;
+  }
+}

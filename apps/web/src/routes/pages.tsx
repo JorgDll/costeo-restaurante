@@ -1,9 +1,7 @@
 import {
   Bell,
-  ChefHat,
   DollarSign,
   LayoutDashboard,
-  Package,
   Settings,
   ShoppingCart,
   Users,
@@ -26,36 +24,6 @@ export function DashboardPage() {
         icon={<LayoutDashboard size={48} />}
         title="Dashboard del mes"
         description="Aquí verás el costo operativo, los platos más rentables y las alertas del mes."
-      />
-    </div>
-  );
-}
-
-export function IngredientsPage() {
-  return (
-    <div>
-      <h1>Ingredientes</h1>
-      <EmptyState
-        icon={<Package size={48} />}
-        title="Gestiona tus ingredientes"
-        description="Registra los ingredientes que usas en tus platos, sus precios y stock."
-        actionLabel="Registrar primer ingrediente"
-        onAction={() => console.log("TODO: crear ingrediente")}
-      />
-    </div>
-  );
-}
-
-export function DishesPage() {
-  return (
-    <div>
-      <h1>Platos</h1>
-      <EmptyState
-        icon={<ChefHat size={48} />}
-        title="Crea tus platos"
-        description="Arma las recetas con ingredientes y cantidades. El costo y el margen se calculan al instante."
-        actionLabel="Crear primer plato"
-        onAction={() => console.log("TODO: crear plato")}
       />
     </div>
   );
