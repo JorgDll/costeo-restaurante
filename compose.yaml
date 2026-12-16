@@ -29,6 +29,10 @@ services:
       DATABASE_URL: postgresql://costeo:${POSTGRES_PASSWORD:-costeo}@db:5432/${POSTGRES_DB:-costeo}?schema=public
       # Secretos: si no están en el entorno, compose los toma del `.env`.
       JWT_SECRET: ${JWT_SECRET:-cambia-esto-por-un-secreto-ficticio-largo-de-desarrollo}
+      # La demo local arranca con el secreto de ejemplo de `.env.example`
+      # (datos ficticios, BR-46). En el homelab esto NO se pone: allí el
+      # secreto real es obligatorio (BR-44).
+      ALLOW_EXAMPLE_JWT_SECRET: ${ALLOW_EXAMPLE_JWT_SECRET:-true}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3006}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3006}

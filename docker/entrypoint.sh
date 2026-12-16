@@ -10,7 +10,8 @@
 #   (BR-46) y se siembran a mano o con `db:seed` en desarrollo.
 set -e
 
-API_DIR=/app/apps/api
+APP_DIR="${APP_DIR:-/app}"
+API_DIR="$APP_DIR/apps/api"
 PRISMA_BIN="$API_DIR/node_modules/.bin/prisma"
 ATTEMPTS="${MIGRATE_ATTEMPTS:-10}"
 WAIT_SECONDS="${MIGRATE_WAIT_SECONDS:-3}"
@@ -30,5 +31,5 @@ until "$PRISMA_BIN" migrate deploy; do
 done
 
 echo "[entrada] migraciones aplicadas; arrancando la API…"
-cd /app
+cd "$APP_DIR"
 exec "$@"

@@ -120,9 +120,10 @@ COPY --from=build /app/apps/api/generated ./apps/api/generated
 COPY --from=build /app/apps/api/prisma ./apps/api/prisma
 COPY --from=build /app/apps/api/prisma.config.ts ./apps/api/prisma.config.ts
 COPY --from=build /app/apps/web/dist ./apps/web/dist
-# El paquete compartido: el bundle de la API ya lo incluye, pero se copia
-# para que el enlace simbólico de node_modules no quede colgando.
-COPY --from=build /app/packages/shared ./packages/shared
+# El paquete compartido: el bundle de la API ya lo incluye, pero se copia su
+# manifiesto para que el enlace simbólico de node_modules no quede colgando.
+# Su node_modules es el de producción, que ya viene de la etapa prod-deps.
+COPY --from=build /app/packages/shared/package.json ./packages/shared/package.json
 
 # Script de entrada: aplica las migraciones y arranca la API.
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh

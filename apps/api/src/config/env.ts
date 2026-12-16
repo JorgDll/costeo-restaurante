@@ -144,9 +144,16 @@ const envSchema = z
     ALERT_EMAIL_TO: z.string().min(1),
     SEED_ADMIN_EMAIL: z.email(),
     SEED_ADMIN_PASSWORD: z.string().min(8),
+    // Opt-in explícito para la demo local (compose): permite arrancar con el
+    // secreto de ejemplo de .env.example. En el homelab nunca se pone.
+    ALLOW_EXAMPLE_JWT_SECRET: optionalEnvBoolean,
   })
   .superRefine((value, ctx) => {
-    if (value.NODE_ENV === "production" && value.JWT_SECRET === EXAMPLE_JWT_SECRET) {
+    if (
+      value.NODE_ENV === "production" &&
+      value.JWT_SECRET === EXAMPLE_JWT_SECRET &&
+      !value.ALLOW_EXAMPLE_JWT_SECRET
+    ) {
       ctx.addIssue({
         code: "custom",
         path: ["JWT_SECRET"],
@@ -179,6 +186,8 @@ export interface Env {
   };
   seedAdminEmail: string;
   seedAdminPassword: string;
+  /** Permite el secreto de ejemplo (solo la demo local con compose). */
+  allowExampleJwtSecret: boolean;
 }
 
 export interface EnvIssue {
@@ -242,6 +251,7 @@ export function parseEnv(raw: Record<string, string | undefined>): Env {
     },
     seedAdminEmail: value.SEED_ADMIN_EMAIL,
     seedAdminPassword: value.SEED_ADMIN_PASSWORD,
+    allowExampleJwtSecret: value.ALLOW_EXAMPLE_JWT_SECRET,
   };
 }
 

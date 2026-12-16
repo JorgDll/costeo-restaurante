@@ -22,6 +22,23 @@ describe("JWT_SECRET y JWT_EXPIRES_IN (AC-INF-04, BR-44)", () => {
     ).toBe(EXAMPLE_JWT_SECRET);
   });
 
+  it("ALLOW_EXAMPLE_JWT_SECRET habilita el secreto de ejemplo (demo local con compose)", () => {
+    const env = parseEnv(
+      fakeEnv({
+        NODE_ENV: "production",
+        JWT_SECRET: EXAMPLE_JWT_SECRET,
+        ALLOW_EXAMPLE_JWT_SECRET: "true",
+      }),
+    );
+    expect(env.jwtSecret).toBe(EXAMPLE_JWT_SECRET);
+    expect(env.allowExampleJwtSecret).toBe(true);
+    // Por defecto está apagado: en producción el ejemplo se rechaza.
+    expect(parseEnv(fakeEnv()).allowExampleJwtSecret).toBe(false);
+    expect(() =>
+      parseEnv(fakeEnv({ NODE_ENV: "production", JWT_SECRET: EXAMPLE_JWT_SECRET })),
+    ).toThrow(/JWT_SECRET/);
+  });
+
   it.each(["8h", "30m", "45s", "7d"])("acepta JWT_EXPIRES_IN %s", (valor) => {
     expect(parseEnv(fakeEnv({ JWT_EXPIRES_IN: valor })).jwtExpiresIn).toBe(valor);
   });

@@ -55,6 +55,10 @@ registros: `docker compose logs -f app` (o `podman compose logs -f app`).
 La imagen es la misma que se despliega en el homelab: una sola, con la API
 sirviendo también el build de la web.
 
+> El compose de la demo usa el secreto JWT de ejemplo de `.env.example`
+> (`ALLOW_EXAMPLE_JWT_SECRET=true`). En el homelab eso no se hace: allí el
+> secreto real es obligatorio y la app rechaza el de ejemplo al arrancar.
+
 ### Producción (homelab)
 
 - App: **https://costeo.home.tessdra.com** (red de casa o Tailscale).
