@@ -27,10 +27,9 @@
   color: var(--color-text-secondary);
 }
 
-/* Si no salió el correo, el aviso solo vive en la app: se destaca en texto, no solo en color. */
-.alert-mail--failed {
-  color: var(--color-warn-text);
-  font-weight: var(--font-medium);
+/* "Sin enviar" es neutro: puede ser pendiente, SMTP sin configurar o una alerta de la semilla. */
+.alert-mail--pending {
+  color: var(--color-text-muted);
 }
 
 /* Contador de alertas activas en la navegación: número con texto oculto para lectores. */

@@ -51,7 +51,7 @@ function StatusBadge({ alert }: { alert: AlertDto }) {
  */
 export function AlertsPage() {
   const { user } = useAuth();
-  const { refresh: refreshCount } = useAlertCount();
+  const { count: activeCount, refresh: refreshCount } = useAlertCount();
   const [status, setStatus] = useState<StatusFilter>("ACTIVA");
   const [type, setType] = useState<TypeFilter>("ALL");
   const [page, setPage] = useState(1);
@@ -60,12 +60,17 @@ export function AlertsPage() {
   const canFilterType = user !== null && visibleAlertTypes(user.role).length > 1;
   const isAdmin = user?.role === "ADMIN";
 
-  // Cambiar de filtro vuelve a la primera página y vacía lo acumulado.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: los filtros son el disparador.
-  useEffect(() => {
+  // Cambiar de filtro vuelve a la primera página y vacía lo acumulado, en el mismo cambio de estado.
+  const changeStatus = (next: StatusFilter) => {
+    setStatus(next);
     setPage(1);
     setRows([]);
-  }, [status, type]);
+  };
+  const changeType = (next: TypeFilter) => {
+    setType(next);
+    setPage(1);
+    setRows([]);
+  };
 
   const alerts = useResource(
     (signal) =>
@@ -100,7 +105,6 @@ export function AlertsPage() {
 
   const loaded = alerts.data !== undefined;
   const total = alerts.data?.total ?? 0;
-  const activeCount = useAlertCount().count;
 
   const description = useMemo(() => {
     if (activeCount === null) return "Lo que necesita tu atención: margen y stock.";
@@ -121,7 +125,7 @@ export function AlertsPage() {
               type="button"
               className="filter-chip"
               aria-pressed={status === key}
-              onClick={() => setStatus(key)}
+              onClick={() => changeStatus(key)}
             >
               {STATUS_FILTERS[key]}
             </button>
@@ -136,7 +140,7 @@ export function AlertsPage() {
                 type="button"
                 className="filter-chip"
                 aria-pressed={type === key}
-                onClick={() => setType(key)}
+                onClick={() => changeType(key)}
               >
                 {TYPE_FILTERS[key]}
               </button>
@@ -236,15 +240,15 @@ export function AlertsPage() {
                       key: "email",
                       header: "Correo",
                       render: (alert: AlertDto) =>
-                        alert.emailSent ? (
+                        alert.emailSent === true ? (
                           <span className="alert-mail alert-mail--sent">
                             <Mail size={14} aria-hidden="true" />
                             Enviado
                           </span>
                         ) : (
-                          <span className="alert-mail alert-mail--failed">
+                          <span className="alert-mail alert-mail--pending">
                             <MailX size={14} aria-hidden="true" />
-                            No se envió
+                            Sin enviar
                           </span>
                         ),
                     },

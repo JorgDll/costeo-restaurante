@@ -44,7 +44,7 @@ describe("WT-ALR-01: centro de alertas", () => {
     expect(screen.getByText("Ajustar el precio")).toBeInTheDocument();
     expect(screen.getByText("Registrar una compra")).toBeInTheDocument();
     expect(screen.getByText("Enviado")).toBeInTheDocument();
-    expect(screen.getByText("No se envió")).toBeInTheDocument();
+    expect(screen.getByText("Sin enviar")).toBeInTheDocument();
   });
 
   it("pide por defecto solo las activas y filtra por estado y tipo", async () => {
