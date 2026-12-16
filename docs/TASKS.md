@@ -33,7 +33,7 @@
 
 | Tarea (rama `wt/…`) | Entrega | Dif. | Modelo sugerido | Depende de | Estado | Notas |
 |---------------------|---------|:----:|-----------------|------------|:------:|-------|
-| `alertas` | S2 | A | Claude Code · Sonnet 5.5 (cupo de Go agotado; worktree `../proyecto-final-wt/alertas`, API :3008 · web :5179) | inventario, platos-api | 🔁 [#14](https://github.com/JorgDll/costeo-restaurante/issues/14) | `domain/alerts`, persistencia, notificador SMTP, centro de alertas y badge |
+| `alertas` | S2 | A | Claude Code · Sonnet 5.5 (cupo de Go agotado; worktree `../proyecto-final-wt/alertas`, API :3008 · web :5179) | inventario, platos-api | 🟨 [#14](https://github.com/JorgDll/costeo-restaurante/issues/14) (cerrado) | `domain/alerts`, persistencia, notificador SMTP, centro de alertas y badge |
 | `facturacion` | S4 | A | Claude Code · Opus 5.5 (cupo de Go agotado; crítica; worktree `../proyecto-final-wt/facturacion`, API :3005 · web :5178) | platos-api, inventario | 🔵 | Órdenes con ciclo de vida (BR-21a): tomar, cancelar, pasar a cocina (salida de inventario + congelado), pérdidas; factura desde la orden con impuesto según alcohol; anulación → pérdida; vista de cocina; reporte de pérdidas |
 | `reportes` | S4 | A | `opencode-go/kimi-k3.1-pro` | facturacion, rrhh, gastos-fijos | 🟡 | Costo operativo, rentabilidad, dashboard con Chart.js |
 | `exportacion` | S4 | M | `opencode-go/glm-5.3` | reportes | 🟡 | Excel (ExcelJS) y PDF (PDFKit), prueba de totales |

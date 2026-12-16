@@ -15,6 +15,22 @@
 
 ---
 
+## 2026-12-16 · alertas · Claude Code – Sonnet 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** antes de dormir, Jorge pidió seguir trabajando sin esperar aprobaciones manuales, salvo los PR.
+
+**Respuesta del agente / plan propuesto:**
+- Evaluador puro de alertas de margen (BR-22) y de stock (BR-23) que se activan y se resuelven solas, sin duplicados gracias al índice único parcial (BR-24), y aviso por SMTP con Nodemailer que nunca bloquea la operación (BR-25).
+- La evaluación se conecta a los eventos de ingredientes, inventario, platos y configuración. Incluye un centro de alertas y un contador en la navegación, recortados por rol.
+
+**Resultado:**
+- Una sesión se cortó por el límite de uso de 5 h y se retomó donde estaba.
+- Ante reglas ambiguas, el trabajador eligió la opción más conservadora: el correo solo va al administrador, lo desactivado resuelve su alerta, un costo incompleto no evalúa y un stock 0 con mínimo 0 sí alerta. Quedan anotadas para que Jorge las ratifique.
+- El revisor no encontró bloqueantes. En el issue #14 (mismo modelo) se corrigió: el correo se envía en segundo plano con timeouts de 3 s y un resumen único en las evaluaciones masivas; las altas de ingredientes y platos ahora evalúan; se eliminó un N+1; y el filtro por rol se aplica también en inventario.
+- 995 pruebas locales y el CI en verde, con IT-DB-09 (12 activaciones simultáneas, una sola ganadora). Issue cerrado, tarea 🟨.
+
+---
+
 ## 2026-12-16 · rrhh + gastos-fijos · Claude Code – Sonnet 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
 
 **Mensaje recibido del usuario:** Jorge pidió seguir repartiendo el trabajo entre Sonnet y Opus; el coordinador lanzó las dos tareas de S3 en un mismo worktree.

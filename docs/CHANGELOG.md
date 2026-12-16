@@ -11,6 +11,7 @@
 - Pantallas de ingredientes, compras con vista previa del costo, platos ordenados por margen, detalle tipo cuenta y editor de receta con costo estimado en vivo; INVENTARIO no ve precio ni margen (`s1-ui`).
 - Inventario: stock por ingrediente, kardex con saldo, merma y ajuste con motivo; el stock nunca queda negativo, también con solicitudes simultáneas (`inventario`).
 - Empleados, jornadas y planilla del mes con prorrateo y cargas patronales (`rrhh`); gastos fijos con prorrateo anual y vigencia (`gastos-fijos`).
+- Alertas de margen y de stock que se activan y se resuelven solas, sin duplicados, con aviso por correo en segundo plano, centro de alertas y contador en la navegación (`alertas`).
 - Diagramas de arquitectura exportados a PNG y borrador de la presentación (`diagramas-finales`, `presentacion`).
 
 ### Cambiado
