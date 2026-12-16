@@ -25,12 +25,12 @@
 | `platos-api` | S1 | A | ✅ | OpenCode · `opencode-go/glm-5.4` → Claude Code · Sonnet 5.5 (cupo semanal de Go agotado) | [#7](https://github.com/JorgDll/costeo-restaurante/issues/7) (cerrado) | CRUD de platos, receta, detalle con desglose, costo derivado y recálculo (BR-12 a BR-19, AC-S1-05 a 08 y 10, AC-AUTH-04). Incluye AC-S1-11 (compra de ingrediente desactivado → 409) |
 | `semilla-demo` | S4 | B | 🟨 | Claude Code · Sonnet 5.5 (cupo semanal de Go agotado) | [#9](https://github.com/JorgDll/costeo-restaurante/issues/9) (cerrado) | Contraseñas generadas al azar si faltan (se leen en el log del primer arranque). "Fonda La Tinaja Demo" según DATABASE §7; la imagen crea el primer ADMIN con `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` al arrancar y siembra la demo de forma opcional e idempotente |
 | `s1-ui` | S1 | M | 🔁 | Claude Code · Opus 5.5 (cupo semanal de Go agotado; pantalla central de la demo) | [#10](https://github.com/JorgDll/costeo-restaurante/issues/10) | Worktree `../proyecto-final-wt/s1-ui`, API :3002 · web :5175. Pantallas de ingredientes, compras, platos y receta con costo en vivo |
+| `inventario` | S2 | M | 🔵 | Claude Code · Sonnet 5.5 (cupo semanal de Go agotado) | — | Worktree `../proyecto-final-wt/inventario`, API :3003 · web :5176. `/inventory`, kardex, merma y ajuste con stock nunca negativo (BR-20, BR-21b), pantalla de inventario |
 
 ## Backlog
 
 | Tarea (rama `wt/…`) | Entrega | Dif. | Modelo sugerido | Depende de | Estado | Notas |
 |---------------------|---------|:----:|-----------------|------------|:------:|-------|
-| `inventario` | S2 | M | `opencode-go/glm-5.3` | ingredientes-api | 🟡 | Movimientos, stock, kardex, UI |
 | `alertas` | S2 | A | `opencode-go/deepseek-v4-pro` | inventario, platos-api | 🟡 | `domain/alerts`, persistencia, notificador SMTP, centro de alertas y badge |
 | `rrhh` | S3 | M | `opencode-go/minimax-m3` | auth-roles | 🟡 | Empleados, horas, costo de personal (UT-OPX-01) + UI |
 | `gastos-fijos` | S3 | B | `opencode/mimo-v2.6-flash-free` | auth-roles | 🟡 | CRUD + prorrateo (UT-OPX-02) + UI |
