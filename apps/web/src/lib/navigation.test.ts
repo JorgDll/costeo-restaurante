@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterNavByRole, NAV_ITEMS } from "../lib/navigation";
+import { defaultRouteForRole, filterNavByRole, NAV_ITEMS } from "../lib/navigation";
 
 /**
  * Pruebas para el filtro de navegación por rol (BR-42).
@@ -56,5 +56,19 @@ describe("filterNavByRole", () => {
       expect(item.label).toBeTruthy();
       expect(item.path).toMatch(/^\//);
     }
+  });
+});
+
+describe("defaultRouteForRole", () => {
+  it("ADMIN → /dashboard", () => {
+    expect(defaultRouteForRole("ADMIN")).toBe("/dashboard");
+  });
+
+  it("INVENTARIO → /ingredients", () => {
+    expect(defaultRouteForRole("INVENTARIO")).toBe("/ingredients");
+  });
+
+  it("RRHH → /employees", () => {
+    expect(defaultRouteForRole("RRHH")).toBe("/employees");
   });
 });

@@ -33,6 +33,13 @@ describe("formatCurrency", () => {
     expect(formatCurrency(10.999)).toMatch(/11[,.]00/);
     expect(formatCurrency(10.001)).toMatch(/10[,.]00/);
   });
+
+  it("acepta string decimal (BR-02: Prisma.Decimal)", () => {
+    // La API envía strings decimales; formatCurrency no debe hacer aritmética
+    expect(formatCurrency("1234.56")).toMatch(/1[,.]234[,.]56/);
+    expect(formatCurrency("0")).toMatch(/0[,.]00/);
+    expect(formatCurrency("9.99")).toMatch(/9[,.]99/);
+  });
 });
 
 describe("formatPercent", () => {
