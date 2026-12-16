@@ -7,9 +7,12 @@ import { PrismaClient } from "../generated/prisma/client";
 import { createApp } from "../src/app";
 import { parseEnv } from "../src/config/env";
 import type { AppDeps } from "../src/deps";
+import { systemClock } from "../src/lib/clock";
 import { createPrismaAlertRepository } from "../src/modules/alerts/repository";
 import { hashPassword } from "../src/modules/auth/password";
 import { createPrismaDishRepository } from "../src/modules/dishes/repository";
+import { createPrismaEmployeeRepository } from "../src/modules/employees/repository";
+import { createPrismaFixedExpenseRepository } from "../src/modules/fixed-expenses/repository";
 import { createPrismaIngredientRepository } from "../src/modules/ingredients/repository";
 import { createPrismaInventoryRepository } from "../src/modules/inventory/repository";
 import { createPrismaSettingsRepository } from "../src/modules/settings/repository";
@@ -109,6 +112,9 @@ describe.skipIf(!dbReachable)("IT-DB-09: alertas contra PostgreSQL real", () => 
       ingredients: createPrismaIngredientRepository(() => client),
       dishes: createPrismaDishRepository(() => client),
       inventory: createPrismaInventoryRepository(() => client),
+      employees: createPrismaEmployeeRepository(() => client),
+      fixedExpenses: createPrismaFixedExpenseRepository(() => client),
+      clock: systemClock,
       alerts: alerts(),
       alertNotifier: notifier,
     };
