@@ -1,11 +1,4 @@
-import {
-  Bell,
-  DollarSign,
-  LayoutDashboard,
-  Settings,
-  ShoppingCart,
-  UtensilsCrossed,
-} from "lucide-react";
+import { Bell, LayoutDashboard, Settings, ShoppingCart, UtensilsCrossed } from "lucide-react";
 import { EmptyState } from "../components";
 
 /**
@@ -64,21 +57,6 @@ export function AlertsPage() {
         icon={<Bell size={48} />}
         title="Sin alertas"
         description="Aquí verás las alertas de margen bajo y stock bajo cuando ocurran."
-      />
-    </div>
-  );
-}
-
-export function ExpensesPage() {
-  return (
-    <div>
-      <h1>Gastos fijos</h1>
-      <EmptyState
-        icon={<DollarSign size={48} />}
-        title="Gastos fijos mensuales"
-        description="Registra el alquiler, servicios, internet y otros gastos fijos del restaurante."
-        actionLabel="Registrar primer gasto"
-        onAction={() => console.log("TODO: crear gasto")}
       />
     </div>
   );

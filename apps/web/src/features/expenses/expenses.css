@@ -1,0 +1,6 @@
+/* Gastos fijos (S3). La libreta de totales (`.ledger`) vive en features/hr/hr.css. */
+
+.row-actions {
+  display: inline-flex;
+  gap: var(--space-1);
+}

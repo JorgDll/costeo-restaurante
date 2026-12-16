@@ -3,6 +3,7 @@ import { AppLayout, ProtectedRoute, RequireModule } from "./components";
 import { DishDetailPage } from "./features/dishes/DishDetailPage";
 import { DishesPage } from "./features/dishes/DishesPage";
 import { RecipeEditorPage } from "./features/dishes/RecipeEditorPage";
+import { ExpensesPage } from "./features/expenses/ExpensesPage";
 import { EmployeeDetailPage } from "./features/hr/EmployeeDetailPage";
 import { EmployeesPage } from "./features/hr/EmployeesPage";
 import { PayrollPage } from "./features/hr/PayrollPage";
@@ -13,14 +14,7 @@ import { InventoryPage } from "./features/inventory/InventoryPage";
 import { useAuth } from "./lib/auth";
 import { defaultRouteForRole } from "./lib/navigation";
 import LoginPage from "./routes/LoginPage";
-import {
-  AlertsPage,
-  DashboardPage,
-  ExpensesPage,
-  KitchenPage,
-  OrdersPage,
-  SettingsPage,
-} from "./routes/pages";
+import { AlertsPage, DashboardPage, KitchenPage, OrdersPage, SettingsPage } from "./routes/pages";
 
 /**
  * Redirige a la primera ruta legible del rol del usuario.
