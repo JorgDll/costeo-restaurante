@@ -284,7 +284,8 @@ Rutas de S2: `/inventory` (lista) y `/inventory/:ingredientId` (detalle y kardex
 |-------|-----------|-------------|
 | `MonthSwitcher` | `components/MonthSwitcher.tsx` | Mes escrito ("diciembre de 2026") con flechas anterior/siguiente y tope en el mes en curso. Evita `<input type="month">`, que no existe en todos los navegadores de escritorio. |
 | Libreta de totales | `features/hr/hr.css` (`.ledger`) | Partes sumadas y total con raya simple y doble raya contable, como la cuenta del plato. La usa la planilla (planilla + CSS + seguro educativo + riesgo profesional) y, en Gastos fijos, el total del mes. |
-| `lib/months.ts` | `lib/months.ts` | `currentMonth`, `shiftMonth`, `formatMonth`: meses "AAAA-MM" como texto, sin corrimientos de zona. |
+| `lib/months.ts` | `lib/months.ts` | `currentMonth`, `shiftMonth`, `formatMonth`: meses "AAAA-MM" como texto, sin corrimientos de zona. `currentMonth` y `todayIso` (`lib/format.ts`) usan el día de calendario de **America/Panama**, el mismo "hoy" de la API (BR-27). |
+| Reactivar y editar montos | `EmployeeDetailPage`, `ExpensesPage`, `EmployeeFormDialog`, `ExpenseFormDialog` | Un empleado o gasto cuya salida/fin ya pasó **no ofrece Reactivar**: se explica y se pide registrar uno nuevo (BR-45). Al editar el monto (o la periodicidad) aparece un aviso «El nuevo monto se aplica también a los meses pasados» (BR-26, BR-30). La planilla atenúa la tabla y marca `aria-busy` mientras llega otro mes. |
 
 Rutas de S3: `/employees` (lista, alta y filtros), `/employees/:id` (detalle, horas del mes y corrección de jornadas), `/payroll` (planilla del mes con su cuenta y el cálculo por empleado) y `/expenses` (gastos fijos y total del mes).
 
