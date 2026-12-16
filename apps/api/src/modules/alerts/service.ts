@@ -58,7 +58,8 @@ function triggeredDto(alert: AlertRecord): AlertTriggeredDto {
     status: alert.status,
     ...(alert.dishId === null ? {} : { dishId: alert.dishId }),
     ...(alert.ingredientId === null ? {} : { ingredientId: alert.ingredientId }),
-    emailSent: alert.emailSent,
+    // El correo sale en segundo plano: al responder siempre está pendiente (false).
+    emailSent: false,
   };
 }
 
@@ -100,29 +101,54 @@ async function apply(
         triggeredAt: now,
       });
       if (created === null) return null;
-      return deps.notifier === null ? created : notify(deps, created, deps.notifier);
+      return created;
     }
   }
 }
 
-/** BR-25: un solo intento por alerta; si falla se registra y `emailSent` queda en `false`. */
-async function notify(
-  deps: AlertServiceDeps,
-  alert: AlertRecord,
-  notifier: AlertNotifier,
-): Promise<AlertRecord> {
-  try {
-    const { alertEmailTo } = await deps.settings.get();
-    await notifier.send({ to: alertEmailTo, alert });
-    await deps.alerts.markEmailSent(alert.id);
-    return { ...alert, emailSent: true };
-  } catch (error) {
-    console.error(
-      `[alerts] no se pudo enviar el correo de la alerta ${alert.id}:`,
-      describeErrorForLog(error),
-    );
-    return alert;
-  }
+/**
+ * BR-25: el correo sale **en segundo plano**, después de que la operación ya
+ * respondió: un SMTP lento o caído nunca retrasa ni rompe la petición. Un solo
+ * intento por alerta; si falla se registra y `emailSent` queda en `false`.
+ * Una evaluación que activó varias alertas manda **un solo correo resumen**.
+ */
+function dispatchInBackground(deps: AlertServiceDeps, alerts: readonly AlertRecord[]): void {
+  const notifier = deps.notifier;
+  if (notifier === null || alerts.length === 0) return;
+  const task = (async () => {
+    try {
+      const { alertEmailTo } = await deps.settings.get();
+      await notifier.send({ to: alertEmailTo, alerts });
+    } catch (error) {
+      console.error(
+        `[alerts] no se pudo enviar el correo de ${alerts.length} alerta(s):`,
+        describeErrorForLog(error),
+      );
+      return;
+    }
+    // El envío salió bien: un fallo al registrarlo no es un fallo de envío.
+    try {
+      for (const alert of alerts) await deps.alerts.markEmailSent(alert.id);
+    } catch (error) {
+      console.error(
+        "[alerts] el correo salió pero no se pudo registrar emailSent:",
+        describeErrorForLog(error),
+      );
+    }
+  })();
+  inFlight.add(task);
+  void task.finally(() => inFlight.delete(task));
+}
+
+/** Envíos en segundo plano que aún no terminan. */
+const inFlight = new Set<Promise<void>>();
+
+/**
+ * Espera a que terminen los correos en segundo plano. Lo usan las pruebas y un
+ * cierre ordenado del servidor; la API nunca espera por ellos al responder.
+ */
+export async function flushAlertEmails(): Promise<void> {
+  while (inFlight.size > 0) await Promise.all([...inFlight]);
 }
 
 export interface AlertEvaluator {
@@ -142,9 +168,13 @@ export function createAlertEvaluator(deps: AlertServiceDeps): AlertEvaluator {
   const dishDeps = { dishes: deps.dishes, ingredients: deps.ingredients, settings: deps.settings };
 
   async function evaluateDishes(dishes: Awaited<ReturnType<DishRepository["list"]>>) {
-    const triggered: AlertTriggeredDto[] = [];
+    const created: AlertRecord[] = [];
+    // Una sola lectura de las alertas activas, no una por plato.
+    const active = new Map(
+      (await deps.alerts.listActive("MARGEN_BAJO")).map((alert) => [alert.dishId, alert]),
+    );
     for (const { dish, marginPct, minMarginPct } of await dishMarginsOf(dishDeps, dishes)) {
-      const current = await deps.alerts.findActive("MARGEN_BAJO", dish.id);
+      const current = active.get(dish.id) ?? null;
       const decision = evaluateMarginAlert({
         dishName: dish.name,
         dishActive: dish.active,
@@ -152,18 +182,24 @@ export function createAlertEvaluator(deps: AlertServiceDeps): AlertEvaluator {
         minMarginPct,
         hasActiveAlert: current !== null,
       });
-      const created = await apply(deps, "MARGEN_BAJO", dish.id, current, decision);
-      if (created !== null) triggered.push(triggeredDto(created));
+      const activated = await apply(deps, "MARGEN_BAJO", dish.id, current, decision);
+      if (activated !== null) created.push(activated);
     }
-    return triggered;
+    dispatchInBackground(deps, created);
+    return created.map(triggeredDto);
   }
 
-  async function evaluateIngredientStock(entry: {
+  type StockEntry = {
     ingredient: { id: string; name: string; active: boolean; minStock: string; baseUnit: string };
     stock: string;
-  }) {
+  };
+
+  /** Evalúa un ingrediente; devuelve la alerta si se activó ahora (sin avisar: lo hace quien llama). */
+  async function evaluateIngredientStock(
+    entry: StockEntry,
+    current: AlertRecord | null,
+  ): Promise<AlertRecord | null> {
     const { ingredient, stock } = entry;
-    const current = await deps.alerts.findActive("STOCK_BAJO", ingredient.id);
     const decision = evaluateStockAlert({
       ingredientName: ingredient.name,
       ingredientActive: ingredient.active,
@@ -172,14 +208,20 @@ export function createAlertEvaluator(deps: AlertServiceDeps): AlertEvaluator {
       baseUnit: ingredient.baseUnit,
       hasActiveAlert: current !== null,
     });
-    const created = await apply(deps, "STOCK_BAJO", ingredient.id, current, decision);
-    return created === null ? [] : [triggeredDto(created)];
+    return apply(deps, "STOCK_BAJO", ingredient.id, current, decision);
   }
 
   return {
     async evaluateStock(ingredientId) {
       const entry = await deps.inventory.findStock(ingredientId);
-      return entry === null ? [] : evaluateIngredientStock(entry);
+      if (entry === null) return [];
+      const activated = await evaluateIngredientStock(
+        entry,
+        await deps.alerts.findActive("STOCK_BAJO", ingredientId),
+      );
+      if (activated === null) return [];
+      dispatchInBackground(deps, [activated]);
+      return [triggeredDto(activated)];
     },
     async evaluateDish(dishId) {
       const dish = await deps.dishes.findById(dishId);
@@ -192,11 +234,19 @@ export function createAlertEvaluator(deps: AlertServiceDeps): AlertEvaluator {
       return evaluateDishes(await deps.dishes.list({}));
     },
     async evaluateAllStock() {
-      const triggered: AlertTriggeredDto[] = [];
+      const created: AlertRecord[] = [];
+      const active = new Map(
+        (await deps.alerts.listActive("STOCK_BAJO")).map((alert) => [alert.ingredientId, alert]),
+      );
       for (const entry of await deps.inventory.listStock()) {
-        triggered.push(...(await evaluateIngredientStock(entry)));
+        const activated = await evaluateIngredientStock(
+          entry,
+          active.get(entry.ingredient.id) ?? null,
+        );
+        if (activated !== null) created.push(activated);
       }
-      return triggered;
+      dispatchInBackground(deps, created);
+      return created.map(triggeredDto);
     },
   };
 }
@@ -206,7 +256,7 @@ export function logEvaluationFailure(scope: string, error: unknown): void {
   console.error(`[alerts] la evaluación de ${scope} falló:`, describeErrorForLog(error));
 }
 
-function toDto(record: AlertRecord): AlertDto {
+function toDto(record: AlertRecord, role: Role): AlertDto {
   const isMargin = record.type === "MARGEN_BAJO";
   const format = isMargin ? serializePercentage : serializeQuantity;
   return {
@@ -221,7 +271,8 @@ function toDto(record: AlertRecord): AlertDto {
     threshold: format(record.threshold),
     triggeredAt: record.triggeredAt.toISOString(),
     resolvedAt: record.resolvedAt === null ? null : record.resolvedAt.toISOString(),
-    emailSent: record.emailSent,
+    // El correo es asunto del administrador: INVENTARIO no recibe ese dato.
+    ...(role === "ADMIN" ? { emailSent: record.emailSent } : {}),
   };
 }
 
@@ -246,7 +297,7 @@ export async function listAlerts(
     skip: (page - 1) * pageSize,
     take: pageSize,
   });
-  return { data: items.map(toDto), page, pageSize, total };
+  return { data: items.map((item) => toDto(item, role)), page, pageSize, total };
 }
 
 /** GET /alerts/count — las activas que el rol puede ver (AC-S2-07). */

@@ -53,8 +53,13 @@ export interface AlertDto {
   threshold: string;
   triggeredAt: string;
   resolvedAt: string | null;
-  /** ¿Se envió el correo al activarse? (BR-25). */
-  emailSent: boolean;
+  /**
+   * ¿Ya salió el correo de la activación? (BR-25). Solo lo recibe ADMIN: es un
+   * dato de la configuración del correo del administrador. `false` también
+   * significa "pendiente" o "no se envió" (SMTP sin configurar, caído o alerta
+   * creada por la semilla).
+   */
+  emailSent?: boolean;
 }
 
 /** Alerta que una operación activó; la informan las respuestas de compras y movimientos. */
@@ -64,6 +69,7 @@ export interface AlertTriggeredDto {
   status: AlertStatus;
   dishId?: string;
   ingredientId?: string;
+  /** El correo sale en segundo plano: al responder siempre es `false` (pendiente). */
   emailSent: boolean;
 }
 

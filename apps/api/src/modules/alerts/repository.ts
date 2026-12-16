@@ -56,6 +56,8 @@ export interface AlertRepository {
   /** Resuelve la alerta; `null` si ya no estaba activa (otra solicitud la resolvió). */
   resolve(id: string, resolvedAt: Date): Promise<AlertRecord | null>;
   markEmailSent(id: string): Promise<void>;
+  /** Todas las alertas activas de un tipo (una lectura para evaluar varios objetos, sin N+1). */
+  listActive(type: AlertType): Promise<AlertRecord[]>;
   /** Más recientes primero. */
   list(filter: AlertListFilter): Promise<{ items: AlertRecord[]; total: number }>;
   countActive(types: readonly AlertType[]): Promise<number>;
@@ -158,6 +160,13 @@ export function createPrismaAlertRepository(getClient: () => PrismaClient): Aler
       if (count === 0) return null;
       const row = await client.alert.findUniqueOrThrow({ where: { id }, ...withTarget });
       return toRecord(row);
+    },
+    async listActive(type) {
+      const rows = await getClient().alert.findMany({
+        where: { type, status: "ACTIVA" },
+        ...withTarget,
+      });
+      return rows.map(toRecord);
     },
     async markEmailSent(id) {
       await getClient().alert.update({ where: { id }, data: { emailSent: true } });

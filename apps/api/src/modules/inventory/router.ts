@@ -1,4 +1,8 @@
-import { inventoryListQuerySchema, movementCreateSchema } from "@costeo/shared";
+import {
+  filterAlertsForRole,
+  inventoryListQuerySchema,
+  movementCreateSchema,
+} from "@costeo/shared";
 import { type RequestHandler, Router } from "express";
 import { z } from "zod";
 import { authenticatedActor, requirePermission } from "../../middleware/auth";
@@ -39,9 +43,13 @@ export function createInventoryRouter(deps: {
     requirePermission("ingredients_inventory", "write"),
     async (req, res) => {
       const input = movementCreateSchema.parse(req.body);
-      res
-        .status(201)
-        .json(await registerManualMovement(serviceDeps, authenticatedActor(req).id, input));
+      const actor = authenticatedActor(req);
+      const registration = await registerManualMovement(serviceDeps, actor.id, input);
+      // BR-42, defensa en profundidad: solo las alertas que el rol puede ver.
+      res.status(201).json({
+        ...registration,
+        alertsTriggered: filterAlertsForRole(actor.role, registration.alertsTriggered),
+      });
     },
   );
 

@@ -14,7 +14,8 @@ export interface AlertNotifier {
 export interface AlertEmail {
   /** Destinatario configurado (`settings.alertEmailTo`, BR-25). */
   to: string;
-  alert: AlertRecord;
+  /** Una alerta, o varias en un solo correo resumen (evaluación masiva). */
+  alerts: readonly AlertRecord[];
 }
 
 /** SMTP sin configurar: no hay a quién entregar el correo. */
@@ -39,16 +40,27 @@ const SUBJECT_PREFIX: Record<AlertRecord["type"], string> = {
   STOCK_BAJO: "Stock bajo",
 };
 
-/** Asunto y cuerpo en texto plano; sin datos sensibles más allá de la alerta. */
-export function composeAlertEmail(alert: AlertRecord): { subject: string; text: string } {
+/** Asunto y cuerpo en texto plano; sin datos sensibles más allá de las alertas. */
+export function composeAlertEmail(alerts: readonly AlertRecord[]): {
+  subject: string;
+  text: string;
+} {
+  const [first] = alerts;
+  if (first !== undefined && alerts.length === 1) {
+    return {
+      subject: `[Costeo] ${SUBJECT_PREFIX[first.type]}: ${first.targetName}`,
+      text: `${first.message}\n\nActivada el ${first.triggeredAt.toISOString()}.\nRevísala en el centro de alertas de la aplicación.\n`,
+    };
+  }
+  const lines = alerts.map((alert) => `- ${alert.message}`).join("\n");
   return {
-    subject: `[Costeo] ${SUBJECT_PREFIX[alert.type]}: ${alert.targetName}`,
-    text: `${alert.message}\n\nActivada el ${alert.triggeredAt.toISOString()}.\nRevísala en el centro de alertas de la aplicación.\n`,
+    subject: `[Costeo] ${alerts.length} alertas nuevas`,
+    text: `Se activaron ${alerts.length} alertas:\n\n${lines}\n\nRevísalas en el centro de alertas de la aplicación.\n`,
   };
 }
 
-/** Los tiempos de espera evitan que un SMTP caído retrase la respuesta de la operación. */
-const SMTP_TIMEOUT_MS = 8_000;
+/** Tiempos de espera cortos: el envío es en segundo plano, pero no debe quedar colgado. */
+const SMTP_TIMEOUT_MS = 3_000;
 
 /**
  * Notificador SMTP con Nodemailer. Stalwart usa SMTPS 465 (`SMTP_SECURE=true`);
@@ -68,8 +80,8 @@ export function createSmtpNotifier(smtp: Env["smtp"]): AlertNotifier {
     socketTimeout: SMTP_TIMEOUT_MS,
   });
   return {
-    async send({ to, alert }) {
-      const { subject, text } = composeAlertEmail(alert);
+    async send({ to, alerts }) {
+      const { subject, text } = composeAlertEmail(alerts);
       await transport.sendMail({ from: smtp.from, to, subject, text });
     },
   };

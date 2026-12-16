@@ -57,7 +57,10 @@ export function createDishesRouter(
 
   router.post("/", requirePermission("sale_pricing", "write"), async (req, res) => {
     const input = dishCreateSchema.parse(req.body);
-    res.status(201).json(await createDish(service, viewer(req), input));
+    const dish = await createDish(service, viewer(req), input);
+    // Nace inactivo y sin receta (BR-12): la evaluación no activa nada, pero queda uniforme.
+    await notify(dish.id, ["created"]);
+    res.status(201).json(dish);
   });
 
   router.get("/:id", requirePermission("dish_cost", "read"), async (req, res) => {

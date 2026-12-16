@@ -10,13 +10,14 @@ import type { AlertRecord, AlertRepository, NewAlert } from "../../src/modules/a
  */
 export function createMemoryAlertRepository(
   targetName: (type: AlertType, targetId: string) => string | Promise<string> = (_type, id) => id,
-): AlertRepository & { all(): AlertRecord[]; creationAttempts(): number } {
+): AlertRepository & { all(): AlertRecord[]; creationAttempts(): number; clear(): void } {
   const rows = new Map<string, AlertRecord>();
   let attempts = 0;
   const same = (row: AlertRecord, type: AlertType, targetId: string) =>
     row.type === type && (row.dishId === targetId || row.ingredientId === targetId);
   return {
     all: () => [...rows.values()],
+    clear: () => rows.clear(),
     creationAttempts: () => attempts,
     async findActive(type, targetId) {
       return (
@@ -63,6 +64,11 @@ export function createMemoryAlertRepository(
       row.resolvedAt = resolvedAt;
       return { ...row };
     },
+    async listActive(type) {
+      return [...rows.values()]
+        .filter((row) => row.type === type && row.status === "ACTIVA")
+        .map((row) => ({ ...row }));
+    },
     async markEmailSent(id) {
       const row = rows.get(id);
       if (row !== undefined) row.emailSent = true;
@@ -90,11 +96,16 @@ export function createRecordingNotifier(): AlertNotifier & {
   sent: AlertEmail[];
   attempts: number;
   failWith: Error | null;
+  reset(): void;
 } {
   const notifier = {
     sent: [] as AlertEmail[],
     attempts: 0,
     failWith: null as Error | null,
+    reset() {
+      notifier.sent.length = 0;
+      notifier.attempts = 0;
+    },
     async send(message: AlertEmail) {
       notifier.attempts += 1;
       if (notifier.failWith !== null) throw notifier.failWith;

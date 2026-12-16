@@ -43,7 +43,7 @@ export function createDishRecalculationEvents(deps: DishServiceDeps): Ingredient
 }
 
 /** Qué cambió en el plato. */
-export type DishChange = "salePrice" | "recipe" | "active";
+export type DishChange = "created" | "salePrice" | "recipe" | "active";
 
 /**
  * Punto de extensión de los platos: se invoca **después** de guardar un cambio

@@ -47,7 +47,16 @@ export function createIngredientsRouter(deps: {
 
   router.post("/", requirePermission("ingredients_inventory", "write"), async (req, res) => {
     const input = ingredientCreateSchema.parse(req.body);
-    res.status(201).json(await createIngredient(deps.ingredients, input));
+    const created = await createIngredient(deps.ingredients, input);
+    const outcome = await deps.events?.onIngredientCreated?.({ ingredientId: created.id });
+    // BR-42: INVENTARIO no se entera de las alertas de margen.
+    res.status(201).json({
+      ...created,
+      alertsTriggered: filterAlertsForRole(
+        authenticatedActor(req).role,
+        outcome?.alertsTriggered ?? [],
+      ),
+    });
   });
 
   router.get("/:id", requirePermission("ingredients_inventory", "read"), async (req, res) => {

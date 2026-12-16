@@ -1,4 +1,4 @@
-import type { AffectedDishDto } from "@costeo/shared";
+import type { AffectedDishDto, AlertTriggeredDto } from "@costeo/shared";
 import { describeErrorForLog } from "../../middleware/errors";
 
 /**
@@ -32,13 +32,18 @@ export interface IngredientEventOutcome {
   /** Platos activos que usan el ingrediente (BR-15). */
   readonly affectedDishes?: readonly AffectedDishDto[];
   /** Alertas activadas o resueltas; las llena la tarea `alertas` (BR-22, BR-23). */
-  readonly alertsTriggered?: readonly unknown[];
+  readonly alertsTriggered?: readonly AlertTriggeredDto[];
 }
 
 type IngredientEventResult =
   IngredientEventOutcome | undefined | Promise<IngredientEventOutcome | undefined>;
 
 export interface IngredientEvents {
+  /**
+   * Se creó un ingrediente (sin compras: stock 0). `alertas` lo evalúa igual
+   * que la semilla (BR-23): con stock 0 y mínimo 0 nace con su alerta.
+   */
+  onIngredientCreated?(event: { ingredientId: string }): IngredientEventResult;
   /**
    * Se registró una compra: el costo vigente (BR-06) y el stock (BR-20) pueden
    * haber cambiado. Devuelve los platos afectados por el nuevo precio y, con
@@ -63,7 +68,7 @@ function mergeOutcomes(
   outcomes: readonly (IngredientEventOutcome | undefined)[],
 ): IngredientEventOutcome {
   const affectedById = new Map<string, AffectedDishDto>();
-  const alertsTriggered: unknown[] = [];
+  const alertsTriggered: AlertTriggeredDto[] = [];
   for (const outcome of outcomes) {
     // Sin repetir un plato aunque más de un suscriptor lo informe.
     for (const dish of outcome?.affectedDishes ?? []) affectedById.set(dish.id, dish);
@@ -112,6 +117,11 @@ export function mergeIngredientEvents(
       runAll(
         "onPurchaseRegistered",
         active.map(async (subscriber) => subscriber.onPurchaseRegistered?.(event)),
+      ),
+    onIngredientCreated: (event) =>
+      runAll(
+        "onIngredientCreated",
+        active.map(async (subscriber) => subscriber.onIngredientCreated?.(event)),
       ),
     onIngredientUpdated: (event) =>
       runAll(

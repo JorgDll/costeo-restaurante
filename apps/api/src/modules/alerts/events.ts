@@ -41,6 +41,8 @@ async function guarded(
 export function createAlertEvents(evaluator: AlertEvaluator): AlertEvents {
   return {
     ingredientEvents: {
+      onIngredientCreated: ({ ingredientId }) =>
+        guarded("el ingrediente nuevo", async () => [await evaluator.evaluateStock(ingredientId)]),
       onPurchaseRegistered: ({ ingredientId }) =>
         guarded("la compra", async () => [
           await evaluator.evaluateStock(ingredientId),
