@@ -49,19 +49,24 @@ export function MetricCard({
 }
 
 /**
- * Formatea un número como moneda USD con locale es-PA (Panamá).
- * Ejemplo: formatCurrency(1234.56) → "$1,234.56"
+ * Formatea un número o string decimal como moneda USD con locale es-PA.
+ *
+ * Acepta `number` o `string` (BR-02: la API envía strings decimales de
+ * Prisma.Decimal). No hace aritmética en el cliente: solo formatea.
+ *
+ * Ejemplo: formatCurrency("1234.56") → "$1,234.56"
  *
  * Nota: En entornos sin soporte completo de Intl (como happy-dom),
  * el formato puede variar. La implementación usa es-PA como preferencia.
  */
-export function formatCurrency(amount: number): string {
+export function formatCurrency(amount: number | string): string {
+  const num = typeof amount === "string" ? Number.parseFloat(amount) : amount;
   return new Intl.NumberFormat("es-PA", {
     style: "currency",
     currency: "USD",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(amount);
+  }).format(num);
 }
 
 /**

@@ -24,8 +24,13 @@ interface NavItem {
   path: string;
   /** Etiqueta visible */
   label: string;
-  /** Módulo de permisos (BR-42) */
-  module: PermissionModule | null;
+  /**
+   * Módulo(s) de permisos (BR-42).
+   * Si es un array, basta con que el rol tenga `read` en cualquiera.
+   * "Platos" acepta varios porque el costo se rige por `dish_cost`
+   * y el precio por `sale_pricing`.
+   */
+  module: PermissionModule | PermissionModule[] | null;
   /** Icono Lucide */
   icon: LucideIcon;
   /** Si es true, se muestra siempre (p. ej. para ADMIN) */
@@ -49,7 +54,9 @@ export const NAV_ITEMS: NavItem[] = [
   {
     path: "/dishes",
     label: "Platos",
-    module: "recipes",
+    // El costo se rige por dish_cost y el precio por sale_pricing (BR-42).
+    // INVENTARIO puede ver el costo (L) pero no el precio de venta.
+    module: ["recipes", "dish_cost", "sale_pricing"],
     icon: ChefHat,
   },
   {
@@ -99,6 +106,10 @@ export function filterNavByRole(role: Role): NavItem[] {
   return NAV_ITEMS.filter((item) => {
     // Si no tiene módulo, se muestra (reservado para futuro)
     if (!item.module) return true;
+    // Array: basta con que el rol tenga read en cualquiera de los módulos
+    if (Array.isArray(item.module)) {
+      return item.module.some((m) => hasPermission(role, m, "read"));
+    }
     // El rol debe tener al menos lectura en el módulo
     return hasPermission(role, item.module, "read");
   });
