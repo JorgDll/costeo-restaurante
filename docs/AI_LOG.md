@@ -15,6 +15,20 @@
 
 ---
 
+## 2026-12-16 · platos-api · OpenCode – GLM 5.4 → Claude Code – Sonnet 5.5 · trabajadores (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge decidió que una compra de un ingrediente desactivado se rechaza con `409` (BR-45, AC-S1-11) y pidió lanzar `platos-api`.
+
+**Respuesta del agente / plan propuesto:**
+- El coordinador escribió la regla en BUSINESS_RULES, ACCEPTANCE_CRITERIA, API y CHANGELOG, y la incluyó como primer paso de `platos-api` porque toca el mismo módulo.
+- GLM 5.4 hizo el 409, los esquemas y el costo con margen del dominio y se quedó sin el **cupo semanal** de OpenCode Go a mitad. Según AGENTS.md, el coordinador pasó la tarea al trabajador de respaldo de Claude (Sonnet 5.5) en el mismo worktree, que conservó esos commits y terminó el resto.
+
+**Resultado:**
+- Platos y recetas con costo derivado (BR-14), INCOMPLETO (BR-08), margen y precio sugerido (BR-17, BR-19), lista ordenada por margen sin filtrar el margen a INVENTARIO (AC-AUTH-04), receta en transacción, `affectedDishes` en compras y mermas (BR-15) y detalle < 300 ms (O1). IT-DB-03 corre contra Postgres en CI.
+- El revisor no encontró bloqueantes. Issue #7 (mismo modelo): prueba fuerte del orden para INVENTARIO, suscriptores de eventos aislados con `allSettled` y revalidación de ingredientes inactivos con `FOR SHARE` dentro de la transacción. 476 pruebas locales, lint sin avisos y CI en verde. Issue cerrado, tarea 🟨.
+
+---
+
 ## 2026-12-15 · ingredientes-api · OpenCode – GLM 5.3 · trabajador (revisó Claude Code – Opus 5.5)
 
 **Mensaje recibido del usuario:** Jorge pidió lanzar `ingredientes-api` al terminar la revisión de `diseno-base`.
