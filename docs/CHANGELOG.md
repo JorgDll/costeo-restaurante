@@ -4,6 +4,15 @@
 
 ## [Sin publicar]
 
+## [0.2.0] - 2026-12-16 · S1, S2 (inventario) y S3
+
+### Agregado
+- Semilla "Fonda La Tinaja Demo" con datos ficticios (13 platos, dos bajo el margen y uno con costo incompleto), usuarios de los tres roles y contraseñas generadas en el primer arranque si no se definen (`semilla-demo`).
+- Pantallas de ingredientes, compras con vista previa del costo, platos ordenados por margen, detalle tipo cuenta y editor de receta con costo estimado en vivo; INVENTARIO no ve precio ni margen (`s1-ui`).
+- Inventario: stock por ingrediente, kardex con saldo, merma y ajuste con motivo; el stock nunca queda negativo, también con solicitudes simultáneas (`inventario`).
+- Empleados, jornadas y planilla del mes con prorrateo y cargas patronales (`rrhh`); gastos fijos con prorrateo anual y vigencia (`gastos-fijos`).
+- Diagramas de arquitectura exportados a PNG y borrador de la presentación (`diagramas-finales`, `presentacion`).
+
 ### Cambiado
 
 - BR-26: el tipo de pago de un empleado no se cambia después de crearlo (aprobado por Jorge).
