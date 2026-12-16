@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from "react-router";
 import { AppLayout, ProtectedRoute, RequireModule } from "./components";
+import { AlertsPage } from "./features/alerts/AlertsPage";
 import { DishDetailPage } from "./features/dishes/DishDetailPage";
 import { DishesPage } from "./features/dishes/DishesPage";
 import { RecipeEditorPage } from "./features/dishes/RecipeEditorPage";
@@ -14,7 +15,7 @@ import { InventoryPage } from "./features/inventory/InventoryPage";
 import { useAuth } from "./lib/auth";
 import { defaultRouteForRole } from "./lib/navigation";
 import LoginPage from "./routes/LoginPage";
-import { AlertsPage, DashboardPage, KitchenPage, OrdersPage, SettingsPage } from "./routes/pages";
+import { DashboardPage, KitchenPage, OrdersPage, SettingsPage } from "./routes/pages";
 
 /**
  * Redirige a la primera ruta legible del rol del usuario.

@@ -1,4 +1,4 @@
-import { Bell, LayoutDashboard, Settings, ShoppingCart, UtensilsCrossed } from "lucide-react";
+import { LayoutDashboard, Settings, ShoppingCart, UtensilsCrossed } from "lucide-react";
 import { EmptyState } from "../components";
 
 /**
@@ -44,19 +44,6 @@ export function KitchenPage() {
         icon={<UtensilsCrossed size={48} />}
         title="Vista de cocina"
         description="Ve las órdenes en curso y pasa los platos a cocina cuando estén listos."
-      />
-    </div>
-  );
-}
-
-export function AlertsPage() {
-  return (
-    <div>
-      <h1>Alertas</h1>
-      <EmptyState
-        icon={<Bell size={48} />}
-        title="Sin alertas"
-        description="Aquí verás las alertas de margen bajo y stock bajo cuando ocurran."
       />
     </div>
   );
