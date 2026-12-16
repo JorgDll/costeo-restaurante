@@ -22,21 +22,22 @@ describe("JWT_SECRET y JWT_EXPIRES_IN (AC-INF-04, BR-44)", () => {
     ).toBe(EXAMPLE_JWT_SECRET);
   });
 
-  it("ALLOW_EXAMPLE_JWT_SECRET habilita el secreto de ejemplo (demo local con compose)", () => {
-    const env = parseEnv(
-      fakeEnv({
-        NODE_ENV: "production",
-        JWT_SECRET: EXAMPLE_JWT_SECRET,
-        ALLOW_EXAMPLE_JWT_SECRET: "true",
-      }),
-    );
-    expect(env.jwtSecret).toBe(EXAMPLE_JWT_SECRET);
-    expect(env.allowExampleJwtSecret).toBe(true);
-    // Por defecto está apagado: en producción el ejemplo se rechaza.
-    expect(parseEnv(fakeEnv()).allowExampleJwtSecret).toBe(false);
+  it("en producción el secreto de ejemplo se rechaza siempre: no hay opt-in (BR-44, refs #4)", () => {
+    // No existe ninguna bandera que habilite el secreto de ejemplo: el
+    // compose exige un JWT_SECRET propio (`:?`).
     expect(() =>
       parseEnv(fakeEnv({ NODE_ENV: "production", JWT_SECRET: EXAMPLE_JWT_SECRET })),
-    ).toThrow(/JWT_SECRET/);
+    ).toThrow(/JWT_SECRET: .*ejemplo/);
+    // La variable de entorno sobrante no abre ninguna puerta.
+    expect(() =>
+      parseEnv(
+        fakeEnv({
+          NODE_ENV: "production",
+          JWT_SECRET: EXAMPLE_JWT_SECRET,
+          ALLOW_EXAMPLE_JWT_SECRET: "true",
+        }),
+      ),
+    ).toThrow(/JWT_SECRET: .*ejemplo/);
   });
 
   it.each(["8h", "30m", "45s", "7d"])("acepta JWT_EXPIRES_IN %s", (valor) => {
@@ -126,6 +127,31 @@ describe("TRUST_PROXY (proxy de reenvío, docs/ARCHITECTURE.md §6)", () => {
   it("acepta un número de saltos", () => {
     expect(parseEnv(fakeEnv({ TRUST_PROXY: "1" })).trustProxy).toBe(1);
     expect(parseEnv(fakeEnv({ TRUST_PROXY: "2" })).trustProxy).toBe(2);
+  });
+
+  it("acepta '0' explícitamente como false (ningún proxy de confianza, refs #4)", () => {
+    expect(parseEnv(fakeEnv({ TRUST_PROXY: "0" })).trustProxy).toBe(false);
+    expect(parseTrustProxy("0")).toBe(false);
+  });
+
+  it("acepta una IPv6 y un CIDR IPv6 (refs #4)", () => {
+    expect(parseEnv(fakeEnv({ TRUST_PROXY: "::1" })).trustProxy).toBe("::1");
+    expect(parseEnv(fakeEnv({ TRUST_PROXY: "2001:db8::/32" })).trustProxy).toBe("2001:db8::/32");
+    expect(parseEnv(fakeEnv({ TRUST_PROXY: "fe80::1" })).trustProxy).toBe("fe80::1");
+  });
+
+  it("rechaza IPv6 mal formadas y prefijos imposibles (refs #4)", () => {
+    for (const valor of [
+      "2001:db8:::1",
+      "gggg::1",
+      "2001:db8::/200",
+      "10.0.0.0/33",
+      "::1/129",
+      "1.2.3",
+      "1.2.3.4.5",
+    ]) {
+      expect(() => parseEnv(fakeEnv({ TRUST_PROXY: valor }))).toThrow(/TRUST_PROXY/);
+    }
   });
 
   it("acepta una IP suelta, un CIDR y una lista separada por comas", () => {

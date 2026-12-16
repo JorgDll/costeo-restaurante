@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { isIP } from "node:net";
 import { fileURLToPath } from "node:url";
 import { config as loadDotenv } from "dotenv";
 import { z } from "zod";
@@ -62,6 +63,12 @@ const TRUST_PROXY_IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
  * Un elemento de la lista de `TRUST_PROXY` es válido si es un nombre de
  * subred predefinido de Express (`loopback`, `linklocal`, `uniquelocal`), una
  * IPv4, un CIDR IPv4 (`10.0.0.0/8`) o una IPv6 (con su CIDR opcional).
+ *
+ * La validación de la dirección usa `node:net` (`isIP`): es la que usa
+ * Express al aplicar la lista y no acepta IPv4 "casi válida" como
+ * `999.1.1.1` ni IPv4 en forma IPv6 (`::ffff:1.2.3.4` como IPv6 sí, pero
+ * como IPv4 no). El prefijo de un CIDR se compara con los bits de la
+ * dirección (refs #4).
  */
 function isValidTrustProxyEntry(entry: string): boolean {
   if (["loopback", "linklocal", "uniquelocal"].includes(entry)) return true;
@@ -70,17 +77,29 @@ function isValidTrustProxyEntry(entry: string): boolean {
   const address = parts[0] ?? "";
   const prefix = parts[1];
   if (prefix !== undefined && !/^\d{1,3}$/.test(prefix)) return false;
-  if (address.includes(":")) {
-    // IPv6 (con CIDR opcional): la valida Express al aplicar la lista.
-    return /^[0-9a-f:]+$/.test(address);
+  const family = isIP(address);
+  if (family === 4) {
+    if (!TRUST_PROXY_IPV4.test(address)) return false;
+    if (!address.split(".").every((octet) => Number(octet) <= 255)) return false;
+    // El prefijo de un CIDR IPv4 no puede pasar de 32 bits.
+    if (prefix !== undefined && Number(prefix) > 32) return false;
+    return true;
   }
-  if (!TRUST_PROXY_IPV4.test(address)) return false;
-  return address.split(".").every((octet) => Number(octet) <= 255);
+  if (family === 6) {
+    // El prefijo de un CIDR IPv6 no puede pasar de 128 bits.
+    if (prefix !== undefined && Number(prefix) > 128) return false;
+    return true;
+  }
+  return false;
 }
 
 /**
  * Normaliza `TRUST_PROXY` al valor que acepta `app.set("trust proxy", …)`:
  * booleano, número de saltos o lista de IP/CIDR.
+ *
+ * `0` se acepta explícitamente como `false` (ningún proxy de confianza):
+ * Express trata `0` como "no confíes en ningún proxy", así que es lo mismo
+ * que `false` y no es un error (refs #4).
  */
 export function parseTrustProxy(raw: string | undefined): TrustProxySetting {
   if (raw === undefined) return DEFAULT_TRUST_PROXY;
@@ -91,6 +110,8 @@ export function parseTrustProxy(raw: string | undefined): TrustProxySetting {
   if (lower === "false") return false;
   if (/^\d+$/.test(value)) {
     const hops = Number(value);
+    // 0 saltos = ningún proxy de confianza = false.
+    if (hops === 0) return false;
     if (hops > 0) return hops;
     return DEFAULT_TRUST_PROXY;
   }
@@ -144,16 +165,9 @@ const envSchema = z
     ALERT_EMAIL_TO: z.string().min(1),
     SEED_ADMIN_EMAIL: z.email(),
     SEED_ADMIN_PASSWORD: z.string().min(8),
-    // Opt-in explícito para la demo local (compose): permite arrancar con el
-    // secreto de ejemplo de .env.example. En el homelab nunca se pone.
-    ALLOW_EXAMPLE_JWT_SECRET: optionalEnvBoolean,
   })
   .superRefine((value, ctx) => {
-    if (
-      value.NODE_ENV === "production" &&
-      value.JWT_SECRET === EXAMPLE_JWT_SECRET &&
-      !value.ALLOW_EXAMPLE_JWT_SECRET
-    ) {
+    if (value.NODE_ENV === "production" && value.JWT_SECRET === EXAMPLE_JWT_SECRET) {
       ctx.addIssue({
         code: "custom",
         path: ["JWT_SECRET"],
@@ -186,8 +200,6 @@ export interface Env {
   };
   seedAdminEmail: string;
   seedAdminPassword: string;
-  /** Permite el secreto de ejemplo (solo la demo local con compose). */
-  allowExampleJwtSecret: boolean;
 }
 
 export interface EnvIssue {
@@ -251,7 +263,6 @@ export function parseEnv(raw: Record<string, string | undefined>): Env {
     },
     seedAdminEmail: value.SEED_ADMIN_EMAIL,
     seedAdminPassword: value.SEED_ADMIN_PASSWORD,
-    allowExampleJwtSecret: value.ALLOW_EXAMPLE_JWT_SECRET,
   };
 }
 
