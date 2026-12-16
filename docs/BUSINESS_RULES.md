@@ -80,8 +80,8 @@
 
 | ID | Regla | Estado |
 |----|-------|--------|
-| **BR-26** | Un empleado es **de salario fijo** (monto mensual) o **por hora** (tarifa × horas registradas en el mes). El tipo de pago no se cambia después de crear al empleado: si cambia, se desactiva y se crea de nuevo, para no alterar los meses pasados. | ✅ |
-| **BR-27** | Las horas se registran por día trabajado; una jornada no puede superar 24 h ni registrarse en el futuro. Se aceptan horas de cualquier día dentro del período laboral (de la fecha de ingreso a la de salida, inclusive), aunque el empleado ya esté desactivado, para poder anotar tarde las últimas jornadas; un día fuera de ese período → `400`. | ✅ |
+| **BR-26** | Un empleado es **de salario fijo** (monto mensual) o **por hora** (tarifa × horas registradas en el mes). El tipo de pago no se cambia después de crear al empleado: si cambia, se desactiva y se crea de nuevo, para no alterar los meses pasados. A un empleado de salario fijo no se le registran horas (`400`): no cuentan para su pago. **Limitación conocida:** no se guarda historial de montos, así que editar el salario o la tarifa recalcula también los meses pasados; la pantalla lo avisa al editar (historial de vigencias, mejora futura). | ✅ |
+| **BR-27** | Las horas se registran por día trabajado; una jornada no puede superar 24 h ni registrarse en el futuro. Se aceptan horas de cualquier día dentro del período laboral (de la fecha de ingreso a la de salida, inclusive), aunque el empleado ya esté desactivado, para poder anotar tarde las últimas jornadas; un día fuera de ese período → `400`. Por lo mismo, cambiar la fecha de ingreso o de salida se rechaza con `400` si deja jornadas fuera del nuevo período. | ✅ |
 | **BR-28** | **Costo de personal del mes** = Σ salarios fijos **prorrateados** + Σ (horas del mes × tarifa) de los empleados por hora. Prorrateo: salario mensual × días activos en el mes ÷ días del mes (cuenta desde la fecha de ingreso y hasta la de salida, ambas incluidas). | ✅ |
 | **BR-29** | Se admiten **cargas patronales**, configurables por separado y aplicadas sobre la planilla del mes (BR-28): **CSS 13.25 %**, **seguro educativo 1.50 %** y **riesgo profesional 2.10 %** (por defecto; 16.85 % en total). Son valores de referencia tomados de tasas vigentes o rangos estándar del rubro, para la demo; no representan una actividad comercial real ni son asesoría legal. | ✅ |
 
@@ -89,7 +89,7 @@
 
 | ID | Regla | Estado |
 |----|-------|--------|
-| **BR-30** | Un gasto fijo tiene categoría (alquiler, electricidad, gas, agua, internet, otros), monto, periodicidad **mensual** o **anual** y fecha de inicio (y de fin opcional). Un gasto anual se prorratea en 12 meses. Un gasto cuenta el mes completo si su vigencia toca algún día de ese mes (no se prorratea por días). | ✅ |
+| **BR-30** | Un gasto fijo tiene categoría (alquiler, electricidad, gas, agua, internet, otros), monto, periodicidad **mensual** o **anual** y fecha de inicio (y de fin opcional). Un gasto anual se prorratea en 12 meses. Un gasto cuenta el mes completo si su vigencia toca algún día de ese mes (no se prorratea por días). Editar el monto o la periodicidad recalcula también los meses pasados (misma limitación que en BR-26; la pantalla lo avisa). | ✅ |
 
 ## 11. Costo operativo
 
@@ -148,7 +148,7 @@
 
 | ID | Regla | Estado |
 |----|-------|--------|
-| **BR-45** | Un ingrediente usado en alguna receta o con movimientos no se elimina: se **desactiva**. Lo mismo un plato con ventas y un empleado con horas. Los usuarios tampoco se borran: se desactivan; un ADMIN **no puede desactivarse ni quitarse el rol ADMIN a sí mismo** (`409`), para que el sistema nunca quede sin administrador por accidente. Un ingrediente **desactivado** no recibe compras: `POST /ingredients/:id/purchases` responde `409` y hay que reactivarlo antes. | ✅ |
+| **BR-45** | Un ingrediente usado en alguna receta o con movimientos no se elimina: se **desactiva**. Lo mismo un plato con ventas y un empleado con horas. Los usuarios tampoco se borran: se desactivan; un ADMIN **no puede desactivarse ni quitarse el rol ADMIN a sí mismo** (`409`), para que el sistema nunca quede sin administrador por accidente. Un ingrediente **desactivado** no recibe compras: `POST /ingredients/:id/purchases` responde `409` y hay que reactivarlo antes. Al desactivar un empleado o un gasto fijo sin fecha de salida o de fin, se fija en hoy. **Reactivarlo** solo deshace una desactivación cuya fecha de salida o de fin es hoy o futura; si ya pasó, `400`: se registra un nuevo ingreso o un nuevo gasto, para no volver a cobrar los meses intermedios. | ✅ |
 | **BR-46** | Las demos y semillas usan un **restaurante ficticio**; nunca datos reales de personas ni de negocios. | ✅ |
 
 ---

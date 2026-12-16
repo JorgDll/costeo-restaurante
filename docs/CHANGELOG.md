@@ -9,6 +9,8 @@
 - BR-26: el tipo de pago de un empleado no se cambia después de crearlo (aprobado por Jorge).
 - BR-27: se aceptan horas dentro del período laboral aunque el empleado esté desactivado; fuera de ese período, `400` (aprobado por Jorge).
 - BR-30: un gasto fijo cuenta el mes completo si su vigencia toca algún día del mes (aprobado por Jorge).
+- BR-45: reactivar un empleado o gasto fijo solo deshace una desactivación con fecha de hoy o futura; con fecha pasada, `400` (aprobado por Jorge).
+- BR-26 y BR-27: sin horas para empleados de salario fijo; no se cambian fechas que dejen jornadas fuera del período; editar montos recalcula meses pasados (limitación documentada) (aprobado por Jorge).
 
 ## [0.1.0] - 2026-12-16 · S0 completa y backend de S1
 
