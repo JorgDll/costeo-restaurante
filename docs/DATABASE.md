@@ -230,6 +230,9 @@ erDiagram
 | `inventory_movements` (CHECK) | Signo según el tipo (`ENTRADA` > 0, salidas < 0, `AJUSTE` ≠ 0 con motivo no vacío); toda `ENTRADA` tiene `purchase_id` y toda `SALIDA_PREPARACION` tiene `order_line_id`. El stock no negativo **no** es un `CHECK` (es una suma): lo garantiza el servicio (BR-21b). |
 | `invoices` (índice parcial) | `UNIQUE (order_number) WHERE status = 'EMITIDA'`: a lo sumo una factura emitida por orden; `ANULADA` exige `void_reason`. |
 | `invoices.number` | Secuencia (`autoincrement`), sin huecos visibles al usuario. Una orden tiene a lo sumo una factura emitida. |
+| `invoices.updated_at` | La factura solo se actualiza al anularla, así que en una `ANULADA` es el momento de la anulación (`voidedAt` en la API). |
+| `orders` (bloqueo) | Toda escritura sobre una orden (agregar líneas, pasar a cocina, cancelar, perder, facturar) bloquea antes su fila con `SELECT … FOR UPDATE` y revisa el estado de las líneas dentro de la transacción; el paso a cocina lo hace dentro de la misma transacción que la `SALIDA_PREPARACION` (`recordMovements` con `withinTransaction`), después de bloquear los ingredientes. La anulación bloquea la fila de la factura. |
+| `order_lines.created_at` / `invoice_lines.created_at` | Se fijan con +1 ms por línea al crearlas: conservan el orden en que se tomaron. |
 | `invoice_lines.unit_price / unit_cost` | `unit_cost` y `line_cost` son `numeric(14,6)`. Se copian de la línea de orden, congelados al pasar a `EN_COCINA` (BR-35); no se recalculan nunca. |
 | `settings.tax_rate_pct` | Se aplica solo si `sells_alcohol = true`; si no, la factura guarda 0 % (BR-34). |
 | `settings` | Una sola fila (`CHECK (id = 1)`), creada por la semilla. `CHECK (min_margin_pct >= 0 AND min_margin_pct < 100)` (BR-18). |

@@ -244,7 +244,7 @@ El stock es la suma de los movimientos en unidad base (BR-20). Las entradas las 
     "details": [{ "rule": "BR-21b", "ingredient": "Cebolla", "ingredientId": "77…", "required": "1500.000", "available": "1000.000", "unit": "G" }] } }
 ```
 
-Para quien implemente las órdenes: `recordStockMovements` (`apps/api/src/modules/inventory/service.ts`) registra varias salidas `SALIDA_PREPARACION` (con `orderLineId`) **todas o ninguna** y responde el mismo `422` `BR-21b`, con un elemento en `details` por cada ingrediente que falta.
+Para quien implemente las órdenes: `recordStockMovements` (`apps/api/src/modules/inventory/service.ts`) registra varias salidas `SALIDA_PREPARACION` (con `orderLineId`) **todas o ninguna** y responde el mismo `422` `BR-21b`, con un elemento en `details` por cada ingrediente que falta. Su opción `withinTransaction` ejecuta una escritura extra en la misma transacción, después de guardar los movimientos y antes del commit (si lanza, se revierte todo): así el paso a cocina cambia la línea a `EN_COCINA` junto con su salida (AC-S4-03).
 
 ### Alertas (S2)
 
@@ -337,49 +337,73 @@ Ciclo de cada línea (BR-21a): `TOMADA` → `EN_COCINA` → `FACTURADA`; `TOMADA
 
 | Método | Ruta | Rol | Descripción | Estado |
 |--------|------|-----|-------------|--------|
-| GET | `/orders?status=ABIERTA` | A I | Órdenes con sus líneas y estados (vista de cocina) | 📝 |
-| POST | `/orders` | A | Tomar una orden: `{ "tableLabel": "Mesa 4", "lines": [ { "dishId": "1a…", "portions": 2 } ] }`. Líneas en `TOMADA` (BR-36) | 📝 |
-| POST | `/orders/:number/lines` | A | Agregar líneas a una orden abierta | 📝 |
-| POST | `/orders/:number/send-to-kitchen` | A I | Pasa a `EN_COCINA` las líneas indicadas (o todas las `TOMADA`): congela precio y costo (BR-35), crea `SALIDA_PREPARACION` (BR-21) y evalúa las alertas de stock Si algún ingrediente no alcanza → `422` `BR-21b` con `details` = ingrediente, requerido y disponible, y ninguna línea cambia | 📝 |
-| POST | `/orders/:number/lines/:lineId/cancel` | A | Solo desde `TOMADA` → `CANCELADA`; sin movimiento. Desde otro estado → `422` `BR-21a` | 📝 |
-| POST | `/orders/:number/lines/:lineId/loss` | A I | Solo desde `EN_COCINA` → `PERDIDA` con `{ "reason": "CLIENTE_SE_FUE", "note": "…" }` | 📝 |
+| GET | `/orders?status=&page=&pageSize=` | A I | Órdenes con sus líneas y estados (vista de cocina), paginadas, de la más reciente a la más antigua; `status` = `ABIERTA` o `CERRADA` | ✅ |
+| GET | `/orders/:number` | A I | Detalle de la orden | ✅ |
+| POST | `/orders` | A | Tomar una orden: `{ "tableLabel": "Mesa 4", "lines": [ { "dishId": "1a…", "portions": 2 } ] }` → `201`. Líneas en `TOMADA`, sin movimiento de inventario. Plato inactivo o con costo incompleto → `422` `BR-36`; inexistente → `400` | ✅ |
+| POST | `/orders/:number/lines` | A | Agregar líneas `TOMADA` a una orden abierta → `201` (mismas reglas que al tomarla). Orden cerrada → `409` | ✅ |
+| POST | `/orders/:number/send-to-kitchen` | A I | `{ "lineIds": [...] }` o `{}` (todas las `TOMADA`): pasa a `EN_COCINA`, congela precio y costo (BR-35), crea `SALIDA_PREPARACION` por consumo bruto (BR-21) **en la misma transacción** y avisa a las alertas de stock. Si algún ingrediente no alcanza → `422` `BR-21b` y ninguna línea cambia | ✅ |
+| POST | `/orders/:number/lines/:lineId/cancel` | A | Solo desde `TOMADA` → `CANCELADA`; sin movimiento. Desde otro estado → `422` `BR-21a` | ✅ |
+| POST | `/orders/:number/lines/:lineId/loss` | A I | Solo desde `EN_COCINA` → `PERDIDA` con `{ "reason": "CLIENTE_SE_FUE", "note": "…" }`; el inventario no vuelve. Desde otro estado → `422` `BR-21a` | ✅ |
+
+Notas:
+
+- **Permisos (BR-42).** Ver órdenes, pasar a cocina y marcar pérdida es del módulo `kitchen` (A, I); tomar, agregar líneas y cancelar, de `orders` (solo A). INVENTARIO no recibe `unitPrice` en las líneas (precio de venta, AC-AUTH-04); sí el costo congelado.
+- **Platos ordenables (BR-36).** Al tomar la orden, al agregar líneas y otra vez al pasar a cocina se exige que cada plato esté activo con costo completo. El `422` trae un elemento por plato: `{ "rule": "BR-36", "dishId", "dish", "problem": "INACTIVO" | "COSTO_INCOMPLETO", "missing": ["Chile habanero"], "message" }`. Un `dishId` que no existe es un dato inválido: `400` con `path = "lines.<i>.dishId"`.
+- **Porciones.** Entero de 1 a 99; de 1 a 50 líneas por solicitud; `tableLabel` de 1 a 40 caracteres.
+- **Paso a cocina (BR-21, BR-21b, BR-35).** `unitPrice` es el precio de venta vigente y `unitCost` el costo vigente del plato (BR-13), guardado con 6 decimales (`numeric(14,6)`) y serializado con 2. Cada línea genera una `SALIDA_PREPARACION` por ingrediente de su receta (`neta ÷ (1 − merma) × porciones`, redondeada a 3 decimales) con su `orderLineId`. Se reutiliza `recordStockMovements`: el servidor bloquea los ingredientes y la orden dentro de la transacción, así que dos envíos simultáneos nunca dejan el stock negativo ni descuentan dos veces la misma línea (el segundo responde `422` `BR-21a`). Enviar una línea que no está `TOMADA`, o una orden sin líneas `TOMADA`, → `422` `BR-21a`. Una línea que no es de la orden → `404`.
+- **Pérdida (BR-21a).** `reason` es obligatorio (`400` con `path = "reason"`): `CLIENTE_SE_FUE`, `CAMBIO_DE_PLATO`, `NO_PAGO`, `DEVOLUCION` u `OTRO` (este exige `note`). `FACTURA_ANULADA` lo pone solo la anulación de una factura.
+- **Cierre de la orden.** La orden pasa a `CERRADA` (con `closedAt`) cuando todas sus líneas están `FACTURADA`, `CANCELADA` o `PERDIDA`; cerrada no admite líneas nuevas.
 
 ```json
 // POST /orders/1043/send-to-kitchen   { "lineIds": ["l1…"] }  → 200
 {
-  "number": 1043, "status": "ABIERTA",
+  "number": 1043, "tableLabel": "Mesa 4", "status": "ABIERTA",
+  "openedAt": "2026-12-08T18:52:03Z", "closedAt": null, "invoiceNumber": null,
   "lines": [
     { "id": "l1…", "dishId": "1a…", "name": "Ropa vieja", "portions": 2, "status": "EN_COCINA",
-      "unitPrice": "7.50", "unitCost": "3.42", "sentToKitchenAt": "2026-12-08T19:01:40Z" },
-    { "id": "l2…", "dishId": "3c…", "name": "Sancocho", "portions": 1, "status": "TOMADA" }
+      "unitPrice": "7.50", "unitCost": "2.71", "sentToKitchenAt": "2026-12-08T19:01:40Z",
+      "lossReason": null, "lossNote": null },
+    { "id": "l2…", "dishId": "3c…", "name": "Sancocho", "portions": 1, "status": "TOMADA",
+      "unitPrice": null, "unitCost": null, "sentToKitchenAt": null, "lossReason": null, "lossNote": null }
   ],
-  "alertsTriggered": [{ "id": "a9…", "type": "STOCK_BAJO", "ingredientId": "9f2e…" }]
+  "alertsTriggered": []
 }
+
+// 422 (BR-21b): no alcanza la cebolla; ninguna línea pasa a cocina
+{ "error": { "code": "BUSINESS_RULE", "message": "El stock no alcanza: el movimiento dejaría el inventario por debajo de 0 (BR-21b).",
+    "details": [{ "rule": "BR-21b", "ingredient": "Cebolla", "ingredientId": "77…", "required": "1040.000", "available": "1000.000", "unit": "G" }] } }
 ```
 
 ### Facturación simulada (S4)
 
 | Método | Ruta | Rol | Descripción | Estado |
 |--------|------|-----|-------------|--------|
-| POST | `/orders/:number/invoice` | A | Emitir la factura con las líneas `EN_COCINA` de la orden (pasan a `FACTURADA`). No mueve inventario. Impuesto según BR-34 | 📝 |
-| GET | `/invoices?from=&to=&status=` | A | Lista paginada | 📝 |
-| GET | `/invoices/:number` | A | Detalle | 📝 |
-| POST | `/invoices/:number/void` | A | Anular con `{ "reason": "..." }`: no devuelve inventario; las líneas pasan a `PERDIDA` (`FACTURA_ANULADA`) (BR-37) | 📝 |
+| POST | `/orders/:number/invoice` | A | Emitir la factura con las líneas `EN_COCINA` de la orden (pasan a `FACTURADA` y la orden se cierra) → `201`. No mueve inventario. Impuesto según BR-34 | ✅ |
+| GET | `/invoices?from=&to=&status=&page=&pageSize=` | A | Lista paginada (sin líneas), de la más reciente a la más antigua. `from`/`to` son días de Panamá sobre `issuedAt`; `status` = `EMITIDA` o `ANULADA` | ✅ |
+| GET | `/invoices/:number` | A | Detalle con líneas | ✅ |
+| POST | `/invoices/:number/void` | A | Anular con `{ "reason": "..." }`: no devuelve inventario; las líneas pasan a `PERDIDA` (`FACTURA_ANULADA`, con el motivo como nota) y la factura sale de las ventas (BR-37). Ya anulada → `422` `BR-37` | ✅ |
+
+Notas:
+
+- **Permisos (BR-42).** Todo el módulo `invoicing`: solo ADMIN.
+- **Qué se factura (BR-34).** Todas las líneas `EN_COCINA` de la orden. Como una orden tiene a lo sumo una factura emitida (índice único parcial), no se factura mientras quede alguna línea `TOMADA`: hay que pasarla a cocina o cancelarla (`422` `BR-34`). Sin líneas en cocina (orden ya facturada o solo con canceladas/perdidas) → `422` `BR-34`. Las canceladas y perdidas no se cobran.
+- **Totales (BR-02, BR-34, BR-35).** `lineSubtotal = porciones × unitPrice` congelado; `subtotal = Σ lineSubtotal`; con `sellsAlcohol = false` la tasa aplicada es `0.00` (comida exenta, `taxExempt: true`); si es `true`, la `taxRatePct` de `/settings` (7 % por defecto). `taxAmount = subtotal × tasa ÷ 100` redondeado una sola vez a centavos (half-up) y `total = subtotal + taxAmount`. La factura guarda la tasa aplicada: cambiar `/settings` después no la altera. Cada línea guarda además el costo congelado exacto (`unit_cost`, `line_cost` en `numeric(14,6)`) para la ganancia y las pérdidas; la respuesta muestra `unitCost` con 2 decimales.
+- **Anulación (BR-37).** `reason` obligatorio, de 1 a 200 caracteres (`400`). `voidedAt` es el momento de la anulación. La orden sigue `CERRADA` y su `invoiceNumber` vuelve a `null`.
 
 ```json
 // POST /orders/1043/invoice → 201
 {
-  "number": 877, "orderNumber": 1043, "issuedAt": "2026-12-08T19:25:12Z", "status": "EMITIDA",
+  "number": 877, "orderNumber": 1043, "tableLabel": "Mesa 4", "issuedAt": "2026-12-08T19:25:12Z", "status": "EMITIDA",
   "lines": [
-    { "dishId": "1a…", "name": "Ropa vieja", "portions": 2, "unitPrice": "7.50", "unitCost": "3.42", "lineSubtotal": "15.00" },
-    { "dishId": "3c…", "name": "Sancocho", "portions": 1, "unitPrice": "5.00", "unitCost": "1.85", "lineSubtotal": "5.00" }
+    { "orderLineId": "l1…", "dishId": "1a…", "name": "Ropa vieja", "portions": 2, "unitPrice": "7.50", "unitCost": "2.71", "lineSubtotal": "15.00" },
+    { "orderLineId": "l2…", "dishId": "3c…", "name": "Sancocho", "portions": 1, "unitPrice": "5.00", "unitCost": "0.12", "lineSubtotal": "5.00" }
   ],
-  "subtotal": "20.00", "sellsAlcohol": false, "taxRatePct": "0.00", "taxAmount": "0.00", "total": "20.00",
-  "legend": "Documento simulado, sin valor fiscal",
+  "subtotal": "20.00", "taxRatePct": "0.00", "taxExempt": true, "taxAmount": "0.00", "total": "20.00",
+  "legend": "Documento simulado, sin valor fiscal", "voidReason": null, "voidedAt": null
 }
 ```
 
-> Con `sellsAlcohol: true` y la tasa por defecto, el mismo ejemplo daría `taxRatePct` "7.00", `taxAmount` "1.40" y `total` "21.40".
+> Con `sellsAlcohol: true` y la tasa por defecto, el mismo ejemplo daría `taxRatePct` "7.00", `taxExempt` false, `taxAmount` "1.40" y `total` "21.40".
 
 ### Dashboard y reportes (S3/S4)
 
@@ -388,9 +412,26 @@ Ciclo de cada línea (BR-21a): `TOMADA` → `EN_COCINA` → `FACTURADA`; `TOMADA
 | GET | `/reports/operating-cost?month=2026-12` | A | Costo operativo desglosado (O3, BR-31/32) | 📝 |
 | GET | `/reports/profitability?from=2026-12-01&to=2026-12-31&limit=5` | A | Platos más y menos rentables (O5, BR-38/39) | 📝 |
 | GET | `/reports/dashboard?month=2026-12` | A | Resumen: costo operativo, ventas, ganancia, pérdidas, alertas activas, series para las gráficas | 📝 |
-| GET | `/reports/losses?from=&to=` | A | Pérdidas por motivo y por plato (BR-38b) | 📝 |
+| GET | `/reports/losses?from=&to=` | A | Pérdidas por motivo y por plato (BR-38b). Ver nota abajo | ✅ |
 | GET | `/reports/profitability/export?format=xlsx\|pdf&from=&to=` | A | Archivo descargable (BR-40) | 📝 |
 | GET | `/reports/operating-cost/export?format=xlsx\|pdf&month=` | A | Archivo descargable | 📝 |
+
+**Pérdidas (BR-38b, AC-S4-10).** `from` y `to` son obligatorios (días de Panamá, ambos incluidos; `to` anterior a `from` → `400`). Suma, para las líneas `PERDIDA` cuya `sentToKitchenAt` cae en el periodo (el momento del consumo, BR-21), `porciones × costo congelado`, agrupado por motivo (incluye `FACTURA_ANULADA`) y por plato, de mayor a menor costo. Es un dato aparte: no forma parte del costo operativo (BR-32). Lo implementó `facturacion` en `modules/orders` (`createLossReportRouter`), con `domain/orders/losses.ts`, para que `reportes` lo reutilice en el dashboard.
+
+```json
+// GET /reports/losses?from=2026-12-01&to=2026-12-31
+{
+  "from": "2026-12-01", "to": "2026-12-31", "portions": 5, "total": "10.96",
+  "byReason": [
+    { "reason": "FACTURA_ANULADA", "portions": 3, "cost": "5.54" },
+    { "reason": "NO_PAGO", "portions": 2, "cost": "5.42" }
+  ],
+  "byDish": [
+    { "dishId": "1a…", "name": "Ropa vieja", "portions": 4, "cost": "10.84" },
+    { "dishId": "3c…", "name": "Sancocho", "portions": 1, "cost": "0.12" }
+  ]
+}
+```
 
 ```json
 // GET /reports/operating-cost?month=2026-12
