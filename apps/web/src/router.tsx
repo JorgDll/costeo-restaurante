@@ -1,5 +1,6 @@
+import { lazy, Suspense } from "react";
 import { createBrowserRouter, Navigate } from "react-router";
-import { AppLayout, ProtectedRoute, RequireModule } from "./components";
+import { AppLayout, ProtectedRoute, RequireModule, Skeleton } from "./components";
 import { AlertsPage } from "./features/alerts/AlertsPage";
 import { DishDetailPage } from "./features/dishes/DishDetailPage";
 import { DishesPage } from "./features/dishes/DishesPage";
@@ -18,11 +19,15 @@ import { KitchenPage } from "./features/orders/KitchenPage";
 import { AddLinesPage, NewOrderPage } from "./features/orders/NewOrderPage";
 import { OrderDetailPage } from "./features/orders/OrderDetailPage";
 import { OrdersPage } from "./features/orders/OrdersPage";
-import { DashboardPage } from "./features/reports/DashboardPage";
 import { useAuth } from "./lib/auth";
 import { defaultRouteForRole } from "./lib/navigation";
 import LoginPage from "./routes/LoginPage";
 import { SettingsPage } from "./routes/pages";
+
+// Chart.js solo se descarga al abrir el dashboard: fuera del paquete inicial (refs #16).
+const DashboardPage = lazy(() =>
+  import("./features/reports/DashboardPage").then((module) => ({ default: module.DashboardPage })),
+);
 
 /**
  * Redirige a la primera ruta legible del rol del usuario.
@@ -64,7 +69,9 @@ export const router = createBrowserRouter([
         path: "dashboard",
         element: (
           <RequireModule module="dashboard_reports">
-            <DashboardPage />
+            <Suspense fallback={<Skeleton height="320px" />}>
+              <DashboardPage />
+            </Suspense>
           </RequireModule>
         ),
       },

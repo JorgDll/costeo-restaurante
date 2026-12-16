@@ -46,7 +46,9 @@ export function DashboardPage() {
       <PageHeader
         title="Dashboard"
         description={
-          data ? summary(data) : "Ventas, costo operativo y platos más rentables del mes."
+          data
+            ? summary(data, data.month === currentMonth())
+            : "Ventas, costo operativo y platos más rentables del mes."
         }
         actions={
           <MonthSwitcher
@@ -88,17 +90,21 @@ export function DashboardPage() {
           className={`dashboard-body${data.month !== month ? " dashboard-body--stale" : ""}`}
           aria-busy={data.month !== month || dashboard.loading}
         >
-          <DashboardBody data={data} />
+          <DashboardBody data={data} current={data.month === currentMonth()} />
         </div>
       )}
     </div>
   );
 }
 
-function summary(data: DashboardDto): string {
+function summary(data: DashboardDto, current: boolean): string {
   if (data.sales.invoices === 0) return `Sin ventas facturadas en ${formatMonth(data.month)}.`;
-  const sign = data.sales.operatingResult.startsWith("-") ? "pérdida" : "ganancia";
-  return `${data.sales.invoices} facturas en ${formatMonth(data.month)}: después de operar queda una ${sign} de ${formatMoney(data.sales.operatingResult.replace("-", ""))}.`;
+  if (current) {
+    return `${data.sales.invoices} facturas a la fecha en ${formatMonth(data.month)}. La planilla y los gastos fijos cuentan el mes completo.`;
+  }
+  const negative = data.sales.operatingResult.startsWith("-");
+  const amount = formatMoney(data.sales.operatingResult.replace("-", ""));
+  return `${data.sales.invoices} facturas en ${formatMonth(data.month)}: ${negative ? `las ventas no cubrieron el costo operativo por ${amount}` : `quedan ${amount} sobre el costo operativo`}.`;
 }
 
 function ExportButtons({
@@ -180,7 +186,7 @@ function DishTable({ title, dishes, caption }: { title: string; dishes: Dish[]; 
   );
 }
 
-function DashboardBody({ data }: { data: DashboardDto }) {
+function DashboardBody({ data, current }: { data: DashboardDto; current: boolean }) {
   const cost = data.operatingCost;
   const burden = cost.payroll.burden;
   const slices = [
@@ -190,6 +196,7 @@ function DashboardBody({ data }: { data: DashboardDto }) {
   ];
   const hasSales = data.sales.invoices > 0;
   const result = data.sales.operatingResult;
+  const negative = result.startsWith("-");
 
   return (
     <>
@@ -206,16 +213,24 @@ function DashboardBody({ data }: { data: DashboardDto }) {
           change="Ingredientes + personal + gastos fijos"
         />
         <MetricCard
-          label="Resultado del mes"
+          label={current ? "Resultado a la fecha" : "Resultado del mes"}
           value={formatMoney(result)}
           change={
-            result.startsWith("-")
-              ? "Ventas por debajo del costo operativo"
-              : "Ventas sobre el costo operativo"
+            current
+              ? "Ventas a la fecha menos el costo del mes completo"
+              : negative
+                ? "Ventas por debajo del costo operativo"
+                : "Ventas sobre el costo operativo"
           }
-          changeType={result.startsWith("-") ? "negative" : "positive"}
+          changeType={current ? "neutral" : negative ? "negative" : "positive"}
         />
       </section>
+      {current && (
+        <p className="panel__note">
+          Es el mes en curso: las ventas son las de hasta hoy, pero la planilla fija y los gastos
+          fijos cuentan el mes completo, así que el resultado mejora a medida que avanza el mes.
+        </p>
+      )}
 
       {data.alerts.active > 0 && (
         <Notice

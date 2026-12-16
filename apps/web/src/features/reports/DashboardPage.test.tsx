@@ -51,6 +51,29 @@ describe("DashboardPage", () => {
     expect(within(cost).getByText(/compras del mes \$48\.70/)).toBeInTheDocument();
   });
 
+  it("refs #16: el mes en curso se rotula a la fecha, sin tono negativo ni la palabra pérdida", async () => {
+    mockApi({ "GET /reports/dashboard": { body: dashboard } });
+    renderPage();
+    const cards = await screen.findByRole("region", { name: "Cifras del mes" });
+    expect(within(cards).getByText("Resultado a la fecha")).toBeInTheDocument();
+    expect(within(cards).getByText(/costo del mes completo/)).toBeInTheDocument();
+    expect(cards.querySelector(".metric-card__change--negative")).toBeNull();
+    expect(
+      screen.getByText(/la planilla fija y los gastos\s+fijos cuentan el mes completo/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/pérdida de/i)).not.toBeInTheDocument();
+  });
+
+  it("un mes cerrado se rotula resultado del mes", async () => {
+    mockApi({ "GET /reports/dashboard": { body: { ...dashboard, month: "2026-11" } } });
+    renderPage();
+    await screen.findByRole("region", { name: "Cifras del mes" });
+    await userEvent
+      .setup({ advanceTimers: vi.advanceTimersByTime })
+      .click(screen.getByRole("button", { name: "Mes anterior" }));
+    expect(await screen.findByText("Resultado del mes")).toBeInTheDocument();
+  });
+
   it("BR-39: lista los más y los menos rentables con su ganancia", async () => {
     mockApi({ "GET /reports/dashboard": { body: dashboard } });
     renderPage();
