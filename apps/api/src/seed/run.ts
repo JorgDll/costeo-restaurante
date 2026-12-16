@@ -6,12 +6,14 @@ import { createAlertEvaluator } from "../modules/alerts/service";
 import { createPrismaDishRepository } from "../modules/dishes/repository";
 import { createPrismaIngredientRepository } from "../modules/ingredients/repository";
 import { createPrismaInventoryRepository } from "../modules/inventory/repository";
+import { createPrismaOrderRepository } from "../modules/orders/repository";
 import { createPrismaSettingsRepository } from "../modules/settings/repository";
 import { createPrismaUserRepository } from "../modules/users/repository";
 import { ensureAdmin } from "../modules/users/service";
 import { type DemoSeedSummary, type DemoUserInput, seedDemo } from "./demo";
 import { DEMO_DISHES, DEMO_INGREDIENTS } from "./demo-data";
 import { createPrismaDemoPayrollRepository } from "./payroll";
+import { type DemoSalesSummary, seedDemoSales } from "./sales";
 
 /**
  * Arranque de datos de la demo. Lo usan `prisma/seed.ts` (desarrollo),
@@ -137,6 +139,35 @@ export async function seedDemoOnDatabase(
     { ...repositories, payroll: createPrismaDemoPayrollRepository(getClient) },
     { users, onUserCreated: logGenerated(log) },
   );
+  // Ventas ficticias del mes anterior y del mes en curso (solo en una base sin órdenes).
+  const admin = await repositories.users.findByEmail(
+    (users.find((user) => user.role === "ADMIN")?.email ?? "").trim().toLowerCase(),
+  );
+  const dishIds = new Map(
+    (await repositories.dishes.list({})).map((dish) => [dish.name, dish.id] as const),
+  );
+  // Las ventas son un adorno de la demo: si algo falla (p. ej. stock insuficiente en una base
+  // con datos propios) se avisa y el arranque sigue; nunca debe impedir que el contenedor suba.
+  let sales: DemoSalesSummary | null = null;
+  if (admin !== null) {
+    try {
+      sales = await seedDemoSales(
+        {
+          orders: createPrismaOrderRepository(getClient),
+          dishes: repositories.dishes,
+          ingredients: repositories.ingredients,
+          settings: repositories.settings,
+          inventory: createPrismaInventoryRepository(getClient),
+        },
+        dishIds,
+        { actorId: admin.id },
+      );
+    } catch (error) {
+      log(
+        `No se pudieron sembrar las ventas de la demo: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
   // BR-22, BR-23: la demo arranca con las alertas que ya le corresponden (platos
   // bajo el margen mínimo, ingredientes en su mínimo). Sin correo: nadie lo espera
   // al sembrar y el SMTP puede no estar disponible. Es idempotente (BR-24).
@@ -161,6 +192,12 @@ export async function seedDemoOnDatabase(
     }
   }
   log(`Alertas iniciales: ${initialAlerts.length} nuevas (margen bajo y stock bajo).`);
+  if (sales !== null) {
+    log(
+      `Ventas de la demo: ${sales.orders} órdenes, ${sales.invoices} facturas (${sales.voided} anuladas), ` +
+        `${sales.lostLines} líneas perdidas y ${sales.openOrders} órdenes abiertas hoy.`,
+    );
+  }
   log(
     `Demo "Fonda La Tinaja": ${summary.users} usuarios, ${summary.ingredients} ingredientes, ` +
       `${summary.purchases} compras, ${summary.dishes} platos, ${summary.employees} empleados, ` +

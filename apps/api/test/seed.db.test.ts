@@ -78,6 +78,13 @@ describe.skipIf(!status.reachable || status.hasDemo)(
       try {
         const ingredients = { name: { in: DEMO_INGREDIENTS.map((i) => i.name) } };
         const employees = { fullName: { in: DEMO_EMPLOYEES.map((e) => e.fullName) } };
+        const demoDishes = { name: { in: DEMO_DISHES.map((d) => d.name) } };
+        // Ventas de la demo: facturas, órdenes y sus salidas de inventario (RESTRICT hacia platos y usuarios).
+        await client.inventoryMovement.deleteMany({ where: { ingredient: ingredients } });
+        await client.invoiceLine.deleteMany({ where: { dish: demoDishes } });
+        await client.invoice.deleteMany({ where: { createdBy: { email: env.SEED_ADMIN_EMAIL } } });
+        await client.orderLine.deleteMany({ where: { dish: demoDishes } });
+        await client.order.deleteMany({ where: { createdBy: { email: env.SEED_ADMIN_EMAIL } } });
         // Las alertas iniciales (BR-22, BR-23) apuntan a platos e ingredientes (RESTRICT).
         await client.alert.deleteMany({
           where: {
@@ -125,7 +132,10 @@ describe.skipIf(!status.reachable || status.hasDemo)(
           where: { createdBy: { email: env.SEED_ADMIN_EMAIL } },
         }),
         movements: await client.inventoryMovement.count({
-          where: { createdBy: { email: env.SEED_ADMIN_EMAIL } },
+          where: { createdBy: { email: env.SEED_ADMIN_EMAIL }, type: "ENTRADA" },
+        }),
+        salidas: await client.inventoryMovement.count({
+          where: { createdBy: { email: env.SEED_ADMIN_EMAIL }, type: "SALIDA_PREPARACION" },
         }),
         dishes: await client.dish.count({
           where: { name: { in: DEMO_DISHES.map((d) => d.name) } },
@@ -138,6 +148,11 @@ describe.skipIf(!status.reachable || status.hasDemo)(
         }),
         workLogs: await client.workLog.count({
           where: { employee: { fullName: { in: DEMO_EMPLOYEES.map((e) => e.fullName) } } },
+        }),
+        // Ventas de la demo (solo se siembran en una base sin órdenes): reejecutar no las duplica.
+        orders: await client.order.count({ where: { createdBy: { email: env.SEED_ADMIN_EMAIL } } }),
+        invoices: await client.invoice.count({
+          where: { createdBy: { email: env.SEED_ADMIN_EMAIL } },
         }),
         expenses: await client.fixedExpense.count({
           where: { description: { in: DEMO_FIXED_EXPENSES.map((e) => e.description) } },
@@ -155,7 +170,13 @@ describe.skipIf(!status.reachable || status.hasDemo)(
       });
       const afterFirst = await count();
       expect(afterFirst.purchases).toBe(first.purchases);
+      // Cada compra deja su ENTRADA (BR-20).
       expect(afterFirst.movements).toBe(first.purchases);
+      // Si hay ventas sembradas, todas se facturaron (salvo las 2 abiertas de hoy) y cada línea salió de inventario.
+      if (afterFirst.orders > 0) {
+        expect(afterFirst.invoices).toBeGreaterThan(0);
+        expect(afterFirst.salidas).toBeGreaterThan(0);
+      }
       // BR-22, BR-23: la demo arranca con alertas (camarón en su mínimo y platos bajo margen).
       expect(afterFirst.alerts).toBeGreaterThan(0);
 
