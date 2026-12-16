@@ -57,6 +57,7 @@ Una **entrega** (S0 a S4) está terminada cuando todas sus tareas cumplen la DoD
 | AC-S1-08 | Cambiar una merma o una receta también recalcula los platos afectados (BR-15). |
 | AC-S1-09 | No se puede borrar un ingrediente en uso; se desactiva (`409` si se intenta borrar) (BR-45). |
 | AC-S1-10 | La lista de platos se puede ordenar por margen y resalta los que están bajo el mínimo. |
+| AC-S1-11 | Registrar una compra de un ingrediente desactivado responde `409`; tras reactivarlo, la compra se acepta (BR-45). |
 
 ### S2: inventario y alertas
 

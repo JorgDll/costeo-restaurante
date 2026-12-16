@@ -135,7 +135,7 @@ Un `minMarginPct` de `"100"` responde `400 VALIDATION_ERROR` con `details: [{ "p
 | PATCH | `/ingredients/:id` | A I | Editar (el costo derivado se recalcula en la consulta, BR-14/BR-15) o desactivar. La unidad base no se edita; la familia de `defaultPurchaseUnit` se comprueba contra ella (`400`, BR-04) | ✅ |
 | DELETE | `/ingredients/:id` | A I | Borrar; en uso (receta, compras, movimientos o alertas) → `409` y se desactiva en su lugar (BR-45); sin uso → `204` | ✅ |
 | GET | `/ingredients/:id/purchases` | A I | Historial de precios (BR-07), de la compra más reciente, paginado | ✅ |
-| POST | `/ingredients/:id/purchases` | A I | Registrar una compra: actualiza el costo vigente y el stock, y reevalúa las alertas (O2) | ✅ |
+| POST | `/ingredients/:id/purchases` | A I | Registrar una compra: actualiza el costo vigente y el stock, y reevalúa las alertas (O2). Ingrediente desactivado → `409` (BR-45) | 📝 |
 
 Notas:
 

@@ -13,6 +13,7 @@
 - Plantillas de GitHub: issue de feedback para agentes y PR.
 
 ### Cambiado
+- BR-45: un ingrediente desactivado no recibe compras (`409`); hay que reactivarlo antes (AC-S1-11).
 - BR-42: la fila de platos se divide en "Costo de platos" (INVENTARIO lee) y "Precio de venta, margen y ganancia bruta" (INVENTARIO sin acceso), coherente con AC-AUTH-04.
 - BR-45: los usuarios se desactivan, no se borran, y un ADMIN no puede desactivarse ni quitarse el rol a sí mismo (`409`).
 - BR-21b: el stock nunca puede ser negativo; pasar a cocina, la merma o el ajuste se rechazan si no alcanza. Se elimina la alerta `STOCK_NEGATIVO`; las pérdidas se mantienen aparte del costo operativo.

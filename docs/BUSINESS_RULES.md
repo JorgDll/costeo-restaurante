@@ -148,7 +148,7 @@
 
 | ID | Regla | Estado |
 |----|-------|--------|
-| **BR-45** | Un ingrediente usado en alguna receta o con movimientos no se elimina: se **desactiva**. Lo mismo un plato con ventas y un empleado con horas. Los usuarios tampoco se borran: se desactivan; un ADMIN **no puede desactivarse ni quitarse el rol ADMIN a sí mismo** (`409`), para que el sistema nunca quede sin administrador por accidente. | ✅ |
+| **BR-45** | Un ingrediente usado en alguna receta o con movimientos no se elimina: se **desactiva**. Lo mismo un plato con ventas y un empleado con horas. Los usuarios tampoco se borran: se desactivan; un ADMIN **no puede desactivarse ni quitarse el rol ADMIN a sí mismo** (`409`), para que el sistema nunca quede sin administrador por accidente. Un ingrediente **desactivado** no recibe compras: `POST /ingredients/:id/purchases` responde `409` y hay que reactivarlo antes. | ✅ |
 | **BR-46** | Las demos y semillas usan un **restaurante ficticio**; nunca datos reales de personas ni de negocios. | ✅ |
 
 ---
