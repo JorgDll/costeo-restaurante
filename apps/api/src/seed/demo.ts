@@ -1,3 +1,4 @@
+import { toDecimal } from "../domain/costing";
 import type { DishRepository } from "../modules/dishes/repository";
 import type { IngredientRepository } from "../modules/ingredients/repository";
 import { createIngredient, registerPurchase } from "../modules/ingredients/service";
@@ -22,6 +23,8 @@ export interface DemoUserInput {
   password: string;
   fullName: string;
   role: "ADMIN" | "INVENTARIO" | "RRHH";
+  /** La contraseña la generó el bootstrap (no venía del entorno). */
+  generated?: boolean;
 }
 
 export interface DemoSeedDeps {
@@ -37,6 +40,8 @@ export interface DemoSeedOptions {
   users: readonly DemoUserInput[];
   /** Reloj inyectable para las pruebas. */
   now?: () => Date;
+  /** Se llama por cada usuario creado en esta corrida (no por los que ya existían). */
+  onUserCreated?: (user: DemoUserInput) => void;
 }
 
 export interface DemoSeedSummary {
@@ -93,7 +98,10 @@ export async function seedDemo(
   // Usuarios: uno por rol (BR-43). Las contraseñas vienen del entorno.
   for (const user of options.users) {
     const { created } = await ensureUser(deps.users, user);
-    if (created) summary.users += 1;
+    if (created) {
+      summary.users += 1;
+      options.onUserCreated?.(user);
+    }
   }
   const admin = await deps.users.findByEmail(
     (options.users.find((user) => user.role === "ADMIN")?.email ?? "").trim().toLowerCase(),
@@ -129,10 +137,22 @@ export async function seedDemo(
       existing.set(spec.name, id);
       summary.ingredients += 1;
     }
-    // Un ingrediente con historial ya está sembrado: no se le agregan compras.
+    // Reanudable: solo se registran las compras que faltan (se comparan por
+    // cantidad, unidad y precio, no por fecha, que cambia con el día de la
+    // corrida). Así una corrida interrumpida entre dos compras se completa.
     const history = await deps.ingredients.purchasesOf([id]);
-    if (history.length > 0) continue;
+    const pending = [...history];
     for (const purchase of spec.purchases) {
+      const index = pending.findIndex(
+        (done) =>
+          done.unit === purchase.unit &&
+          toDecimal(done.quantity).equals(toDecimal(purchase.quantity)) &&
+          toDecimal(done.totalPrice).equals(toDecimal(purchase.totalPrice)),
+      );
+      if (index >= 0) {
+        pending.splice(index, 1);
+        continue;
+      }
       await registerPurchase(deps.ingredients, undefined, id, admin.id, {
         purchasedAt: daysAgo(now, purchase.daysAgo),
         quantity: purchase.quantity,
@@ -146,9 +166,12 @@ export async function seedDemo(
 
   // Platos con receta. Uno ya existente se respeta tal cual.
   const dishes = await deps.dishes.list({});
-  const dishNames = new Set(dishes.map((dish) => dish.name));
+  const dishesByName = new Map(dishes.map((dish) => [dish.name, dish]));
   for (const spec of DEMO_DISHES) {
-    if (dishNames.has(spec.name)) continue;
+    const found = dishesByName.get(spec.name);
+    // Un plato con receta se respeta tal cual; uno sin líneas (corrida
+    // interrumpida entre crear y reemplazar la receta) se completa.
+    if (found !== undefined && found.recipe.length > 0) continue;
     const lines = spec.recipe.map((line) => {
       const ingredientId = existing.get(line.ingredient);
       if (ingredientId === undefined) {
@@ -156,12 +179,14 @@ export async function seedDemo(
       }
       return { ingredientId, netQuantityBase: line.netQuantityBase };
     });
-    const dish = await deps.dishes.create({
-      name: spec.name,
-      category: spec.category,
-      salePrice: spec.salePrice,
-      active: true,
-    });
+    const dish =
+      found ??
+      (await deps.dishes.create({
+        name: spec.name,
+        category: spec.category,
+        salePrice: spec.salePrice,
+        active: true,
+      }));
     await deps.dishes.replaceRecipe(dish.id, lines);
     summary.dishes += 1;
   }
