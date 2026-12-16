@@ -30,3 +30,13 @@ describe("meses de calendario", () => {
     expect(monthStart("2026-12")).toBe("2026-12-01");
   });
 });
+
+describe("monthEnd", () => {
+  it("devuelve el último día del mes, también en febrero bisiesto", async () => {
+    const { monthEnd } = await import("./months");
+    expect(monthEnd("2026-12")).toBe("2026-12-31");
+    expect(monthEnd("2026-02")).toBe("2026-02-28");
+    expect(monthEnd("2028-02")).toBe("2028-02-29");
+    expect(() => monthEnd("2026-13")).toThrow(RangeError);
+  });
+});

@@ -126,6 +126,46 @@ export function apiSend<T>(
   return request<T>(path, { method, body: JSON.stringify(body) });
 }
 
+/**
+ * Descarga un archivo (xlsx, pdf) con la sesión actual y lo entrega al navegador.
+ * El nombre sale de `Content-Disposition`; los errores de la API se lanzan igual que en `request`.
+ */
+export async function apiDownload(path: string): Promise<void> {
+  const headers = new Headers();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, { headers });
+  } catch {
+    throw new ApiRequestError("NETWORK_ERROR", "Error de conexión.", 0);
+  }
+  if (response.status === 401) {
+    clearToken();
+    for (const cb of unauthorizedCallbacks) cb();
+    throw new ApiRequestError("UNAUTHENTICATED", "Sesión expirada.", 401);
+  }
+  if (!response.ok) {
+    let error: ApiError = { code: "INTERNAL", message: "No se pudo generar el archivo." };
+    try {
+      const body = await response.json();
+      if (body.error) error = body.error;
+    } catch {
+      // Sin cuerpo JSON
+    }
+    throw new ApiRequestError(error.code, error.message, response.status, error.details);
+  }
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? "reporte";
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 export function apiDelete(path: string): Promise<void> {
   return request<void>(path, { method: "DELETE" });
 }

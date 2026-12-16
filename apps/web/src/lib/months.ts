@@ -38,3 +38,11 @@ export function formatMonth(month: string): string {
 export function monthStart(month: string): string {
   return `${month}-01`;
 }
+
+/** Último día de un mes: "2026-02" → "2026-02-28". */
+export function monthEnd(month: string): string {
+  const match = MONTH.exec(month);
+  if (!match) throw new RangeError(`Mes inválido: "${month}"`);
+  const last = new Date(Date.UTC(Number(match[1]), Number(match[2]), 0)).getUTCDate();
+  return `${month}-${String(last).padStart(2, "0")}`;
+}

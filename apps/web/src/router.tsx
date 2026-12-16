@@ -18,10 +18,11 @@ import { KitchenPage } from "./features/orders/KitchenPage";
 import { AddLinesPage, NewOrderPage } from "./features/orders/NewOrderPage";
 import { OrderDetailPage } from "./features/orders/OrderDetailPage";
 import { OrdersPage } from "./features/orders/OrdersPage";
+import { DashboardPage } from "./features/reports/DashboardPage";
 import { useAuth } from "./lib/auth";
 import { defaultRouteForRole } from "./lib/navigation";
 import LoginPage from "./routes/LoginPage";
-import { DashboardPage, SettingsPage } from "./routes/pages";
+import { SettingsPage } from "./routes/pages";
 
 /**
  * Redirige a la primera ruta legible del rol del usuario.
