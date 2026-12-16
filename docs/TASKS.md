@@ -39,7 +39,7 @@
 | `exportacion` | S4 | M | `opencode-go/glm-5.3` | reportes | 🟡 | Excel (ExcelJS) y PDF (PDFKit), prueba de totales |
 | `deploy-fedora` | Infra | M | Claude Code · Sonnet 5.5 | contenedor | 🟡 | Quadlet en red `apps`, rol/BD `costeo` en Postgres, `.env` con SMTP de Stalwart (ver ARCHITECTURE §6), proxy `https://costeo.home.tessdra.com` en NPM con el certificado comodín `*.home.tessdra.com` existente, monitor en Uptime Kuma y tarjeta en Homepage. Stalwart y el webmail ya están instalados. Requiere SSH: lo supervisa Jorge. Variable `TRUST_PROXY` (Express `trust proxy`) para que el límite de login cuente la IP real detrás de NPM |
 | `diagramas-finales` | Entrega | B | coordinador | todas | 🟨 | Exportar los Mermaid a PNG y actualizarlos si hubo cambios. Exportados a `docs/diagrams/arquitectura-{aplicacion,homelab}.png` |
-| `presentacion` | Entrega | M | coordinador | todas | 🟡 | ≤ 5 láminas: arquitectura original + final, specs, AI log, README, demo |
+| `presentacion` | Entrega | M | coordinador | todas | 🔵 | Borrador en `docs/presentacion/costeo-presentacion.pptx` (5 láminas con notas) y versión web; falta revisión de Jorge |
 | `evidencias` | Entrega | B | coordinador | reportes | 🟡 | Hoja de cálculo manual O3, capturas, cronometraje O1 |
 
 ## Hecho
