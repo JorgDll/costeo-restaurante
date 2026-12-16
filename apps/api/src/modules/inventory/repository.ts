@@ -40,12 +40,29 @@ export interface NewMovement {
   createdById: string;
 }
 
+/**
+ * Transacción en curso que `recordMovements` presta a `withinTransaction`.
+ * En PostgreSQL trae el cliente transaccional de Prisma; en el repositorio
+ * en memoria va vacía (allí cada operación ya es atómica).
+ */
+export interface TransactionContext {
+  readonly prisma?: Prisma.TransactionClient;
+}
+
 export interface RecordOptions {
   /**
    * Los movimientos manuales no admiten un ingrediente desactivado (BR-45);
    * la salida por preparación de una orden sí podría necesitarlo.
    */
   requireActive: boolean;
+  /**
+   * Escritura extra en la **misma** transacción, después de comprobar el
+   * stock (BR-21b) y de guardar los movimientos y antes del commit. Si lanza,
+   * se revierte todo: ni movimientos ni lo que hizo. Lo usan las órdenes para
+   * pasar la línea a `EN_COCINA` junto con su `SALIDA_PREPARACION` (BR-21,
+   * AC-S4-03).
+   */
+  withinTransaction?: (tx: TransactionContext) => Promise<void>;
 }
 
 /** Un ingrediente que no alcanza (BR-21b). */
@@ -281,9 +298,13 @@ export function createPrismaInventoryRepository(
         // solicitud simultánea espera aquí hasta el commit de la anterior y
         // ve su saldo ya actualizado. READ COMMITTED: cada consulta nueva
         // toma una instantánea nueva, así que la suma ve ese commit.
-        const locked = await tx.$queryRaw<
-          { id: string; name: string; base_unit: BaseUnit; active: boolean }[]
-        >`
+        // Sin movimientos (solo `withinTransaction`) no hay filas que bloquear.
+        const locked =
+          ids.length === 0
+            ? []
+            : await tx.$queryRaw<
+                { id: string; name: string; base_unit: BaseUnit; active: boolean }[]
+              >`
           SELECT "id", "name", "base_unit", "active" FROM "ingredients"
           WHERE "id" IN (${Prisma.join(ids)})
           ORDER BY "id"
@@ -357,6 +378,9 @@ export function createPrismaInventoryRepository(
           });
           created.push(toMovementRecord(row));
         }
+        // Lo que deba cambiar junto con los movimientos (p. ej. la línea de
+        // orden que pasa a EN_COCINA): si lanza, Prisma revierte todo.
+        await options.withinTransaction?.({ prisma: tx });
         return { movements: created, changes };
       });
     },

@@ -154,8 +154,11 @@ export async function recordStockMovements(
   entries: readonly NewMovement[],
   options: RecordOptions,
 ): Promise<RecordResult & { alertsTriggered: unknown[] }> {
-  // Sin movimientos no hay nada que bloquear ni guardar (evita un `IN ()` en la BD).
-  if (entries.length === 0) return { movements: [], changes: [], alertsTriggered: [] };
+  // Sin movimientos no hay nada que bloquear ni guardar, salvo que el
+  // llamador necesite su escritura transaccional igualmente.
+  if (entries.length === 0 && options.withinTransaction === undefined) {
+    return { movements: [], changes: [], alertsTriggered: [] };
+  }
 
   // Validación y redondeo a 3 decimales ANTES de agregar y comparar: BR-21b se
   // decide con el mismo valor que se guarda (numeric(12,3)).
