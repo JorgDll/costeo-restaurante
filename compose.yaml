@@ -55,7 +55,7 @@ services:
       # pública por defecto, y en producción se rechazan las de ejemplo (BR-44).
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@demo.local}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
-      # Demo: con SEED_DEMO=true el contenedor siembra "Fonda La Tinaja Demo"
+      # Demo: con SEED_DEMO=true el contenedor siembra "Taberna El Olivar Demo"
       # al arrancar (idempotente), con usuarios ADMIN, INVENTARIO y RRHH. En el
       # despliegue real: SEED_DEMO=false y contraseñas propias.
       SEED_DEMO: ${SEED_DEMO:-false}

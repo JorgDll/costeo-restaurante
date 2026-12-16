@@ -47,8 +47,8 @@ app lo rechaza en producción (BR-44).
 
 - App: http://localhost:3006
 - **Datos de la demo:** con `SEED_DEMO=true` (así viene en `.env.example`) el contenedor siembra
-  al arrancar el restaurante ficticio **"Fonda La Tinaja Demo"**: 24 ingredientes con compras recientes
-  en USD, 13 platos con receta (dos bajo el margen mínimo y uno con costo incompleto), 6 empleados
+  al arrancar el restaurante ficticio **"Taberna El Olivar Demo"**: 33 ingredientes con compras recientes
+  en USD, 13 platos de tapas con receta (dos bajo el margen mínimo y uno con costo incompleto), 6 empleados
   y los gastos fijos del local. Es idempotente: reiniciar no duplica nada.
 - **Con quién entrar:** `admin@demo.local` (ADMIN, ve todo), `inventario@demo.local` e
   `rrhh@demo.local` (para mostrar los permisos por rol, BR-41). Los correos se cambian con
@@ -99,7 +99,7 @@ Requisitos: Node 24, pnpm 10 y un PostgreSQL 18 (el de `docker compose up -d db`
 cp .env.example .env              # valores ficticios de desarrollo
 pnpm install                      # también activa el hook de commits
 pnpm --filter api prisma migrate deploy   # aplica las migraciones
-pnpm --filter api db:seed         # siembra la demo "Fonda La Tinaja" (idempotente)
+pnpm --filter api db:seed         # siembra la demo "Taberna El Olivar" (idempotente)
 pnpm dev                          # API :3000 · web :5173
 pnpm test                         # pnpm test:coverage para el informe del dominio
 pnpm lint && pnpm typecheck

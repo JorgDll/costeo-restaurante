@@ -8,7 +8,7 @@
 #   en el homelab PostgreSQL puede tardar un poco más que la app.
 # - Después de migrar, `dist/bootstrap.js` (compilado con esbuild: la imagen no
 #   lleva tsx) crea el primer ADMIN (SEED_ADMIN_EMAIL; sin SEED_ADMIN_PASSWORD
-#   genera una contraseña y la muestra una sola vez en el log) si no existe, y siembra la demo "Fonda La Tinaja Demo" solo si SEED_DEMO=true
+#   genera una contraseña y la muestra una sola vez en el log) si no existe, y siembra la demo "Taberna El Olivar Demo" solo si SEED_DEMO=true
 #   (datos ficticios, BR-46). Ambos pasos son idempotentes. Si fallan, la API
 #   arranca igual y el error queda en el log.
 set -e

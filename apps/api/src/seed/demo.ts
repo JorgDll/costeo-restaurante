@@ -9,7 +9,7 @@ import { DEMO_DISHES, DEMO_EMPLOYEES, DEMO_FIXED_EXPENSES, DEMO_INGREDIENTS } fr
 import type { DemoPayrollRepository } from "./payroll";
 
 /**
- * Semilla de la demo "Fonda La Tinaja Demo" (docs/DATABASE.md §7, BR-46).
+ * Semilla de la demo "Taberna El Olivar Demo" (docs/DATABASE.md §7, BR-46).
  *
  * Trabaja sobre los repositorios y servicios de la API, no sobre Prisma: las
  * compras pasan por `registerPurchase`, así el costo por unidad base (BR-05) y

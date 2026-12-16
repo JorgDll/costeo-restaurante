@@ -199,7 +199,7 @@ export async function seedDemoOnDatabase(
     );
   }
   log(
-    `Demo "Fonda La Tinaja": ${summary.users} usuarios, ${summary.ingredients} ingredientes, ` +
+    `Demo "Taberna El Olivar": ${summary.users} usuarios, ${summary.ingredients} ingredientes, ` +
       `${summary.purchases} compras, ${summary.dishes} platos, ${summary.employees} empleados, ` +
       `${summary.workLogs} jornadas y ${summary.fixedExpenses} gastos fijos nuevos.`,
   );
