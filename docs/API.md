@@ -213,16 +213,38 @@ curl http://localhost:3006/api/v1/dishes/1a… -H "Authorization: Bearer $TOKEN"
 
 ### Inventario (S2)
 
+El stock es la suma de los movimientos en unidad base (BR-20). Las entradas las crean las compras y las salidas por preparación son automáticas al pasar a "En cocina" (BR-21): los movimientos manuales son solo `SALIDA_MERMA` y `AJUSTE`.
+
 | Método | Ruta | Rol | Descripción | Estado |
 |--------|------|-----|-------------|--------|
-| GET | `/inventory` | A I | Stock actual por ingrediente y estado frente al mínimo | 📝 |
-| GET | `/inventory/:ingredientId/movements` | A I | Kardex | 📝 |
-| POST | `/inventory/movements` | A I | Registrar `SALIDA_MERMA` o `AJUSTE` (con `reason`). Las entradas van por las compras y las salidas por preparación son automáticas al pasar a "En cocina" (BR-21). Si dejaría el stock en negativo → `422` `BR-21b` | 📝 |
+| GET | `/inventory?status=&q=&includeInactive=&page=&pageSize=` | A I | Stock actual por ingrediente (orden por nombre) con `minStock` y `status`: `SIN_STOCK` (stock 0), `BAJO` (stock ≤ mínimo, BR-23) u `OK`. `status` filtra por estado, `q` busca por nombre y por defecto solo salen los activos (`includeInactive=true` incluye los desactivados). La respuesta añade `summary` (`ok`, `low`, `empty`) calculado sin el filtro `status` | ✅ |
+| GET | `/inventory/:ingredientId/movements?page=&pageSize=` | A I | Kardex paginado, del más reciente al más antiguo, con `balanceAfter` (saldo tras cada movimiento). `404` si el ingrediente no existe | ✅ |
+| POST | `/inventory/movements` | A I | Registrar `SALIDA_MERMA` o `AJUSTE`. `201` con `{ movement, item, alertsTriggered }`. `400` si falta `reason` en un `AJUSTE` (BR-20), la cantidad es 0, la merma viene en negativo o la unidad no es de la familia del ingrediente (BR-04). `404` si el ingrediente no existe. `409` si está desactivado (BR-45). Si dejaría el stock en negativo → `422` `BR-21b` y no se guarda nada | ✅ |
+
+`quantity` es un string decimal (BR-02) en `unit` (por defecto la unidad base del ingrediente; el motor la convierte, BR-04). En `SALIDA_MERMA` se indica lo perdido en positivo y se guarda restando; en `AJUSTE` el signo manda (`+` sobra, `-` falta). `reason` es opcional en la merma (queda "Merma") y obligatorio en el ajuste. El saldo nunca baja de 0 (BR-21b): el servidor bloquea la fila del ingrediente dentro de la transacción, así que dos solicitudes simultáneas sobre el mismo ingrediente no pueden dejarlo en negativo.
 
 ```json
-// POST /inventory/movements
-{ "ingredientId": "77…", "type": "AJUSTE", "quantityBase": "-350", "reason": "Conteo físico del lunes" }
+// POST /inventory/movements  (AJUSTE: faltaban 350 g en el conteo)
+{ "ingredientId": "77…", "type": "AJUSTE", "quantity": "-350", "reason": "Conteo físico del lunes" }
+// POST /inventory/movements  (merma de 0.5 kg → se guardan -500 g)
+{ "ingredientId": "77…", "type": "SALIDA_MERMA", "quantity": "0.5", "unit": "KG", "reason": "Se echó a perder" }
+
+// 201
+{
+  "movement": { "id": "e1…", "ingredientId": "77…", "type": "AJUSTE", "quantityBase": "-350.000",
+                "balanceAfter": "650.000", "reason": "Conteo físico del lunes", "purchaseId": null,
+                "orderLineId": null, "createdById": "u1…", "occurredAt": "2026-12-08T19:01:40Z" },
+  "item": { "ingredientId": "77…", "name": "Cebolla", "category": "Verduras", "baseUnit": "G",
+            "active": true, "stock": "650.000", "minStock": "500.000", "status": "OK" },
+  "alertsTriggered": []
+}
+
+// 422 (BR-21b): pedir más de lo que hay no cambia nada
+{ "error": { "code": "BUSINESS_RULE", "message": "El stock no alcanza: el movimiento dejaría el inventario por debajo de 0 (BR-21b).",
+    "details": [{ "rule": "BR-21b", "ingredient": "Cebolla", "ingredientId": "77…", "required": "1500.000", "available": "1000.000", "unit": "G" }] } }
 ```
+
+Para quien implemente las órdenes: `recordStockMovements` (`apps/api/src/modules/inventory/service.ts`) registra varias salidas `SALIDA_PREPARACION` (con `orderLineId`) **todas o ninguna** y responde el mismo `422` `BR-21b`, con un elemento en `details` por cada ingrediente que falta.
 
 ### Alertas (S2)
 

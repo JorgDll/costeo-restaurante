@@ -6,6 +6,11 @@ import {
   createPrismaIngredientRepository,
   type IngredientRepository,
 } from "./modules/ingredients/repository";
+import type { InventoryEvents } from "./modules/inventory/events";
+import {
+  createPrismaInventoryRepository,
+  type InventoryRepository,
+} from "./modules/inventory/repository";
 import {
   createPrismaSettingsRepository,
   type SettingsRepository,
@@ -21,11 +26,14 @@ export interface AppDeps {
   settings: SettingsRepository;
   ingredients: IngredientRepository;
   dishes: DishRepository;
+  inventory: InventoryRepository;
   /**
    * Puntos de extensión opcionales del módulo de ingredientes: las tareas de
    * alertas (O2) lo engancha (los platos ya van incluidos en `createApp`) para reevaluar tras cada escritura.
    */
   ingredientEvents?: IngredientEvents;
+  /** Punto de extensión del inventario: `alertas` reevalúa el stock tras cada movimiento (BR-23). */
+  inventoryEvents?: InventoryEvents;
 }
 
 /** Repositorios reales sobre Prisma; el cliente se crea al primer uso. */
@@ -35,5 +43,6 @@ export function createPrismaDeps(env: Env): AppDeps {
     settings: createPrismaSettingsRepository(getPrisma, env.smtp.alertEmailTo),
     ingredients: createPrismaIngredientRepository(getPrisma),
     dishes: createPrismaDishRepository(getPrisma),
+    inventory: createPrismaInventoryRepository(getPrisma),
   };
 }

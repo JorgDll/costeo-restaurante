@@ -7,6 +7,7 @@ import {
   buildTestApp,
   createMemoryDishRepository,
   createMemoryIngredientRepository,
+  createMemoryInventoryRepository,
   createMemorySettingsRepository,
   createMemoryUserRepository,
 } from "./helpers/memory";
@@ -26,6 +27,7 @@ function buildAppConProxy(overrides: Record<string, string | undefined>, loginRa
     settings: createMemorySettingsRepository(),
     ingredients,
     dishes: createMemoryDishRepository(ingredients),
+    inventory: createMemoryInventoryRepository(ingredients),
   };
   return createApp(env, deps, { loginRateLimit: { limit: loginRateLimit, windowMs: 60_000 } });
 }

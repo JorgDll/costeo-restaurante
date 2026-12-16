@@ -13,6 +13,7 @@ import { createDishesRouter } from "./modules/dishes/router";
 import { healthRouter } from "./modules/health/router";
 import { mergeIngredientEvents } from "./modules/ingredients/events";
 import { createIngredientsRouter, createWasteReferencesRouter } from "./modules/ingredients/router";
+import { createInventoryRouter } from "./modules/inventory/router";
 import { createSettingsRouter } from "./modules/settings/router";
 import { createUsersRouter } from "./modules/users/router";
 import { mountStaticWeb } from "./server/static-web";
@@ -79,6 +80,14 @@ export function createApp(
       ingredients: deps.ingredients,
       // BR-15: los platos informan su costo recalculado; `alertas` se suma por `deps.ingredientEvents`.
       events: mergeIngredientEvents(createDishRecalculationEvents(dishDeps), deps.ingredientEvents),
+      requireAuth: authenticate,
+    }),
+  );
+  app.use(
+    "/api/v1/inventory",
+    createInventoryRouter({
+      inventory: deps.inventory,
+      events: deps.inventoryEvents,
       requireAuth: authenticate,
     }),
   );

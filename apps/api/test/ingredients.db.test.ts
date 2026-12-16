@@ -10,6 +10,7 @@ import type { AppDeps } from "../src/deps";
 import { hashPassword } from "../src/modules/auth/password";
 import { createPrismaDishRepository } from "../src/modules/dishes/repository";
 import { createPrismaIngredientRepository } from "../src/modules/ingredients/repository";
+import { createPrismaInventoryRepository } from "../src/modules/inventory/repository";
 import { createPrismaSettingsRepository } from "../src/modules/settings/repository";
 import { createPrismaUserRepository } from "../src/modules/users/repository";
 import { fakeEnv } from "./helpers/fakeEnv";
@@ -90,6 +91,7 @@ describe.skipIf(!dbReachable)("IT-DB-02: ingredientes contra PostgreSQL real", (
       settings: createPrismaSettingsRepository(() => client, env.smtp.alertEmailTo),
       ingredients: createPrismaIngredientRepository(() => client),
       dishes: createPrismaDishRepository(() => client),
+      inventory: createPrismaInventoryRepository(() => client),
     };
     app = createApp(env, deps, { loginRateLimit: false, serveWeb: false });
 

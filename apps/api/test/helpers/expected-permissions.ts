@@ -32,6 +32,9 @@ const endpointsIngredientes: Array<Pick<ExpectedCase, "method" | "path">> = [
   { method: "get", path: "/api/v1/ingredients/:id/purchases" },
   { method: "post", path: "/api/v1/ingredients/:id/purchases" },
   { method: "get", path: "/api/v1/waste-references" },
+  { method: "get", path: "/api/v1/inventory" },
+  { method: "get", path: "/api/v1/inventory/:id/movements" },
+  { method: "post", path: "/api/v1/inventory/movements" },
 ];
 
 /** Platos: leer el costo y editar la receta es de ADMIN e INVENTARIO; crear el plato y su precio, solo ADMIN (BR-42). */

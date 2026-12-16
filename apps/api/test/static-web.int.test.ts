@@ -9,6 +9,7 @@ import { fakeEnv } from "./helpers/fakeEnv";
 import {
   createMemoryDishRepository,
   createMemoryIngredientRepository,
+  createMemoryInventoryRepository,
   createMemorySettingsRepository,
   createMemoryUserRepository,
 } from "./helpers/memory";
@@ -45,6 +46,7 @@ function buildApp(overrides: Record<string, string | undefined> = {}) {
     settings: createMemorySettingsRepository(),
     ingredients,
     dishes: createMemoryDishRepository(ingredients),
+    inventory: createMemoryInventoryRepository(ingredients),
   };
   return createApp(env, deps, { loginRateLimit: false });
 }
@@ -97,6 +99,7 @@ describe("IT-INF-02: Express sirve el build de la web", () => {
       settings: createMemorySettingsRepository(),
       ingredients,
       dishes: createMemoryDishRepository(ingredients),
+      inventory: createMemoryInventoryRepository(ingredients),
     };
     const app = createApp(env, deps, { loginRateLimit: false });
     await request(app).get("/api/v1/health").expect(200);
