@@ -257,12 +257,42 @@ Para quien implemente las órdenes: `recordStockMovements` (`apps/api/src/module
 
 | Método | Ruta | Rol | Descripción | Estado |
 |--------|------|-----|-------------|--------|
-| GET / POST | `/employees` | A R | Listar y crear | 📝 |
-| GET / PATCH | `/employees/:id` | A R | Detalle, editar o desactivar | 📝 |
-| GET | `/employees/:id/work-logs?month=2026-12` | A R | Horas del mes | 📝 |
-| POST | `/employees/:id/work-logs` | A R | `{ "workDate": "2026-12-08", "hours": "8.5" }` (BR-27) | 📝 |
-| DELETE | `/work-logs/:id` | A R | Corregir un registro equivocado | 📝 |
-| GET | `/payroll?month=2026-12` | A R | Costo de personal por empleado y total (BR-28/29) | 📝 |
+| GET | `/employees` | A R | Lista paginada por nombre; filtros `active=true\|false` y `q` (nombre o cargo, sin tildes) | ✅ |
+| POST | `/employees` | A R | Crear. `payType` `FIJO` exige `monthlySalary` y `POR_HORA` exige `hourlyRate` (el otro monto se rechaza, BR-26) → `201` | ✅ |
+| GET | `/employees/:id` | A R | Detalle | ✅ |
+| PATCH | `/employees/:id` | A R | Editar o desactivar. El tipo de pago no se edita. No se borra: se desactiva (BR-45) | ✅ |
+| GET | `/employees/:id/work-logs?month=2026-12` | A R | Jornadas del mes (`month` obligatorio) con `totalHours` | ✅ |
+| POST | `/employees/:id/work-logs` | A R | `{ "workDate": "2026-12-08", "hours": "8.5" }` (BR-27) → `201` | ✅ |
+| DELETE | `/work-logs/:id` | A R | Corregir un registro equivocado → `204` | ✅ |
+| GET | `/payroll?month=2026-12` | A R | Costo de personal por empleado, cargas y total (BR-28/29; `month` obligatorio) | ✅ |
+
+Notas:
+
+- **Permisos (BR-42).** Todo el módulo exige `hr`: ADMIN y RRHH leen y escriben; INVENTARIO recibe `403`.
+- **Jornadas (BR-27, AC-S3-01).** `hours` es un decimal > 0 y ≤ 24 con hasta 3 decimales (`400`, `details[].path = "hours"`); una `workDate` posterior a hoy → `400` (`path = "workDate"`); un segundo registro del mismo empleado y día → `409`. "Hoy" es el día de calendario de **Panamá** (`America/Panama`), no el de UTC. Un empleado desactivado no recibe horas (`409`).
+- **Desactivar (BR-45).** `PATCH { "active": false }` sin `terminatedAt` fija la salida en **hoy** (o en el ingreso, si es posterior): los meses pasados no cambian y los siguientes ya no lo cuentan. `{ "active": true }` la borra. `terminatedAt` no puede ser anterior a `hiredAt` (`400`). Un empleado de salario fijo no acepta `hourlyRate` y uno por hora no acepta `monthlySalary` (`400`).
+- **Planilla (BR-28, BR-29).** Salario fijo = `monthlySalary × activeDays ÷ daysInMonth` (ingreso y salida cuentan como días activos); por hora = `hours × hourlyRate`. Sobre la planilla se aplican las cargas de `/settings` (por defecto CSS 13.25 %, seguro educativo 1.50 %, riesgo profesional 2.10 %). Solo aparecen los empleados con algún día en nómina o con horas ese mes; uno desactivado sin fecha de salida no suma su salario fijo. Todo se calcula con decimal exacto y se redondea a 2 decimales solo al serializar (BR-02), así que la suma de las cargas redondeadas puede diferir un centavo de `contributions.total`.
+
+```json
+// GET /payroll?month=2026-12  (caso de referencia AC-S3-02: planilla $5,600.00 → cargas $943.60 → total $6,543.60)
+{
+  "month": "2026-12", "daysInMonth": 31,
+  "employees": [
+    { "employeeId": "e1…", "fullName": "Marcela Ortega (demo)", "position": "Jefa de cocina", "payType": "FIJO",
+      "monthlySalary": "900.00", "hourlyRate": null, "activeDays": 31, "hours": "0.000", "cost": "900.00" },
+    { "employeeId": "e2…", "fullName": "Andrés Quintero (demo)", "position": "Mesero", "payType": "POR_HORA",
+      "monthlySalary": null, "hourlyRate": "3.25", "activeDays": 31, "hours": "80.000", "cost": "260.00" }
+  ],
+  "subtotal": "1160.00",
+  "contributions": {
+    "css": { "pct": "13.25", "amount": "153.70" },
+    "eduInsurance": { "pct": "1.50", "amount": "17.40" },
+    "occupationalRisk": { "pct": "2.10", "amount": "24.36" },
+    "total": "195.46"
+  },
+  "total": "1355.46"
+}
+```
 
 ### Gastos fijos (S3)
 

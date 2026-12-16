@@ -278,6 +278,16 @@ Rutas de S1: `/ingredients`, `/ingredients/:id` (detalle, compras e historial), 
 
 Rutas de S2: `/inventory` (lista) y `/inventory/:ingredientId` (detalle y kardex), visibles para ADMIN e INVENTARIO.
 
+### Agregados en S3 (RRHH y gastos fijos)
+
+| Pieza | Ubicación | Descripción |
+|-------|-----------|-------------|
+| `MonthSwitcher` | `components/MonthSwitcher.tsx` | Mes escrito ("diciembre de 2026") con flechas anterior/siguiente y tope en el mes en curso. Evita `<input type="month">`, que no existe en todos los navegadores de escritorio. |
+| Libreta de totales | `features/hr/hr.css` (`.ledger`) | Partes sumadas y total con raya simple y doble raya contable, como la cuenta del plato. La usa la planilla (planilla + CSS + seguro educativo + riesgo profesional) y, en Gastos fijos, el total del mes. |
+| `lib/months.ts` | `lib/months.ts` | `currentMonth`, `shiftMonth`, `formatMonth`: meses "AAAA-MM" como texto, sin corrimientos de zona. |
+
+Rutas de S3: `/employees` (lista, alta y filtros), `/employees/:id` (detalle, horas del mes y corrección de jornadas), `/payroll` (planilla del mes con su cuenta y el cálculo por empleado) y `/expenses` (gastos fijos y total del mes).
+
 ### Uso
 
 ```tsx
