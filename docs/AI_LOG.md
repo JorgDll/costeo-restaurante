@@ -15,6 +15,20 @@
 
 ---
 
+## 2026-12-15 · contenedor · OpenCode – MiniMax M3 · trabajador (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge pidió lanzar `contenedor` y `diseno-base`; cuando el sistema detuvo las shells por falta de memoria, pidió relanzarlos de uno en uno.
+
+**Respuesta del agente / plan propuesto:**
+- Imagen única (Express sirve el build de la web), `compose.yaml` de contingencia con Postgres 18 y Mailpit, `TRUST_PROXY` para el límite de login detrás de NPM, y un job de CI que construye la imagen porque en la PC no había daemon de Docker.
+- No hizo falta relanzar: los trabajadores corren dentro del servicio `opencode serve`, así que siguieron y terminaron aunque se cortaron las shells que los lanzaron.
+
+**Resultado:**
+- Primera entrega: el job de la imagen falló (faltaba `tsconfig.base.json` en la etapa de build y OpenSSL para Prisma). El revisor encontró además una bandera `ALLOW_EXAMPLE_JWT_SECRET` que reabría el agujero cerrado en #3 y un job de CI que no llegaba a Postgres.
+- Issue #4: el mismo modelo quitó la bandera, exigió los secretos en el compose, publicó los puertos solo en 127.0.0.1, arregló el job (arranca, migra, responde `/health`, carga argon2, usuario no root), 404 para archivos inexistentes y endureció `TRUST_PROXY`. CI en verde y 290 pruebas locales. Issue cerrado, tarea 🟨.
+
+---
+
 ## 2026-12-15 · matriz-platos (BR-42 y BR-45) · OpenCode – DeepSeek V4.1 Flash (gratis) · trabajador (revisó Claude Code – Opus 5.5)
 
 **Mensaje recibido del usuario:** Jorge aprobó dividir la fila de platos de la matriz BR-42 y escribir en BR-45 que un ADMIN no puede desactivarse a sí mismo; pidió lanzar `contenedor` y `diseno-base`.
