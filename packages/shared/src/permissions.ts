@@ -18,8 +18,10 @@ export const PERMISSION_MATRIX = {
   ingredients_inventory: { ADMIN: "E", INVENTARIO: "E", RRHH: null },
   /** Recetas y platos (cantidades). */
   recipes: { ADMIN: "E", INVENTARIO: "E", RRHH: null },
-  /** Precio de venta, margen y costo de platos. */
-  dish_pricing: { ADMIN: "E", INVENTARIO: "L", RRHH: null },
+  /** Costo de platos (costo por plato y estado del costeo). */
+  dish_cost: { ADMIN: "E", INVENTARIO: "L", RRHH: null },
+  /** Precio de venta, margen y ganancia bruta de platos. */
+  sale_pricing: { ADMIN: "E", INVENTARIO: null, RRHH: null },
   /** Empleados, salarios y horas. */
   hr: { ADMIN: "E", INVENTARIO: null, RRHH: "E" },
   /** Gastos fijos. */
@@ -59,12 +61,13 @@ export function hasPermission(
 
 /**
  * AC-AUTH-04: precio de venta, margen y ganancia bruta solo para quien puede
- * editar el precio. INVENTARIO ve el costo del plato pero no estos campos.
+ * leer `sale_pricing`. INVENTARIO ve el costo del plato (`dish_cost`) pero no
+ * estos campos.
  */
 export const SALE_PRICING_FIELDS = ["salePrice", "margin", "grossProfit"] as const;
 
 export function canSeeSalePricing(role: Role): boolean {
-  return accessOf(role, "dish_pricing") === "E";
+  return hasPermission(role, "sale_pricing", "read");
 }
 
 /** Copia del objeto sin `salePrice`, `margin` ni `grossProfit` si el rol no los puede ver. */

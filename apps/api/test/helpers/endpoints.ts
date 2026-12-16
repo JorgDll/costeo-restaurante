@@ -27,7 +27,8 @@ export const PROTECTED_ENDPOINTS: ProtectedEndpoint[] = [
 export const PENDING_MODULES: PermissionModule[] = [
   "ingredients_inventory",
   "recipes",
-  "dish_pricing",
+  "dish_cost",
+  "sale_pricing",
   "hr",
   "fixed_expenses",
   "orders",
