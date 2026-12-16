@@ -1,0 +1,37 @@
+# Quadlet de producción: ~/.config/containers/systemd/costeo.container en srv-fedora.
+# Mismo patrón que n8n: red «apps», depende del PostgreSQL compartido y lee
+# sus secretos de ~/stacks/costeo/.env (permisos 600, nunca en el repo).
+# Guía completa: deploy/fedora/README.md.
+
+[Unit]
+Description=Costeo de platos (API + web)
+Wants=postgres.service stalwart.service
+After=postgres.service stalwart.service
+
+[Container]
+# La imagen se construye en la PC desde main y se carga con «podman load».
+Image=localhost/costeo:0.2.1
+ContainerName=costeo
+HostName=costeo
+Network=apps.network
+PublishPort=3006:3000
+EnvironmentFile=%h/stacks/costeo/.env
+Environment=TZ=America/Panama
+# Podman no hereda el HEALTHCHECK de una imagen cargada con «podman load»:
+# se declara aquí. Notify=healthy hace que systemd dé el servicio por
+# iniciado solo cuando /api/v1/health responde.
+HealthCmd=node -e "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+HealthInterval=30s
+HealthTimeout=5s
+HealthStartPeriod=60s
+HealthRetries=3
+Notify=healthy
+PodmanArgs=--memory=768m
+
+[Service]
+Restart=always
+# Primer arranque: migraciones y, con SEED_DEMO=true, la semilla (~35 s).
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target
