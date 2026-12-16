@@ -4,6 +4,11 @@
 
 ## [Sin publicar]
 
+### Cambiado
+
+- La demo ahora es "Taberna El Olivar Demo": tapas españolas ficticias con 13 platos, 33 ingredientes con precio y merma, 6 empleados, gastos fijos de zona turística y jornadas de noviembre y diciembre (`semilla-taberna`).
+- Diagramas de arquitectura rehechos en draw.io: versión final simplificada, que es la que se presenta, y versión detallada. Se retiran los PNG de Mermaid (`diagramas-finales`).
+
 ## [0.2.1] - 2026-12-16 · Formato de las alertas de stock
 
 ### Corregido

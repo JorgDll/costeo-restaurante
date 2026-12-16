@@ -15,6 +15,27 @@
 
 ---
 
+## 2026-12-16 · semilla-taberna + diagramas en draw.io · Claude Code – Sonnet 5.5 y Opus 5.5 (coordinador)
+
+**Mensaje recibido del usuario:** Jorge pidió dos cosas.
+- Cambiar la demo "Fonda La Tinaja" por un restaurante ficticio inspirado en la carta de un restaurante español que le gusta, con los ingredientes investigados.
+- Rehacer los diagramas en draw.io en lugar de Mermaid, más legibles, con una versión simplificada para presentar y una detallada.
+
+**Respuesta del agente / plan propuesto:**
+- **Demo:** "Taberna El Olivar Demo". El nombre y la marca del restaurante real no aparecen en ningún archivo (BR-46). Tiene 13 platos de tapas con recetas típicas, 33 ingredientes con precios de mayorista y la merma del catálogo, y conserva las señales de la demo: 2 platos bajo el margen, 1 con costo incompleto y 4 alertas.
+- **Diagramas:** los genera el coordinador en `.drawio` con el estilo del diagrama original y los exporta con draw.io Desktop.
+
+**Resultado:**
+- **Demo:** Sonnet ajustó la planilla de noviembre a pedido del coordinador.
+  - Noviembre cierra en +$9,409.50 y diciembre, a la fecha, en +$344.73.
+  - Las pruebas de la semilla corren contra PostgreSQL y el CI está en verde.
+- **Diagramas:** la exportación con una imagen de Docker la bloqueó el modo automático. Jorge instaló draw.io Desktop y con eso se exportaron.
+  - Se corrigieron cruces de flechas en la versión detallada.
+  - Se retiraron los PNG de Mermaid.
+  - La lámina 2 ahora muestra la versión simplificada.
+
+---
+
 ## 2026-12-16 · reportes + exportacion · Claude Code – Sonnet 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
 
 **Mensaje recibido del usuario:** Jorge pidió seguir trabajando sin esperar sus aprobaciones, salvo los PR. Con `facturacion` en `dev`, el coordinador lanzó las dos últimas tareas de S4 juntas, en dos etapas por el plazo de las 5:30 PM.
