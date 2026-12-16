@@ -16,6 +16,7 @@
 
 ### Cambiado
 
+- BR-34 y BR-36: no se factura con líneas `TOMADA`, una factura por orden; un plato desactivado tras cocina sí se factura (decisión del coordinador, pendiente de ratificar por Jorge).
 - BR-26: el tipo de pago de un empleado no se cambia después de crearlo (aprobado por Jorge).
 - BR-27: se aceptan horas dentro del período laboral aunque el empleado esté desactivado; fuera de ese período, `400` (aprobado por Jorge).
 - BR-30: un gasto fijo cuenta el mes completo si su vigencia toca algún día del mes (aprobado por Jorge).
