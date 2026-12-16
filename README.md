@@ -6,7 +6,7 @@ Aplicación web responsiva para que el dueño de un restaurante sepa **cuánto l
 
 > Proyecto final de Tópicos Especiales II, UTP, FISC, grupo 1GS-241 (II semestre 2026). Desarrollado con un equipo de agentes de IA: Claude Code como coordinador y OpenCode como trabajadores, bajo la dirección de Jorge.
 
-**Estado:** 🧱 concepción terminada (specs, flujo multiagente). Siguiente: scaffold (S0). Ver [docs/TASKS.md](docs/TASKS.md).
+**Estado:** ✅ entregas S0 a S4 completas (costeo, inventario, alertas, planilla, facturación y reportes) y desplegado en el homelab. Ver [docs/TASKS.md](docs/TASKS.md) y el [historial de cambios](docs/CHANGELOG.md).
 
 **CI:** GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) corre lint, typecheck, pruebas y `prisma migrate deploy` contra un PostgreSQL 18 real en **cada push a `dev`** y en **cada pull request** hacia `main` o `dev` (AC-INF-02).
 
@@ -27,8 +27,6 @@ Muchos restaurantes fijan precios por intuición: los precios de los ingrediente
 Node 24 + Express 5 + Prisma 7 + PostgreSQL 18 en el backend; React + Vite + Chart.js en el frontend; una sola imagen de contenedor. Producción en el homelab (srv-fedora, Podman/Quadlet) y contingencia con `docker compose` / `podman compose`. Diagramas detallados (la app y la app con el homelab) en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Levantar el proyecto
-
-> Contenedores: disponibles desde la tarea `contenedor` (S0). Desarrollo local: disponible desde `scaffold`.
 
 ### Opción A: contenedores (recomendada para la demo)
 
