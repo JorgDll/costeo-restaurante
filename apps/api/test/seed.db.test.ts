@@ -1,0 +1,170 @@
+import { randomUUID } from "node:crypto";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { PrismaClient } from "../generated/prisma/client";
+import { createPrismaDishRepository } from "../src/modules/dishes/repository";
+import { createPrismaIngredientRepository } from "../src/modules/ingredients/repository";
+import { createPrismaSettingsRepository } from "../src/modules/settings/repository";
+import {
+  DEMO_DISHES,
+  DEMO_EMPLOYEES,
+  DEMO_FIXED_EXPENSES,
+  DEMO_INGREDIENTS,
+} from "../src/seed/demo-data";
+import { bootstrapDatabase, seedDemoOnDatabase } from "../src/seed/run";
+import { expectCoherentDemo } from "./helpers/seed-checks";
+
+/**
+ * IT-DB-04: la semilla de la demo contra un PostgreSQL real (docs/TESTS.md).
+ * En el CI hay un PostgreSQL 18 con las migraciones aplicadas; sin BD
+ * alcanzable la suite se omite sola. Como la semilla usa nombres fijos
+ * ("Cebolla blanca", "Sancocho panameño"…), la suite también se omite si la
+ * base ya tiene datos de la demo: nunca los borra ni los pisa. Al terminar
+ * limpia lo que sembró.
+ */
+
+const DATABASE_URL = process.env.DATABASE_URL ?? "";
+
+async function probeDatabase(url: string): Promise<{ reachable: boolean; hasDemo: boolean }> {
+  try {
+    const client = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
+    try {
+      const probe = (async () => {
+        const found = await client.ingredient.count({
+          where: { name: { in: DEMO_INGREDIENTS.map((i) => i.name) } },
+        });
+        const dishes = await client.dish.count({
+          where: { name: { in: DEMO_DISHES.map((d) => d.name) } },
+        });
+        return { reachable: true, hasDemo: found + dishes > 0 };
+      })().catch(() => ({ reachable: false, hasDemo: false }));
+      const timeout = new Promise<{ reachable: boolean; hasDemo: boolean }>((resolve) => {
+        setTimeout(() => resolve({ reachable: false, hasDemo: false }), 5_000).unref();
+      });
+      return await Promise.race([probe, timeout]);
+    } finally {
+      await client.$disconnect();
+    }
+  } catch {
+    return { reachable: false, hasDemo: false };
+  }
+}
+
+const status =
+  DATABASE_URL === "" ? { reachable: false, hasDemo: false } : await probeDatabase(DATABASE_URL);
+
+describe.skipIf(!status.reachable || status.hasDemo)(
+  "IT-DB-04: semilla de la demo contra PostgreSQL real",
+  () => {
+    const RUN = randomUUID().slice(0, 8);
+    const env = {
+      SEED_ADMIN_EMAIL: `seed-admin-${RUN}@demo.local`,
+      SEED_ADMIN_PASSWORD: "AdminDemo1234",
+      SEED_INVENTARIO_EMAIL: `seed-inv-${RUN}@demo.local`,
+      SEED_INVENTARIO_PASSWORD: "InvDemo12345",
+      SEED_RRHH_EMAIL: `seed-rrhh-${RUN}@demo.local`,
+      SEED_RRHH_PASSWORD: "RrhhDemo12345",
+      ALERT_EMAIL_TO: "admin@demo.local",
+    };
+    let client: PrismaClient;
+    const noLog = () => undefined;
+
+    beforeAll(() => {
+      client = new PrismaClient({ adapter: new PrismaPg({ connectionString: DATABASE_URL }) });
+    });
+
+    afterAll(async () => {
+      if (client === undefined) return;
+      try {
+        const ingredients = { name: { in: DEMO_INGREDIENTS.map((i) => i.name) } };
+        const employees = { fullName: { in: DEMO_EMPLOYEES.map((e) => e.fullName) } };
+        await client.recipeItem.deleteMany({
+          where: { dish: { name: { in: DEMO_DISHES.map((d) => d.name) } } },
+        });
+        await client.dish.deleteMany({ where: { name: { in: DEMO_DISHES.map((d) => d.name) } } });
+        await client.inventoryMovement.deleteMany({ where: { ingredient: ingredients } });
+        await client.purchase.deleteMany({ where: { ingredient: ingredients } });
+        await client.ingredient.deleteMany({ where: ingredients });
+        await client.workLog.deleteMany({ where: { employee: employees } });
+        await client.employee.deleteMany({ where: employees });
+        await client.fixedExpense.deleteMany({
+          where: { description: { in: DEMO_FIXED_EXPENSES.map((e) => e.description) } },
+        });
+        await client.user.deleteMany({
+          where: {
+            email: { in: [env.SEED_ADMIN_EMAIL, env.SEED_INVENTARIO_EMAIL, env.SEED_RRHH_EMAIL] },
+          },
+        });
+      } finally {
+        await client.$disconnect();
+      }
+    });
+
+    it("siembra la demo, es idempotente y coherente (BR-05, BR-09, BR-20, BR-46)", async () => {
+      const first = await seedDemoOnDatabase(() => client, env, noLog);
+      expect(first.users).toBe(3);
+      expect(first.ingredients).toBe(DEMO_INGREDIENTS.length);
+      expect(first.dishes).toBe(DEMO_DISHES.length);
+      expect(first.employees).toBe(DEMO_EMPLOYEES.length);
+      expect(first.fixedExpenses).toBe(DEMO_FIXED_EXPENSES.length);
+
+      const count = async () => ({
+        ingredients: await client.ingredient.count({
+          where: { name: { in: DEMO_INGREDIENTS.map((i) => i.name) } },
+        }),
+        purchases: await client.purchase.count({
+          where: { createdBy: { email: env.SEED_ADMIN_EMAIL } },
+        }),
+        movements: await client.inventoryMovement.count({
+          where: { createdBy: { email: env.SEED_ADMIN_EMAIL } },
+        }),
+        dishes: await client.dish.count({
+          where: { name: { in: DEMO_DISHES.map((d) => d.name) } },
+        }),
+        recipeItems: await client.recipeItem.count({
+          where: { dish: { name: { in: DEMO_DISHES.map((d) => d.name) } } },
+        }),
+        employees: await client.employee.count({
+          where: { fullName: { in: DEMO_EMPLOYEES.map((e) => e.fullName) } },
+        }),
+        workLogs: await client.workLog.count({
+          where: { employee: { fullName: { in: DEMO_EMPLOYEES.map((e) => e.fullName) } } },
+        }),
+        expenses: await client.fixedExpense.count({
+          where: { description: { in: DEMO_FIXED_EXPENSES.map((e) => e.description) } },
+        }),
+      });
+      const afterFirst = await count();
+      expect(afterFirst.purchases).toBe(first.purchases);
+      expect(afterFirst.movements).toBe(first.purchases);
+
+      const second = await seedDemoOnDatabase(() => client, env, noLog);
+      expect(second).toEqual({
+        users: 0,
+        ingredients: 0,
+        purchases: 0,
+        dishes: 0,
+        employees: 0,
+        workLogs: 0,
+        fixedExpenses: 0,
+      });
+      expect(await count()).toEqual(afterFirst);
+
+      await expectCoherentDemo({
+        ingredients: createPrismaIngredientRepository(() => client),
+        dishes: createPrismaDishRepository(() => client),
+        settings: createPrismaSettingsRepository(() => client, env.ALERT_EMAIL_TO),
+      });
+    });
+
+    it("el arranque del contenedor con SEED_DEMO=false solo asegura el administrador", async () => {
+      const logs: string[] = [];
+      await bootstrapDatabase(
+        () => client,
+        { ...env, SEED_DEMO: "false" },
+        (m) => logs.push(m),
+      );
+      expect(logs.join(" ")).toMatch(/ya existe/);
+    });
+  },
+);
