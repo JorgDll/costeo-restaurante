@@ -53,6 +53,14 @@ services:
       # obligatoria: sin valor por defecto (BR-44).
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@demo.local}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?define SEED_ADMIN_PASSWORD en .env}
+      # Demo: con SEED_DEMO=true el contenedor siembra "Fonda La Tinaja Demo"
+      # al arrancar (idempotente). Los usuarios INVENTARIO y RRHH se crean solo
+      # si defines su contraseña en .env (BR-44, BR-46).
+      SEED_DEMO: ${SEED_DEMO:-false}
+      SEED_INVENTARIO_EMAIL: ${SEED_INVENTARIO_EMAIL:-inventario@demo.local}
+      SEED_INVENTARIO_PASSWORD: ${SEED_INVENTARIO_PASSWORD:-}
+      SEED_RRHH_EMAIL: ${SEED_RRHH_EMAIL:-rrhh@demo.local}
+      SEED_RRHH_PASSWORD: ${SEED_RRHH_PASSWORD:-}
       # Ruta del build de la SPA dentro de la imagen.
       WEB_DIST_PATH: /app/apps/web/dist
     depends_on:
