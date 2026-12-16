@@ -11,6 +11,11 @@
 #   build    → genera el cliente de Prisma y compila la API y la web.
 #   prod-deps→ reinstala solo las dependencias de producción.
 #   runtime  → imagen final: usuario sin privilegios y script de entrada.
+#
+# OpenSSL: Prisma lo necesita para detectar la versión de libssl (avisa
+# "failed to detect the libssl/openssl version" si no lo encuentra) y el
+# motor de migraciones lo usa al arrancar. Se instala en las etapas que
+# ejecutan Prisma.
 
 # ---------------------------------------------------------------------------
 # Etapa 1: dependencias (con las de desarrollo, para poder compilar).
@@ -22,6 +27,12 @@ ENV PATH=$PNPM_HOME:$PATH
 ENV CI=true
 
 WORKDIR /app
+
+# OpenSSL: el postinstall de @prisma/engines lo busca para detectar la versión
+# de libssl. Sin él, Prisma avisa y puede fallar al detectar el motor.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssl \
+    && rm -rf /var/lib/apt/lists/*
 
 # pnpm por corepack, con la versión fijada en package.json (packageManager).
 RUN corepack enable && corepack prepare pnpm@10.15.0 --activate
@@ -48,6 +59,11 @@ ENV CI=true
 
 WORKDIR /app
 
+# OpenSSL: `prisma generate` lo necesita para detectar la versión de libssl.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssl \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN corepack enable && corepack prepare pnpm@10.15.0 --activate
 
 COPY --from=deps /app/node_modules ./node_modules
@@ -56,6 +72,9 @@ COPY --from=deps /app/apps/web/node_modules ./apps/web/node_modules
 COPY --from=deps /app/packages/shared/node_modules ./packages/shared/node_modules
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# Los tres paquetes extienden `tsconfig.base.json`: sin este fichero, Prisma
+# y TypeScript no encuentran la configuración base (refs #4).
+COPY tsconfig.base.json ./
 COPY apps/api ./apps/api
 COPY apps/web ./apps/web
 COPY packages/shared ./packages/shared
@@ -77,6 +96,12 @@ ENV PATH=$PNPM_HOME:$PATH
 ENV CI=true
 
 WORKDIR /app
+
+# OpenSSL: el postinstall de @prisma/engines lo busca para detectar la versión
+# de libssl del motor de migraciones.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssl \
+    && rm -rf /var/lib/apt/lists/*
 
 RUN corepack enable && corepack prepare pnpm@10.15.0 --activate
 
@@ -104,6 +129,14 @@ ENV WEB_DIST_PATH=/app/apps/web/dist
 
 WORKDIR /app
 
+# OpenSSL: el motor de Prisma (el que aplica las migraciones al arrancar)
+# lo necesita para detectar la versión de libssl. Sin él, Prisma avisa
+# "failed to detect the libssl/openssl version" y el motor elige un binario
+# que puede no funcionar en Debian bookworm (OpenSSL 3).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssl \
+    && rm -rf /var/lib/apt/lists/*
+
 # Dependencias de producción (con sus enlaces simbólicos dentro de
 # node_modules/.pnpm: se copian tal cual para no romperlos). El filtro
 # `api...` instala la API y el paquete compartido que usa.
@@ -114,7 +147,6 @@ COPY --from=prod-deps /app/packages/shared/node_modules ./packages/shared/node_m
 # Código y artefactos de build.
 COPY --from=build /app/apps/api/package.json ./apps/api/package.json
 COPY --from=build /app/apps/api/dist ./apps/api/dist
-COPY --from=build /app/apps/api/generated ./apps/api/generated
 COPY --from=build /app/apps/api/prisma ./apps/api/prisma
 COPY --from=build /app/apps/api/prisma.config.ts ./apps/api/prisma.config.ts
 COPY --from=build /app/apps/web/dist ./apps/web/dist
