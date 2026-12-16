@@ -15,6 +15,22 @@
 
 ---
 
+## 2026-12-16 · deploy-fedora, pruebas de la demo y cierre de la entrega · Claude Code – Opus 5.5 y Sonnet 5.5 (coordinador)
+
+**Mensaje recibido del usuario:** Jorge pidió tener la app accesible en el homelab, una contingencia en otra laptop, preparar los archivos de la entrega y encargarse de las pruebas necesarias para la demo.
+
+**Respuesta del agente / plan propuesto:**
+- Desplegar en srv-fedora con Quadlet y publicar en `https://costeo.home.tessdra.com`.
+- Levantar la contingencia con `docker compose`.
+- Probar en el homelab, contra la API, el flujo de la demo.
+
+**Resultado:**
+- App desplegada (PR #18) y README actualizado.
+- El correo de alertas no salía porque la contraseña SMTP de `alertas@` estaba vacía y luego era incorrecta; se corrigió y el servidor de correo aceptó el acceso.
+- Prueba de la demo: una compra más cara activó la alerta de margen y la app envió el correo; al volver al precio normal la alerta quedó resuelta. INVENTARIO no recibe precio ni margen y no accede a empleados.
+
+---
+
 ## 2026-12-16 · semilla-taberna + diagramas en draw.io · Claude Code – Sonnet 5.5 y Opus 5.5 (coordinador)
 
 **Mensaje recibido del usuario:** Jorge pidió dos cosas.
