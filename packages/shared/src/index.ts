@@ -6,6 +6,7 @@ export * from "./fixed-expenses";
 export * from "./hr";
 export * from "./ingredients";
 export * from "./inventory";
+export * from "./orders";
 export * from "./permissions";
 export * from "./roles";
 export * from "./settings";
