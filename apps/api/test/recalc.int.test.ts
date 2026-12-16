@@ -197,7 +197,12 @@ describe("IT-S1-02: la merma recalcula los platos afectados (AC-S1-08)", () => {
 
 describe("IT-S1-02: punto de extensión para las alertas (O2)", () => {
   it("un suscriptor externo se suma a los platos: ambos se ejecutan y sus resultados se combinan", async () => {
-    const alerta = { type: "MARGEN_BAJO" };
+    const alerta = {
+      id: "a-externa",
+      type: "MARGEN_BAJO" as const,
+      status: "ACTIVA" as const,
+      emailSent: false,
+    };
     const externo: IngredientEvents = {
       onPurchaseRegistered: vi.fn(async () => ({ alertsTriggered: [alerta] })),
       onIngredientUpdated: vi.fn(),

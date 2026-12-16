@@ -43,23 +43,41 @@ beforeEach(() => {
 
 describe("composeAlertEmail", () => {
   it("BR-25 el asunto nombra el tipo y el objeto y el cuerpo trae el mensaje", () => {
-    const { subject, text } = composeAlertEmail(alert);
+    const { subject, text } = composeAlertEmail([alert]);
     expect(subject).toBe("[Costeo] Stock bajo: Camarón");
     expect(text).toContain(alert.message);
     expect(text).toContain("2026-12-10T15:00:00.000Z");
-    expect(composeAlertEmail({ ...alert, type: "MARGEN_BAJO" }).subject).toContain("Margen bajo");
+    expect(composeAlertEmail([{ ...alert, type: "MARGEN_BAJO" }]).subject).toContain("Margen bajo");
+  });
+});
+
+describe("composeAlertEmail (resumen)", () => {
+  it("BR-25 varias alertas van en un solo correo con el conteo y cada mensaje", () => {
+    const { subject, text } = composeAlertEmail([
+      alert,
+      { ...alert, id: "a2", targetName: "Pulpo", message: "El stock de «Pulpo» bajó." },
+    ]);
+    expect(subject).toBe("[Costeo] 2 alertas nuevas");
+    expect(text).toContain(alert.message);
+    expect(text).toContain("«Pulpo»");
   });
 });
 
 describe("createSmtpNotifier", () => {
   it("BR-25 envía con el remitente y el destino configurados, sin autenticación si no hay usuario", async () => {
     const notifier = createSmtpNotifier(smtpOf());
-    await notifier.send({ to: "admin@demo.local", alert });
+    await notifier.send({ to: "admin@demo.local", alerts: [alert] });
 
     expect(createTransport).toHaveBeenCalledTimes(1);
     const options = (createTransport.mock.calls as unknown as [Record<string, unknown>][])[0]?.[0];
     expect(options).toMatchObject({ host: "localhost", port: 1025, secure: false });
     expect(options).not.toHaveProperty("auth");
+    // Tiempos de espera cortos: el envío no debe quedar colgado.
+    expect(options).toMatchObject({
+      connectionTimeout: 3000,
+      greetingTimeout: 3000,
+      socketTimeout: 3000,
+    });
     expect(options).not.toHaveProperty("tls");
     expect(sendMail).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -79,7 +97,7 @@ describe("createSmtpNotifier", () => {
       SMTP_PASS: "clave-ficticia",
       SMTP_TLS_INSECURE: "true",
     });
-    await createSmtpNotifier(smtp).send({ to: "admin@demo.local", alert });
+    await createSmtpNotifier(smtp).send({ to: "admin@demo.local", alerts: [alert] });
     const options = (createTransport.mock.calls as unknown as [Record<string, unknown>][])[0]?.[0];
     expect(options).toMatchObject({
       host: "stalwart",
@@ -93,14 +111,14 @@ describe("createSmtpNotifier", () => {
   it("BR-25 si el servidor rechaza el correo, el error sube para que se registre", async () => {
     sendMail.mockRejectedValueOnce(new Error("connect ECONNREFUSED"));
     await expect(
-      createSmtpNotifier(smtpOf()).send({ to: "admin@demo.local", alert }),
+      createSmtpNotifier(smtpOf()).send({ to: "admin@demo.local", alerts: [alert] }),
     ).rejects.toThrow("ECONNREFUSED");
   });
 
   it("BR-25 sin SMTP_HOST el notificador es nulo y no abre ninguna conexión", async () => {
     const notifier = createSmtpNotifier({ ...smtpOf(), host: " " });
     expect(createTransport).not.toHaveBeenCalled();
-    await expect(notifier.send({ to: "admin@demo.local", alert })).rejects.toBeInstanceOf(
+    await expect(notifier.send({ to: "admin@demo.local", alerts: [alert] })).rejects.toBeInstanceOf(
       SmtpNotConfiguredError,
     );
   });
@@ -109,7 +127,7 @@ describe("createSmtpNotifier", () => {
 describe("createNullNotifier", () => {
   it("BR-25 falla siempre con SmtpNotConfiguredError", async () => {
     await expect(
-      createNullNotifier().send({ to: "admin@demo.local", alert }),
+      createNullNotifier().send({ to: "admin@demo.local", alerts: [alert] }),
     ).rejects.toMatchObject({ name: "SmtpNotConfiguredError" });
   });
 });

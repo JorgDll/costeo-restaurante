@@ -9,6 +9,7 @@ import { parseEnv } from "../src/config/env";
 import type { AppDeps } from "../src/deps";
 import { systemClock } from "../src/lib/clock";
 import { createPrismaAlertRepository } from "../src/modules/alerts/repository";
+import { flushAlertEmails } from "../src/modules/alerts/service";
 import { hashPassword } from "../src/modules/auth/password";
 import { createPrismaDishRepository } from "../src/modules/dishes/repository";
 import { createPrismaEmployeeRepository } from "../src/modules/employees/repository";
@@ -235,7 +236,9 @@ describe.skipIf(!dbReachable)("IT-DB-09: alertas contra PostgreSQL real", () => 
       .set(auth)
       .send({ purchasedAt: "2026-12-08", quantity: "5", unit: "KG", totalPrice: "50.00" })
       .expect(201);
-    const antes = notifier.sent.filter((mail) => mail.alert.ingredientId === id).length;
+    const antes = notifier.sent.filter((mail) =>
+      mail.alerts.some((alert) => alert.ingredientId === id),
+    ).length;
     expect(antes).toBe(0);
 
     // 8 mermas de 600 g sobre 5000 g: las que caben cruzan el mínimo a la vez.
@@ -249,9 +252,12 @@ describe.skipIf(!dbReachable)("IT-DB-09: alertas contra PostgreSQL real", () => 
     );
     expect(responses.every((res) => res.status === 201)).toBe(true);
 
+    await flushAlertEmails();
     expect(await activas({ ingredientId: id })).toBe(1);
     expect(await client.alert.count({ where: { ingredientId: id } })).toBe(1);
-    expect(notifier.sent.filter((mail) => mail.alert.ingredientId === id)).toHaveLength(1);
+    expect(
+      notifier.sent.filter((mail) => mail.alerts.some((alert) => alert.ingredientId === id)),
+    ).toHaveLength(1);
     const guardada = await client.alert.findFirstOrThrow({ where: { ingredientId: id } });
     expect(guardada.emailSent).toBe(true);
     // Exactamente una de las respuestas informa la alerta activada.
