@@ -35,12 +35,12 @@ Node 24 + Express 5 + Prisma 7 + PostgreSQL 18 en el backend; React + Vite + Cha
 ```bash
 cp .env.example .env                          # 1. copia la configuración
 openssl rand -base64 48                       # 2. genera un secreto JWT
-#    (edita .env y pega el secreto en JWT_SECRET; también pon una
-#     contraseña en POSTGRES_PASSWORD y SEED_ADMIN_PASSWORD)
+#    (edita .env: pega el secreto en JWT_SECRET y pon una contraseña en
+#     POSTGRES_PASSWORD; las SEED_*_PASSWORD déjalas vacías o pon las tuyas)
 docker compose up -d --build                  # 3. o: podman compose up -d --build
 ```
 
-El compose **exige** `JWT_SECRET`, `POSTGRES_PASSWORD` y `SEED_ADMIN_PASSWORD`:
+El compose **exige** `JWT_SECRET` y `POSTGRES_PASSWORD`:
 si falta alguno, se niega a arrancar y dice cuál. No hay secretos de ejemplo
 en el repo: el valor de `.env.example` solo vale para desarrollo local y la
 app lo rechaza en producción (BR-44).
@@ -50,10 +50,20 @@ app lo rechaza en producción (BR-44).
   al arrancar el restaurante ficticio **"Fonda La Tinaja Demo"**: 24 ingredientes con compras recientes
   en USD, 13 platos con receta (dos bajo el margen mínimo y uno con costo incompleto), 6 empleados
   y los gastos fijos del local. Es idempotente: reiniciar no duplica nada.
-- **Con quién entrar:** `admin@demo.local` (ADMIN, ve todo) con la contraseña que pusiste en
-  `SEED_ADMIN_PASSWORD`. Si defines `SEED_INVENTARIO_PASSWORD` y `SEED_RRHH_PASSWORD` también se crean
-  `inventario@demo.local` e `rrhh@demo.local` para mostrar los permisos por rol (BR-41). Los correos se
-  cambian con `SEED_*_EMAIL`. Las contraseñas nunca están en el repo (BR-44, BR-46).
+- **Con quién entrar:** `admin@demo.local` (ADMIN, ve todo), `inventario@demo.local` e
+  `rrhh@demo.local` (para mostrar los permisos por rol, BR-41). Los correos se cambian con
+  `SEED_*_EMAIL`. **Las contraseñas no están en el repo (BR-44, BR-46):** si dejas vacías las
+  `SEED_*_PASSWORD` (como viene en `.env.example`), el primer arranque genera una aleatoria por usuario y
+  la muestra **una sola vez** en el log: `docker compose logs app | grep "contraseña generada"`. También
+  puedes definir las tuyas (mínimo 8 caracteres).
+- Cambiar `SEED_*_PASSWORD` después del primer arranque **no cambia** la contraseña de un usuario que
+  ya existe; para empezar de cero baja el volumen: `docker compose down -v`.
+- Las fechas de las compras y de las jornadas se fijan al sembrar (hace 28 y 6 días, mes en curso):
+  para la demo, siembra el mismo día o reinicia el volumen.
+- **Despliegue real:** `SEED_DEMO=false` y contraseñas propias. Con `NODE_ENV=production` la app
+  rechaza las contraseñas de ejemplo y no arranca.
+- Arranca **una sola réplica** del contenedor: las compras de la semilla no tienen clave natural
+  única, y dos arranques simultáneos podrían duplicarlas.
 - Sin `SEED_DEMO=true` el contenedor solo crea el primer ADMIN (si no existe) y deja la base sin datos de ejemplo.
 - Bandeja de correo (Mailpit, solo en esta contingencia local): http://localhost:8025
 
@@ -97,7 +107,7 @@ pnpm lint && pnpm typecheck
 
 > Trabajando en un worktree: cambia `PORT`, `WEB_PORT` y `API_PROXY_TARGET` en tu `.env`
 > (p. ej. API :3001, web :5174) para no chocar con el checkout principal.
-> `db:seed` usa `SEED_ADMIN_*`, `SEED_INVENTARIO_*` y `SEED_RRHH_*` de tu `.env`; `db:create-admin` crea solo el ADMIN.
+> `db:seed` usa `SEED_ADMIN_*`, `SEED_INVENTARIO_*` y `SEED_RRHH_*` de tu `.env` (vacías = contraseña generada y mostrada una vez en la consola); `db:create-admin` crea solo el ADMIN.
 
 ## Documentación (specs)
 

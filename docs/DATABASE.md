@@ -252,7 +252,7 @@ erDiagram
 
 El restaurante ficticio **"Fonda La Tinaja Demo"** (BR-46) se define en `apps/api/src/seed/demo-data.ts` y lo aplica `seedDemo` (`apps/api/src/seed/demo.ts`). Qué crea:
 
-- hasta 3 usuarios, uno por rol (ADMIN, INVENTARIO, RRHH); las contraseñas vienen de variables de entorno (`SEED_ADMIN_*`, `SEED_INVENTARIO_*`, `SEED_RRHH_*`, ver `.env.example`) y nunca del repo; un usuario sin contraseña de al menos 8 caracteres se omite con un aviso;
+- hasta 3 usuarios, uno por rol (ADMIN, INVENTARIO, RRHH); las contraseñas vienen de variables de entorno (`SEED_ADMIN_*`, `SEED_INVENTARIO_*`, `SEED_RRHH_*`, ver `.env.example`) y nunca del repo; si faltan se genera una aleatoria que el log muestra una sola vez al crear el usuario; una de menos de 8 caracteres, o de ejemplo con `NODE_ENV=production`, omite al usuario con un aviso;
 - configuración (`settings`, id 1) con los valores por defecto del esquema: margen mínimo 30 %, no vende alcohol (tasa configurada 7 %), CSS 13.25 %, seguro educativo 1.50 %, riesgo profesional 2.10 %; no pisa lo que el administrador haya cambiado;
 - 24 ingredientes: casi todos con la merma de referencia de [MERMA.md](MERMA.md) (`wasteReferenceKey`), uno con merma ajustada por la cocina (repollo, 18 %, PERSONALIZADA), uno "sin definir" (queso blanco) y uno **sin ninguna compra** (chile habanero);
 - 46 compras en dos fechas (hace 28 y 6 días respecto de la corrida, con el precio subiendo un poco) para tener historial de precios (BR-07); pasan por `registerPurchase`, el mismo servicio de la API, así que el costo por unidad base (BR-05) y el movimiento `ENTRADA` (BR-20) salen de la misma lógica; camarón queda con el stock igual a su mínimo para mostrar la alerta de stock;
@@ -261,7 +261,7 @@ El restaurante ficticio **"Fonda La Tinaja Demo"** (BR-46) se define en `apps/ap
 
 Pendiente para cuando existan los módulos de órdenes y facturas (S3/S4): unas 150 órdenes del mes (casi todas facturadas, con líneas canceladas y unas pocas perdidas) y una orden abierta con una línea `TOMADA` y otra `EN_COCINA`. Hoy no hay API de órdenes, así que la semilla no las crea.
 
-**Idempotencia.** Cada elemento se busca por su clave natural (correo, nombre del ingrediente o del plato, nombre del empleado, descripción del gasto, empleado + día) y solo se crea si falta; un ingrediente con compras no recibe otras y un plato existente conserva su receta y su precio. Correrla dos veces no duplica nada.
+**Idempotencia y reanudación.** Cada elemento se busca por su clave natural (correo, nombre del ingrediente o del plato, nombre del empleado, descripción del gasto, empleado + día) y solo se crea si falta. Las compras se comparan por cantidad, unidad y precio (no por fecha, que cambia con el día de la corrida) y solo se registran las que faltan; un plato con receta conserva su receta y su precio, y uno sin líneas (corrida interrumpida) recibe su receta. Correrla dos veces no duplica nada y una corrida interrumpida se completa en la siguiente. Las compras no tienen clave natural única: arranca una sola réplica.
 
 **Cómo se ejecuta.**
 
