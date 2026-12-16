@@ -51,6 +51,7 @@ import { fakeEnv } from "./fakeEnv";
 import { createMemoryAlertRepository, createRecordingNotifier } from "./memory-alerts";
 import { createMemoryEmployeeRepository, createMemoryFixedExpenseRepository } from "./memory-opex";
 import { createMemoryOrderRepository } from "./memory-orders";
+import { createMemoryReportRepository } from "./memory-reports";
 
 /**
  * Repositorios en memoria: las pruebas de integración de la API corren sin
@@ -601,6 +602,8 @@ export async function buildTestApp(
   const orders = createMemoryOrderRepository(
     (dishId) => dishes.all().find((dish) => dish.id === dishId)?.name ?? dishId,
   );
+  const reports =
+    deps.reports ?? createMemoryReportRepository(orders, () => ingredients.allPurchases());
   const resolved: AppDeps = {
     users,
     settings,
@@ -613,6 +616,7 @@ export async function buildTestApp(
     alerts,
     alertNotifier,
     orders,
+    reports,
     ...(deps.ingredientEvents === undefined ? {} : { ingredientEvents: deps.ingredientEvents }),
     ...(deps.inventoryEvents === undefined ? {} : { inventoryEvents: deps.inventoryEvents }),
   };

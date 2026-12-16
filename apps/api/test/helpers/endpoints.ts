@@ -134,6 +134,18 @@ export const PROTECTED_ENDPOINTS: ProtectedEndpoint[] = [
     module: "dashboard_reports",
     action: "read",
   },
+  ...[
+    "/api/v1/reports/operating-cost",
+    "/api/v1/reports/profitability",
+    "/api/v1/reports/dashboard",
+    "/api/v1/reports/profitability/export",
+    "/api/v1/reports/operating-cost/export",
+  ].map((path) => ({
+    method: "get" as const,
+    path,
+    module: "dashboard_reports" as const,
+    action: "read" as const,
+  })),
 ];
 
 /** Módulos de la matriz cuyos endpoints todavía no existen (los traen las tareas S1 a S4). */

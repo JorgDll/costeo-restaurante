@@ -23,6 +23,7 @@ import {
   type InventoryRepository,
 } from "./modules/inventory/repository";
 import { createPrismaOrderRepository, type OrderRepository } from "./modules/orders/repository";
+import { createPrismaReportRepository, type ReportRepository } from "./modules/reports/repository";
 import {
   createPrismaSettingsRepository,
   type SettingsRepository,
@@ -57,6 +58,8 @@ export interface AppDeps {
    * pruebas de BD de otros módulos no tienen que declararlo.
    */
   orders?: OrderRepository;
+  /** Lecturas de los reportes (S4); si falta, `createApp` usa Prisma (como `orders`). */
+  reports?: ReportRepository;
   /**
    * Puntos de extensión opcionales del módulo de ingredientes: las tareas de
    * alertas (O2) lo engancha (los platos ya van incluidos en `createApp`) para reevaluar tras cada escritura.
@@ -79,5 +82,6 @@ export function createPrismaDeps(env: Env): AppDeps {
     clock: systemClock,
     alerts: createPrismaAlertRepository(getPrisma),
     orders: createPrismaOrderRepository(getPrisma),
+    reports: createPrismaReportRepository(getPrisma),
   };
 }

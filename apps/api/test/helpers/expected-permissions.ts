@@ -83,6 +83,11 @@ const endpointsVentasSoloAdmin: Array<Pick<ExpectedCase, "method" | "path">> = [
   { method: "get", path: "/api/v1/invoices/:id" },
   { method: "post", path: "/api/v1/invoices/:id/void" },
   { method: "get", path: "/api/v1/reports/losses" },
+  { method: "get", path: "/api/v1/reports/operating-cost" },
+  { method: "get", path: "/api/v1/reports/profitability" },
+  { method: "get", path: "/api/v1/reports/dashboard" },
+  { method: "get", path: "/api/v1/reports/profitability/export" },
+  { method: "get", path: "/api/v1/reports/operating-cost/export" },
 ];
 
 /** Cocina: ver órdenes, pasar a "En cocina" y marcar pérdida: ADMIN e INVENTARIO (BR-42). */

@@ -28,6 +28,8 @@ import {
   createLossReportRouter,
   createOrdersRouter,
 } from "./modules/orders/router";
+import { createPrismaReportRepository } from "./modules/reports/repository";
+import { createReportsRouter } from "./modules/reports/router";
 import { createSettingsRouter } from "./modules/settings/router";
 import { createUsersRouter } from "./modules/users/router";
 import { mountStaticWeb } from "./server/static-web";
@@ -156,6 +158,21 @@ export function createApp(
   app.use("/api/v1/orders", createOrdersRouter(orderDeps));
   app.use("/api/v1/invoices", createInvoicesRouter(orderDeps));
   app.use("/api/v1/reports/losses", createLossReportRouter(orderDeps));
+
+  // Reportes (S4): costo operativo, rentabilidad, dashboard y exportación (`dashboard_reports`).
+  app.use(
+    "/api/v1/reports",
+    createReportsRouter({
+      reports: deps.reports ?? createPrismaReportRepository(getPrisma),
+      employees: deps.employees,
+      fixedExpenses: deps.fixedExpenses,
+      settings: deps.settings,
+      orders: orderDeps.orders,
+      alerts: alertsModule.repository,
+      clock: deps.clock,
+      requireAuth: authenticate,
+    }),
+  );
 
   // En producción la misma imagen sirve el build de la SPA (una sola imagen
   // para API y web, ADR 3). El build no existe en desarrollo: entonces la
