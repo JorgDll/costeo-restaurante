@@ -20,13 +20,13 @@
 | `auth-roles` | Base | A | 🟨 | Claude Code · Sonnet 5.5 (cupo de Go agotado) | [#3](https://github.com/JorgDll/costeo-restaurante/issues/3) (cerrado) | Login JWT (HS256, `exp`/`sub` obligatorios), argon2id, límite de intentos, middleware de rol, usuarios, settings, matriz BR-42 en `shared`. Jorge aprobó dividir `dish_pricing` (ver `matriz-platos`) y la regla de auto-desactivación del ADMIN (BR-45) |
 | `matriz-platos` | Base | B | 🟨 | OpenCode · `opencode/deepseek-v4.1-flash-free` | — | Divide `dish_pricing` en `dish_cost` (INVENTARIO lee) y `sale_pricing` (INVENTARIO sin acceso) según BR-42; `canSeeSalePricing` usa `sale_pricing`. 245 pruebas y CI en verde |
 | `contenedor` | S0 | M | 🟨 | OpenCode · `opencode-go/minimax-m3` | [#4](https://github.com/JorgDll/costeo-restaurante/issues/4) (cerrado) | Dockerfile multi-etapa, `compose.yaml` (app, db, mailpit solo para la contingencia local), migraciones al arrancar, `TRUST_PROXY` (Express `trust proxy`) para que el límite de login cuente la IP real detrás de NPM. Secretos obligatorios en `.env`, puertos en 127.0.0.1; el CI construye, arranca y migra la imagen y comprueba argon2 y usuario no root |
-| `diseno-base` | S0 | M | 🔁 | OpenCode · `opencode-go/qwen3.7-plus` + skills UI | [#5](https://github.com/JorgDll/costeo-restaurante/issues/5) | Entregado (ea2d821) y devuelto con feedback. Worktree `../proyecto-final-wt/diseno-base`, web :5175. Tokens, tipografía, layout responsivo, navegación por rol, login, componentes base. Actualiza DESIGN.md |
+| `diseno-base` | S0 | M | 🟨 | OpenCode · `opencode-go/qwen3.7-plus` + skills UI | [#5](https://github.com/JorgDll/costeo-restaurante/issues/5) (cerrado) | Contraste AA verificado, guarda por rol en rutas (`RequireModule`), sesión sin recarga, 55 pruebas de la web. Tokens, tipografía, layout responsivo, navegación por rol, login, componentes base. Actualiza DESIGN.md |
+| `ingredientes-api` | S1 | M | 🔵 | OpenCode · `opencode-go/glm-5.3` | — | Worktree `../proyecto-final-wt/ingredientes-api`, API :3001. CRUD de ingredientes, `/waste-references`, compras con historial y entrada de stock (BR-04 a BR-11b, BR-45) |
 
 ## Backlog
 
 | Tarea (rama `wt/…`) | Entrega | Dif. | Modelo sugerido | Depende de | Estado | Notas |
 |---------------------|---------|:----:|-----------------|------------|:------:|-------|
-| `ingredientes-api` | S1 | M | `opencode-go/glm-5.3` | esquema-bd, motor-costos | 🟡 | CRUD de ingredientes + compras + historial |
 | `platos-api` | S1 | A | `opencode-go/glm-5.4` | ingredientes-api | 🟡 | CRUD de platos, receta, detalle con desglose, recálculo (IT-S1-*) |
 | `s1-ui` | S1 | M | `opencode-go/qwen3.7-plus` | diseno-base, platos-api | 🟡 | Pantallas de ingredientes, compras, platos y receta con costo en vivo |
 | `inventario` | S2 | M | `opencode-go/glm-5.3` | ingredientes-api | 🟡 | Movimientos, stock, kardex, UI |

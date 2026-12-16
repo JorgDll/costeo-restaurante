@@ -15,6 +15,19 @@
 
 ---
 
+## 2026-12-15 · diseno-base · OpenCode – Qwen 3.7 Plus · trabajador (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge pidió lanzar `diseno-base` junto con `contenedor` y, al terminar la revisión, seguir con `ingredientes-api`.
+
+**Respuesta del agente / plan propuesto:**
+- Tokens CSS (oklch, modo claro y oscuro), layout responsivo con barra lateral y navegación inferior, navegación filtrada con la matriz BR-42 de `shared`, login contra la API, componentes base y páginas vacías por módulo, con las skills `impeccable`, `unslop` y `modern-web-guidance`.
+
+**Resultado:**
+- Primera entrega en un solo commit grande. El revisor confirmó el contrato con la API y la estética, pero encontró contraste por debajo de WCAG AA en las alertas (2.62:1) y en los bordes (2.0:1), rutas sin guarda por rol, logout con recarga completa, un enlace muerto, 5 avisos de lint y la navegación móvil recortada a 5 módulos.
+- Issue #5: el mismo modelo lo corrigió en 9 commits (`--color-warn-text`, bordes ≥ 3:1, `RequireModule`, `onUnauthorized`, hoja "Más" en móvil, pruebas). Lint sin avisos, 329 pruebas (55 de la web) y CI en verde. Issue cerrado, tarea 🟨. Con esto S0 queda completa.
+
+---
+
 ## 2026-12-15 · contenedor · OpenCode – MiniMax M3 · trabajador (revisó Claude Code – Opus 5.5)
 
 **Mensaje recibido del usuario:** Jorge pidió lanzar `contenedor` y `diseno-base`; cuando el sistema detuvo las shells por falta de memoria, pidió relanzarlos de uno en uno.
