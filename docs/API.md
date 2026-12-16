@@ -298,8 +298,31 @@ Notas:
 
 | Método | Ruta | Rol | Descripción | Estado |
 |--------|------|-----|-------------|--------|
-| GET / POST | `/fixed-expenses` | A | Listar y crear | 📝 |
-| PATCH | `/fixed-expenses/:id` | A | Editar o desactivar | 📝 |
+| GET | `/fixed-expenses?month=2026-12` | A | Lista paginada con lo que cada gasto aporta al mes y el total del mes. Filtro `active`; `month` por defecto es el mes en curso | ✅ |
+| POST | `/fixed-expenses` | A | Crear: `category`, `description`, `amount` (> 0), `periodicity`, `startsOn` y `endsOn` opcional → `201` | ✅ |
+| PATCH | `/fixed-expenses/:id` | A | Editar o desactivar | ✅ |
+
+Notas:
+
+- **Permisos (BR-42).** Módulo `fixed_expenses`: solo ADMIN; RRHH e INVENTARIO reciben `403`.
+- **Cálculo del mes (BR-30, AC-S3-03).** Cada gasto trae `monthAmount` (mensual = `amount`; anual = `amount ÷ 12`; fuera de vigencia = `"0.00"`) e `inForce`. La vigencia se mide por meses completos: un mes cuenta entero si `startsOn`…`endsOn` toca alguno de sus días. `monthTotal` suma **todos** los gastos, no solo los de la página. No hay otro endpoint para este total: el costo operativo (BR-31) lo tomará de este mismo cálculo (`domain/opex/fixed-expenses.ts`).
+- **Desactivar (BR-45).** `PATCH { "active": false }` sin `endsOn` lo fija en **hoy** (o en el inicio, si es posterior): los meses pasados conservan su costo y los siguientes no lo cuentan. `{ "active": true }` lo borra. Un gasto desactivado sin fecha de fin no cuenta en ningún mes. `endsOn` no puede ser anterior a `startsOn` (`400`, `path = "endsOn"`).
+- **Decimales (BR-02).** `amount` y `monthAmount` viajan como string con 2 decimales; el doceavo de un gasto anual se calcula exacto y se redondea solo al serializar.
+
+```json
+// GET /fixed-expenses?month=2026-12
+{
+  "data": [
+    { "id": "g1…", "category": "ALQUILER", "description": "Alquiler del local", "amount": "1200.00",
+      "periodicity": "MENSUAL", "startsOn": "2026-01-01", "endsOn": null, "active": true,
+      "monthAmount": "1200.00", "inForce": true },
+    { "id": "g2…", "category": "OTROS", "description": "Licencia anual del sistema de caja (ficticia)", "amount": "240.00",
+      "periodicity": "ANUAL", "startsOn": "2026-01-01", "endsOn": null, "active": true,
+      "monthAmount": "20.00", "inForce": true }
+  ],
+  "page": 1, "pageSize": 20, "total": 2, "month": "2026-12", "monthTotal": "1220.00"
+}
+```
 
 ### Órdenes (S4)
 
