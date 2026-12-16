@@ -11,6 +11,7 @@ import {
   ShoppingCart,
   Users,
   UtensilsCrossed,
+  Warehouse,
 } from "lucide-react";
 
 /**
@@ -50,6 +51,12 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Ingredientes",
     module: "ingredients_inventory",
     icon: Package,
+  },
+  {
+    path: "/inventory",
+    label: "Inventario",
+    module: "ingredients_inventory",
+    icon: Warehouse,
   },
   {
     path: "/dishes",

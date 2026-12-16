@@ -267,6 +267,17 @@ Los componentes base están en `apps/web/src/components/` y se exportan desde `i
 
 Rutas de S1: `/ingredients`, `/ingredients/:id` (detalle, compras e historial), `/dishes`, `/dishes/:id` (cuenta y desglose) y `/dishes/:id/recipe` (editor con costo estimado en vivo).
 
+### Agregados en S2 (inventario)
+
+| Pieza | Ubicación | Descripción |
+|-------|-----------|-------------|
+| Lista de inventario | `features/inventory/InventoryPage.tsx` | Tabla (tarjetas en móvil) con stock, mínimo y estado. Las filas sin stock (`row--stock-empty`) y con stock bajo (`row--stock-low`) llevan un tinte suave y siempre un chip con texto (Sin stock, Stock bajo, Suficiente), nunca solo color. Los chips de filtro piden el estado a la API y sus contadores salen del `summary`, así no desaparecen al filtrar. |
+| Detalle y kardex | `features/inventory/InventoryDetailPage.tsx` | Dos cifras (Stock y Mínimo) y debajo el kardex: del movimiento más reciente al más antiguo, con "Qué pasó" + motivo, la cantidad con signo explícito (+ / −) y el saldo que dejó cada uno. "Ver movimientos anteriores" carga más. |
+| `MovementDialog` | `features/inventory/MovementDialog.tsx` | Diálogo para merma o ajuste. Se elige **qué pasó** en palabras de cocina (merma, el conteo falta, el conteo sobra) y la cantidad se escribe siempre en positivo: el sentido lo da el tipo, así nadie piensa en signos. Muestra "Stock ahora / Quedaría en" antes de guardar (decimal.js) y avisa en rojo "No alcanza: faltarían …". El `422` de BR-21b se explica con las cifras ("Hay 5,000 g de Carne de res y este movimiento sacaría 6,000 g…") y el `409` ofrece "Reactivar". |
+| `.stock-preview` | `features/inventory/inventory.css` | Bloque de dos columnas con el stock actual y el estimado, entre filetes como la vista previa de compra. |
+
+Rutas de S2: `/inventory` (lista) y `/inventory/:ingredientId` (detalle y kardex), visibles para ADMIN e INVENTARIO.
+
 ### Uso
 
 ```tsx

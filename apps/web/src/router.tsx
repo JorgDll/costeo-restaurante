@@ -5,6 +5,8 @@ import { DishesPage } from "./features/dishes/DishesPage";
 import { RecipeEditorPage } from "./features/dishes/RecipeEditorPage";
 import { IngredientDetailPage } from "./features/ingredients/IngredientDetailPage";
 import { IngredientsPage } from "./features/ingredients/IngredientsPage";
+import { InventoryDetailPage } from "./features/inventory/InventoryDetailPage";
+import { InventoryPage } from "./features/inventory/InventoryPage";
 import { useAuth } from "./lib/auth";
 import { defaultRouteForRole } from "./lib/navigation";
 import LoginPage from "./routes/LoginPage";
@@ -75,6 +77,22 @@ export const router = createBrowserRouter([
         element: (
           <RequireModule module="ingredients_inventory">
             <IngredientDetailPage />
+          </RequireModule>
+        ),
+      },
+      {
+        path: "inventory",
+        element: (
+          <RequireModule module="ingredients_inventory">
+            <InventoryPage />
+          </RequireModule>
+        ),
+      },
+      {
+        path: "inventory/:ingredientId",
+        element: (
+          <RequireModule module="ingredients_inventory">
+            <InventoryDetailPage />
           </RequireModule>
         ),
       },

@@ -20,6 +20,7 @@ describe("filterNavByRole", () => {
 
     // INVENTARIO tiene acceso a: ingredientes, platos (L), cocina, alertas (L_STOCK)
     expect(paths).toContain("/ingredients");
+    expect(paths).toContain("/inventory");
     expect(paths).toContain("/dishes");
     expect(paths).toContain("/kitchen");
     expect(paths).toContain("/alerts");
@@ -41,6 +42,7 @@ describe("filterNavByRole", () => {
 
     // RRHH NO tiene acceso a:
     expect(paths).not.toContain("/ingredients");
+    expect(paths).not.toContain("/inventory");
     expect(paths).not.toContain("/dishes");
     expect(paths).not.toContain("/orders");
     expect(paths).not.toContain("/kitchen");
