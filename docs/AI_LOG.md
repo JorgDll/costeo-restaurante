@@ -15,6 +15,22 @@
 
 ---
 
+## 2026-12-16 · rrhh + gastos-fijos · Claude Code – Sonnet 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge pidió seguir repartiendo el trabajo entre Sonnet y Opus; el coordinador lanzó las dos tareas de S3 en un mismo worktree.
+
+**Respuesta del agente / plan propuesto:**
+- Dominio puro de planilla (prorrateo por días activos, horas × tarifa, cargas CSS, SE y RP desde configuración) y de gastos fijos (anual ÷ 12, vigencia), con decimal exacto y "hoy" en America/Panama.
+- API y pantallas de empleados, jornadas, planilla del mes y gastos fijos, con `MonthSwitcher`.
+
+**Resultado:**
+- El rebase chocó con `inventario` en los puntos de conexión; el coordinador autorizó resolverlo y renumerar las pruebas de BD (IT-DB-06/07).
+- El trabajador propuso tres reglas nuevas. Jorge las aprobó y cambió una: **se aceptan horas dentro del período laboral aunque el empleado esté desactivado**, porque así se paga la última quincena.
+- La revisión no encontró bloqueantes, pero sí que reactivar volvía a cobrar meses pasados. Jorge decidió rechazarlo si la salida ya pasó, documentar que editar montos recalcula el historial y prohibir horas a empleados fijos (BR-26, BR-27, BR-30, BR-45).
+- Issue #12 (mismo modelo): esas reglas, `AppDeps` obligatorios, migración que endurece el monto del empleado, pruebas de febrero y bordes. CI en verde con IT-DB-06/07. Issue cerrado, tareas 🟨.
+
+---
+
 ## 2026-12-16 · inventario · Claude Code – Sonnet 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
 
 **Mensaje recibido del usuario:** con el cupo de Go agotado, Jorge pidió repartir el trabajo entre Sonnet y Opus; el coordinador lanzó `inventario` en paralelo con la corrección de `s1-ui`.

@@ -26,8 +26,8 @@
 | `semilla-demo` | S4 | B | 🟨 | Claude Code · Sonnet 5.5 (cupo semanal de Go agotado) | [#9](https://github.com/JorgDll/costeo-restaurante/issues/9) (cerrado) | Contraseñas generadas al azar si faltan (se leen en el log del primer arranque). "Fonda La Tinaja Demo" según DATABASE §7; la imagen crea el primer ADMIN con `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` al arrancar y siembra la demo de forma opcional e idempotente |
 | `s1-ui` | S1 | M | 🟨 | Claude Code · Opus 5.5 (cupo semanal de Go agotado; pantalla central de la demo) | [#10](https://github.com/JorgDll/costeo-restaurante/issues/10) (cerrado) | Pantallas de ingredientes, compras, platos y receta con costo en vivo |
 | `inventario` | S2 | M | 🟨 | Claude Code · Sonnet 5.5 (cupo semanal de Go agotado) | [#11](https://github.com/JorgDll/costeo-restaurante/issues/11) (cerrado) | Worktree `../proyecto-final-wt/inventario`, API :3003 · web :5176. `/inventory`, kardex, merma y ajuste con stock nunca negativo (BR-20, BR-21b), pantalla de inventario |
-| `rrhh` | S3 | M | 🔁 | Claude Code · Sonnet 5.5 (cupo semanal de Go agotado) | [#12](https://github.com/JorgDll/costeo-restaurante/issues/12) | Worktree `../proyecto-final-wt/rrhh-gastos` (junto con `gastos-fijos`), API :3004 · web :5177. Empleados, jornadas, costo de personal con prorrateo y cargas (BR-26 a BR-29) + UI |
-| `gastos-fijos` | S3 | B | 🔁 | Claude Code · Sonnet 5.5 (mismo trabajador que `rrhh`) | [#12](https://github.com/JorgDll/costeo-restaurante/issues/12) | CRUD + prorrateo de anuales y vigencia (BR-30) + UI |
+| `rrhh` | S3 | M | 🟨 | Claude Code · Sonnet 5.5 (cupo semanal de Go agotado) | [#12](https://github.com/JorgDll/costeo-restaurante/issues/12) (cerrado) | Worktree `../proyecto-final-wt/rrhh-gastos` (junto con `gastos-fijos`), API :3004 · web :5177. Empleados, jornadas, costo de personal con prorrateo y cargas (BR-26 a BR-29) + UI |
+| `gastos-fijos` | S3 | B | 🟨 | Claude Code · Sonnet 5.5 (mismo trabajador que `rrhh`) | [#12](https://github.com/JorgDll/costeo-restaurante/issues/12) (cerrado) | CRUD + prorrateo de anuales y vigencia (BR-30) + UI |
 
 ## Backlog
 
