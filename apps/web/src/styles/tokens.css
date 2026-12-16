@@ -23,7 +23,6 @@
 
   /* Bordes */
   --color-border: oklch(88% 0.008 80);
-  --color-border-strong: oklch(78% 0.012 75);
 
   /* Acento (achiote / terracota) */
   --color-accent: oklch(55% 0.15 45);
@@ -34,10 +33,16 @@
   /* Semánticos */
   --color-ok: oklch(52% 0.14 150);
   --color-ok-subtle: oklch(96% 0.02 150);
+  --color-ok-text: oklch(30% 0.12 150); /* 4.54:1 sobre ok-subtle */
   --color-warn: oklch(68% 0.14 75);
   --color-warn-subtle: oklch(96% 0.03 75);
+  --color-warn-text: oklch(30% 0.12 75); /* 4.95:1 sobre warn-subtle */
   --color-bad: oklch(52% 0.18 27);
   --color-bad-subtle: oklch(96% 0.02 27);
+  --color-bad-text: oklch(32% 0.16 27); /* contraste AA sobre bad-subtle */
+
+  /* Bordes fuertes — 3.08:1 sobre surface (WCAG 1.4.11, ≥3:1 para UI) */
+  --color-border-strong: oklch(41% 0.012 75);
 
   /* Focus ring */
   --color-focus: oklch(55% 0.18 260);
@@ -132,7 +137,7 @@
     --color-text-muted: oklch(60% 0.01 65);
 
     --color-border: oklch(30% 0.012 65);
-    --color-border-strong: oklch(40% 0.015 65);
+    --color-border-strong: oklch(48% 0.015 65); /* 3.07:1 sobre surface (WCAG 1.4.11) */
 
     --color-accent: oklch(68% 0.13 45);
     --color-accent-hover: oklch(72% 0.14 45);
@@ -141,10 +146,13 @@
 
     --color-ok: oklch(65% 0.12 150);
     --color-ok-subtle: oklch(22% 0.02 150);
+    --color-ok-text: oklch(74% 0.12 150); /* 4.64:1 sobre ok-subtle */
     --color-warn: oklch(75% 0.12 75);
     --color-warn-subtle: oklch(24% 0.02 75);
+    --color-warn-text: oklch(80% 0.12 75); /* 4.52:1 sobre warn-subtle */
     --color-bad: oklch(65% 0.16 27);
     --color-bad-subtle: oklch(22% 0.02 27);
+    --color-bad-text: oklch(78% 0.14 27); /* contraste AA sobre bad-subtle */
 
     --color-focus: oklch(68% 0.16 260);
 

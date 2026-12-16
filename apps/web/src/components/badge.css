@@ -21,17 +21,17 @@
 /* Variantes */
 .badge--ok {
   background-color: var(--color-ok-subtle);
-  color: var(--color-ok);
+  color: var(--color-ok-text);
 }
 
 .badge--warn {
   background-color: var(--color-warn-subtle);
-  color: var(--color-warn);
+  color: var(--color-warn-text);
 }
 
 .badge--bad {
   background-color: var(--color-bad-subtle);
-  color: var(--color-bad);
+  color: var(--color-bad-text);
 }
 
 .badge--info {
