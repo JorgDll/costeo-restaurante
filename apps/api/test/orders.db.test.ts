@@ -8,6 +8,7 @@ import { createApp } from "../src/app";
 import { parseEnv } from "../src/config/env";
 import type { AppDeps } from "../src/deps";
 import { systemClock } from "../src/lib/clock";
+import { flushAlertEmails } from "../src/modules/alerts/service";
 import { hashPassword } from "../src/modules/auth/password";
 import { createPrismaDishRepository } from "../src/modules/dishes/repository";
 import { createPrismaEmployeeRepository } from "../src/modules/employees/repository";
@@ -170,6 +171,9 @@ describe.skipIf(!dbReachable)("IT-DB-08: órdenes y facturas contra PostgreSQL r
   afterAll(async () => {
     if (client === undefined) return;
     try {
+      // El paso a cocina puede activar alertas de stock cuyo correo sale en
+      // segundo plano y marca `emailSent`: se espera antes de borrar nada.
+      await flushAlertEmails();
       if (userId !== undefined) {
         const orders = await client.order.findMany({
           where: { createdById: userId },
@@ -186,8 +190,8 @@ describe.skipIf(!dbReachable)("IT-DB-08: órdenes y facturas contra PostgreSQL r
         await client.orderLine.deleteMany({ where: { orderNumber: { in: numbers } } });
         await client.order.deleteMany({ where: { number: { in: numbers } } });
       }
-      // Las alertas (BR-22, BR-23) pudieron activarse sobre estos ingredientes o
-      // platos, también desde otra suite que evalúa todo el stock (la semilla).
+      // Las alertas (BR-22, BR-23) que activaron los pasos a cocina de esta suite
+      // sobre sus propios ingredientes y platos (la semilla solo evalúa la demo).
       await client.alert.deleteMany({
         where: { OR: [{ ingredientId: { in: ingredientIds } }, { dishId: { in: dishIds } }] },
       });
