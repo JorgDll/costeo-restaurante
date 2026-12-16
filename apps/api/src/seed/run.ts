@@ -1,4 +1,6 @@
+import { randomBytes } from "node:crypto";
 import type { PrismaClient } from "../../generated/prisma/client";
+import { EXAMPLE_SEED_PASSWORDS } from "../config/env";
 import { createPrismaDishRepository } from "../modules/dishes/repository";
 import { createPrismaIngredientRepository } from "../modules/ingredients/repository";
 import { createPrismaSettingsRepository } from "../modules/settings/repository";
@@ -23,15 +25,34 @@ export function isEnabled(value: string | undefined): boolean {
   return (value ?? "").trim().toLowerCase() === "true";
 }
 
+/** Contraseña aleatoria de un solo uso (el log del primer arranque la muestra una vez). */
+export function generatePassword(): string {
+  return randomBytes(18).toString("base64url");
+}
+
+export interface DemoUsersOptions {
+  warn?: (message: string) => void;
+  /** Genera la contraseña aleatoria; inyectable para las pruebas. */
+  generate?: () => string;
+  /** Si es false, solo se devuelve el ADMIN (arranque sin demo). */
+  allRoles?: boolean;
+}
+
 /**
- * Usuarios de la demo a partir del entorno: el ADMIN de `SEED_ADMIN_*` y,
- * si traen contraseña, un INVENTARIO y un RRHH (`SEED_INVENTARIO_*`,
- * `SEED_RRHH_*`). Un usuario sin contraseña válida se omite y se avisa.
+ * Usuarios de la demo a partir del entorno: el ADMIN de `SEED_ADMIN_*`, un
+ * INVENTARIO (`SEED_INVENTARIO_*`) y un RRHH (`SEED_RRHH_*`). Sin contraseña
+ * en el entorno se genera una aleatoria (`generated`), así un `.env` recién
+ * copiado levanta una demo usable sin contraseñas públicas. En producción una
+ * contraseña de ejemplo (`EXAMPLE_SEED_PASSWORDS`) o demasiado corta no se
+ * usa y el usuario se omite con un aviso (BR-44, BR-46).
  */
 export function demoUsersFromEnv(
   env: Environment,
-  warn: (message: string) => void = () => undefined,
+  options: DemoUsersOptions = {},
 ): DemoUserInput[] {
+  const warn = options.warn ?? (() => undefined);
+  const generate = options.generate ?? generatePassword;
+  const production = env.NODE_ENV === "production";
   const users: DemoUserInput[] = [];
   const add = (
     role: DemoUserInput["role"],
@@ -41,15 +62,31 @@ export function demoUsersFromEnv(
     variable: string,
   ) => {
     const cleanEmail = (email ?? "").trim();
-    if (cleanEmail === "" || (password ?? "").length < MIN_PASSWORD_LENGTH) {
+    if (cleanEmail === "") {
+      warn(`Sin usuario ${role} en la demo: define ${variable}_EMAIL.`);
+      return;
+    }
+    const given = password ?? "";
+    if (given === "") {
+      users.push({ role, fullName, email: cleanEmail, password: generate(), generated: true });
+      return;
+    }
+    if (given.length < MIN_PASSWORD_LENGTH) {
       warn(
-        `Sin usuario ${role} en la demo: define ${variable}_EMAIL y ${variable}_PASSWORD (mínimo ${MIN_PASSWORD_LENGTH} caracteres).`,
+        `Sin usuario ${role} en la demo: ${variable}_PASSWORD necesita al menos ${MIN_PASSWORD_LENGTH} caracteres.`,
       );
       return;
     }
-    users.push({ role, fullName, email: cleanEmail, password: password as string });
+    if (production && EXAMPLE_SEED_PASSWORDS.includes(given)) {
+      warn(
+        `Sin usuario ${role} en la demo: ${variable}_PASSWORD es una contraseña de ejemplo y no se acepta en producción.`,
+      );
+      return;
+    }
+    users.push({ role, fullName, email: cleanEmail, password: given });
   };
   add("ADMIN", "Administrador Demo", env.SEED_ADMIN_EMAIL, env.SEED_ADMIN_PASSWORD, "SEED_ADMIN");
+  if (options.allRoles === false) return users;
   add(
     "INVENTARIO",
     "Inventario Demo",
@@ -67,13 +104,24 @@ export function demoUsersFromEnv(
   return users;
 }
 
+/** Muestra una sola vez la contraseña generada de un usuario recién creado. */
+function logGenerated(log: (message: string) => void) {
+  return (user: DemoUserInput) => {
+    if (user.generated) {
+      log(
+        `Usuario ${user.role} creado: ${user.email} · contraseña generada (solo se muestra ahora): ${user.password}`,
+      );
+    }
+  };
+}
+
 /** Siembra la demo completa sobre PostgreSQL. */
 export async function seedDemoOnDatabase(
   getClient: () => PrismaClient,
   env: Environment,
   log: (message: string) => void = console.log,
 ): Promise<DemoSeedSummary> {
-  const users = demoUsersFromEnv(env, log);
+  const users = demoUsersFromEnv(env, { warn: log });
   const alertEmail = env.ALERT_EMAIL_TO ?? "admin@demo.local";
   const summary = await seedDemo(
     {
@@ -83,7 +131,7 @@ export async function seedDemoOnDatabase(
       settings: createPrismaSettingsRepository(getClient, alertEmail),
       payroll: createPrismaDemoPayrollRepository(getClient),
     },
-    { users },
+    { users, onUserCreated: logGenerated(log) },
   );
   log(
     `Demo "Fonda La Tinaja": ${summary.users} usuarios, ${summary.ingredients} ingredientes, ` +
@@ -106,20 +154,25 @@ export async function bootstrapDatabase(
     await seedDemoOnDatabase(getClient, env, log);
     return;
   }
-  const email = env.SEED_ADMIN_EMAIL?.trim() ?? "";
-  const password = env.SEED_ADMIN_PASSWORD ?? "";
-  if (email === "" || password.length < MIN_PASSWORD_LENGTH) {
-    log("Sin SEED_ADMIN_EMAIL/SEED_ADMIN_PASSWORD válidos: no se crea el administrador.");
+  await createAdminOnly(getClient, env, log);
+}
+
+/** Crea solo el ADMIN si no existe (db:create-admin y el arranque sin demo). */
+export async function createAdminOnly(
+  getClient: () => PrismaClient,
+  env: Environment,
+  log: (message: string) => void = console.log,
+): Promise<void> {
+  const [admin] = demoUsersFromEnv(env, { warn: log, allRoles: false });
+  if (!admin) {
+    log("No se crea el administrador (revisa SEED_ADMIN_EMAIL y SEED_ADMIN_PASSWORD).");
     return;
   }
-  const { created } = await ensureAdmin(createPrismaUserRepository(getClient), {
-    email,
-    password,
-    fullName: "Administrador Demo",
-  });
+  const { created } = await ensureAdmin(createPrismaUserRepository(getClient), admin);
+  if (created) logGenerated(log)(admin);
   log(
     created
-      ? `Administrador creado: ${email}`
-      : `El administrador ${email} ya existe; no se cambió nada.`,
+      ? `Administrador creado: ${admin.email}`
+      : `El administrador ${admin.email} ya existe; no se cambió nada.`,
   );
 }

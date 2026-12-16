@@ -7,8 +7,8 @@
 # - Si la base todavía no acepta conexiones, se reintenta unos cuantos veces:
 #   en el homelab PostgreSQL puede tardar un poco más que la app.
 # - Después de migrar, `dist/bootstrap.js` (compilado con esbuild: la imagen no
-#   lleva tsx) crea el primer ADMIN si hay SEED_ADMIN_EMAIL y SEED_ADMIN_PASSWORD
-#   y no existe, y siembra la demo "Fonda La Tinaja Demo" solo si SEED_DEMO=true
+#   lleva tsx) crea el primer ADMIN (SEED_ADMIN_EMAIL; sin SEED_ADMIN_PASSWORD
+#   genera una contraseña y la muestra una sola vez en el log) si no existe, y siembra la demo "Fonda La Tinaja Demo" solo si SEED_DEMO=true
 #   (datos ficticios, BR-46). Ambos pasos son idempotentes. Si fallan, la API
 #   arranca igual y el error queda en el log.
 set -e
@@ -36,7 +36,7 @@ done
 echo "[entrada] migraciones aplicadas."
 
 BOOTSTRAP="$API_DIR/dist/bootstrap.js"
-if [ -f "$BOOTSTRAP" ] && { [ -n "${SEED_ADMIN_PASSWORD:-}" ] || [ "${SEED_DEMO:-false}" = "true" ]; }; then
+if [ -f "$BOOTSTRAP" ]; then
   echo "[entrada] preparando el administrador (SEED_DEMO=${SEED_DEMO:-false})…"
   if ! (cd "$APP_DIR" && node "$BOOTSTRAP"); then
     echo "[entrada] el arranque de datos falló; la API arranca igual (revisa el log de arriba)." >&2

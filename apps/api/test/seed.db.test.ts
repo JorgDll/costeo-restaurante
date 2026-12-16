@@ -59,11 +59,11 @@ describe.skipIf(!status.reachable || status.hasDemo)(
     const RUN = randomUUID().slice(0, 8);
     const env = {
       SEED_ADMIN_EMAIL: `seed-admin-${RUN}@demo.local`,
-      SEED_ADMIN_PASSWORD: "AdminDemo1234",
+      SEED_ADMIN_PASSWORD: "AdminPropia-8472",
       SEED_INVENTARIO_EMAIL: `seed-inv-${RUN}@demo.local`,
-      SEED_INVENTARIO_PASSWORD: "InvDemo12345",
+      SEED_INVENTARIO_PASSWORD: "InvPropia-8472",
       SEED_RRHH_EMAIL: `seed-rrhh-${RUN}@demo.local`,
-      SEED_RRHH_PASSWORD: "RrhhDemo12345",
+      SEED_RRHH_PASSWORD: "RrhhPropia-8472",
       ALERT_EMAIL_TO: "admin@demo.local",
     };
     let client: PrismaClient;

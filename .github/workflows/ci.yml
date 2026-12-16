@@ -171,10 +171,10 @@ jobs:
             --env SMTP_FROM="Costeo CI <alertas@demo.local>" \
             --env ALERT_EMAIL_TO=admin@demo.local \
             --env SEED_ADMIN_EMAIL=admin@demo.local \
-            --env SEED_ADMIN_PASSWORD=AdminDemo1234 \
+            --env SEED_ADMIN_PASSWORD=CiAdmin-ficticia-4821 \
             --env SEED_DEMO=true \
-            --env SEED_INVENTARIO_PASSWORD=InventarioDemo1234 \
-            --env SEED_RRHH_PASSWORD=RrhhDemo1234 \
+            --env SEED_INVENTARIO_PASSWORD=CiInventario-ficticia-4821 \
+            --env SEED_RRHH_PASSWORD=CiRrhh-ficticia-4821 \
             costeo:ci
           # El contenedor aplica las migraciones y luego sirve la API y la
           # web; se espera a que responda el healthcheck.
@@ -202,11 +202,11 @@ jobs:
               --data "{\"email\":\"$1\",\"password\":\"$2\"}" \
               http://localhost:3006/api/v1/auth/login
           }
-          test "$(login admin@demo.local AdminDemo1234)" = "200"
+          test "$(login admin@demo.local CiAdmin-ficticia-4821)" = "200"
           token="$(jq --raw-output '.token' /tmp/login.json)"
           test -n "$token" && test "$token" != "null"
-          test "$(login inventario@demo.local InventarioDemo1234)" = "200"
-          test "$(login rrhh@demo.local RrhhDemo1234)" = "200"
+          test "$(login inventario@demo.local CiInventario-ficticia-4821)" = "200"
+          test "$(login rrhh@demo.local CiRrhh-ficticia-4821)" = "200"
           curl --silent --fail --header "Authorization: Bearer $token" \
             "http://localhost:3006/api/v1/dishes?pageSize=100" > /tmp/dishes.json
           total="$(jq '.data | length' /tmp/dishes.json)"
