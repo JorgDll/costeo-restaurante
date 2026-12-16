@@ -15,6 +15,31 @@
 
 ---
 
+## 2026-12-16 · reportes + exportacion · Claude Code – Sonnet 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
+
+**Mensaje recibido del usuario:** Jorge pidió seguir trabajando sin esperar sus aprobaciones, salvo los PR. Con `facturacion` en `dev`, el coordinador lanzó las dos últimas tareas de S4 juntas, en dos etapas por el plazo de las 5:30 PM.
+
+**Respuesta del agente / plan propuesto:**
+- Dominio puro de reportes: ingredientes consumidos = porciones × costo congelado de las ventas, costo operativo que reutiliza planilla y gastos fijos, y rentabilidad por ganancia total sin las facturas anuladas.
+- Dashboard con Chart.js accesible, con tablas alternativas.
+- Exportación a xlsx (ExcelJS) y pdf (PDFKit) armada desde el mismo DTO que el JSON.
+- Ventas ficticias en la semilla, creadas con los servicios reales.
+
+**Resultado:**
+- Una sesión se cortó por el límite de uso y se retomó.
+- Un commit de la semilla dejó el CI en rojo por el timeout y por la limpieza de IT-DB-04. El trabajador lo corrigió en minutos, antes de que se mergeara.
+- El revisor no encontró bloqueantes, pero la demo mostraba −$4,991.85 de resultado: $394 de ventas contra la planilla del mes completo.
+- Issue #16, atendido por el mismo modelo:
+  - la semilla ahora tiene 15–20 órdenes por día con reposición de stock y conserva las alertas;
+  - el mes en curso se muestra como "a la fecha", en tono neutro;
+  - el dashboard se carga aparte (de 812 kB a 621 kB en el paquete inicial);
+  - AC-S4-08 medido con la semilla: 45 ms;
+  - una prueba confirma que un nombre como `=1+1` queda como texto en el xlsx;
+  - el PDF repite los encabezados al cambiar de página.
+- CI en verde. Issue cerrado y tareas 🟨.
+
+---
+
 ## 2026-12-16 · facturacion · Claude Code – Opus 5.5 · trabajador de respaldo (revisó Claude Code – Opus 5.5)
 
 **Mensaje recibido del usuario:** Jorge pidió seguir sin aprobaciones manuales salvo los PR. `facturacion` es la tarea de mayor riesgo, así que se asignó a Opus.

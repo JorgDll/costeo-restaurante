@@ -13,6 +13,7 @@
 - Empleados, jornadas y planilla del mes con prorrateo y cargas patronales (`rrhh`); gastos fijos con prorrateo anual y vigencia (`gastos-fijos`).
 - Alertas de margen y de stock que se activan y se resuelven solas, sin duplicados, con aviso por correo en segundo plano, centro de alertas y contador en la navegación (`alertas`).
 - Órdenes con ciclo de vida, vista de cocina, paso a cocina atómico con salida de inventario y precio y costo congelados, facturas con impuesto según alcohol, anulación y reporte de pérdidas (`facturacion`).
+- Dashboard del mes con costo operativo desglosado, ventas por día, platos más y menos rentables y pérdidas; exportación a Excel y PDF con los mismos totales; ventas ficticias en la semilla (`reportes`, `exportacion`).
 - Diagramas de arquitectura exportados a PNG y borrador de la presentación (`diagramas-finales`, `presentacion`).
 
 ### Cambiado
