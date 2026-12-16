@@ -1,6 +1,6 @@
 import { ChefHat } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { Button, Field } from "../components";
 import { ApiRequestError, login } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -98,7 +98,7 @@ export default function LoginPage() {
         </form>
 
         <p className="login-card__footer">
-          <Link to="/forgot-password">¿Olvidaste tu contraseña?</Link>
+          ¿Olvidaste tu contraseña? Pídele al administrador que la restablezca.
         </p>
       </div>
     </div>

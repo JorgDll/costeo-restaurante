@@ -63,16 +63,7 @@
   text-align: center;
   margin-top: var(--space-6);
   font-size: var(--text-sm);
-}
-
-.login-card__footer a {
-  color: var(--color-text-secondary);
-  text-decoration: none;
-}
-
-.login-card__footer a:hover {
-  color: var(--color-accent);
-  text-decoration: underline;
+  color: var(--color-text-muted);
 }
 
 @media (max-width: 480px) {
