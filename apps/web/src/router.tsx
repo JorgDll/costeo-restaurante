@@ -1,5 +1,5 @@
-import { createBrowserRouter } from "react-router";
-import { AppLayout, ProtectedRoute } from "./components";
+import { createBrowserRouter, Navigate } from "react-router";
+import { AppLayout, ProtectedRoute, RequireModule } from "./components";
 import LoginPage from "./routes/LoginPage";
 import {
   AlertsPage,
@@ -12,12 +12,26 @@ import {
   OrdersPage,
   SettingsPage,
 } from "./routes/pages";
+import { defaultRouteForRole } from "./lib/navigation";
+import { useAuth } from "./lib/auth";
+
+/**
+ * Redirige a la primera ruta legible del rol del usuario.
+ * ADMIN → /dashboard, INVENTARIO → /ingredients, RRHH → /employees.
+ */
+function SmartRedirect() {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" replace />;
+  return <Navigate to={defaultRouteForRole(user.role)} replace />;
+}
 
 /**
  * Configuración de rutas de la aplicación.
  *
  * - /login: público
  * - Todas las demás rutas están protegidas (requireAuth)
+ * - Cada ruta verifica el módulo de permisos (BR-42) con RequireModule
+ * - La ruta índice redirige según el rol
  * - AppLayout provee el sidebar/bottom-nav
  */
 export const router = createBrowserRouter([
@@ -35,43 +49,79 @@ export const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <DashboardPage />,
+        element: <SmartRedirect />,
       },
       {
         path: "dashboard",
-        element: <DashboardPage />,
+        element: (
+          <RequireModule module="dashboard_reports">
+            <DashboardPage />
+          </RequireModule>
+        ),
       },
       {
         path: "ingredients",
-        element: <IngredientsPage />,
+        element: (
+          <RequireModule module="ingredients_inventory">
+            <IngredientsPage />
+          </RequireModule>
+        ),
       },
       {
         path: "dishes",
-        element: <DishesPage />,
+        element: (
+          <RequireModule module="recipes">
+            <DishesPage />
+          </RequireModule>
+        ),
       },
       {
         path: "orders",
-        element: <OrdersPage />,
+        element: (
+          <RequireModule module="orders">
+            <OrdersPage />
+          </RequireModule>
+        ),
       },
       {
         path: "kitchen",
-        element: <KitchenPage />,
+        element: (
+          <RequireModule module="kitchen">
+            <KitchenPage />
+          </RequireModule>
+        ),
       },
       {
         path: "alerts",
-        element: <AlertsPage />,
+        element: (
+          <RequireModule module="alerts">
+            <AlertsPage />
+          </RequireModule>
+        ),
       },
       {
         path: "employees",
-        element: <EmployeesPage />,
+        element: (
+          <RequireModule module="hr">
+            <EmployeesPage />
+          </RequireModule>
+        ),
       },
       {
         path: "expenses",
-        element: <ExpensesPage />,
+        element: (
+          <RequireModule module="fixed_expenses">
+            <ExpensesPage />
+          </RequireModule>
+        ),
       },
       {
         path: "settings",
-        element: <SettingsPage />,
+        element: (
+          <RequireModule module="users_settings">
+            <SettingsPage />
+          </RequireModule>
+        ),
       },
     ],
   },

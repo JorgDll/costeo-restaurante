@@ -8,12 +8,15 @@ import type { LoginInput, UserDto } from "@costeo/shared";
  * en localStorage (más expuesto a XSS).
  *
  * Todas las peticiones pasan por `request()`, que añade el header
- * Authorization y redirige a /login ante un 401.
+ * Authorization y notifica a los suscriptores ante un 401.
  */
 
 const API_BASE = "/api/v1";
 
 let token: string | null = sessionStorage.getItem("costeo:token");
+
+/** Callbacks registrados para notificar de un 401 (sesión expirada). */
+const unauthorizedCallbacks: Array<() => void> = [];
 
 interface LoginResponse {
   token: string;
@@ -28,7 +31,8 @@ interface ApiError {
 }
 
 /**
- * Petición genérica con manejo de 401 → redirección a login.
+ * Petición genérica con manejo de 401 → notifica a los suscriptores
+ * (AuthProvider) para que limpien la sesión y redirijan a /login.
  */
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
@@ -39,16 +43,25 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers,
+    });
+  } catch {
+    throw new ApiRequestError("NETWORK_ERROR", "Error de conexión.", 0);
+  }
 
   if (response.status === 401) {
     clearToken();
-    // Solo redirigir si no estamos ya en /login
-    if (!window.location.pathname.startsWith("/login")) {
-      window.location.href = "/login";
+    // Notificar a los suscriptores (AuthProvider navega sin recargar)
+    for (const cb of unauthorizedCallbacks) {
+      try {
+        cb();
+      } catch {
+        // Un fallo en un callback no debe romper la cadena
+      }
     }
     throw new ApiRequestError("UNAUTHENTICATED", "Sesión expirada.", 401);
   }
@@ -104,7 +117,20 @@ export async function getMe(): Promise<UserDto> {
 
 export function logout(): void {
   clearToken();
-  window.location.href = "/login";
+  // No redirigimos aquí: AuthProvider escucha el cambio y navega.
+  // Los componentes que llaman logout() deben navegar explícitamente.
+}
+
+/**
+ * Registra un callback que se ejecuta cuando la API responde 401.
+ * Devuelve una función para desuscribirse.
+ */
+export function onUnauthorized(cb: () => void): () => void {
+  unauthorizedCallbacks.push(cb);
+  return () => {
+    const idx = unauthorizedCallbacks.indexOf(cb);
+    if (idx >= 0) unauthorizedCallbacks.splice(idx, 1);
+  };
 }
 
 function setToken(value: string): void {

@@ -9,7 +9,7 @@ export { EmptyState } from "./EmptyState";
 export { ErrorState } from "./ErrorState";
 export { Field } from "./Field";
 export { formatCurrency, formatPercent, MetricCard } from "./MetricCard";
-export { ProtectedRoute } from "./ProtectedRoute";
+export { ProtectedRoute, RequireModule } from "./ProtectedRoute";
 export { Select } from "./Select";
 export { Sidebar } from "./Sidebar";
 export { MetricCardSkeleton, Skeleton, TableSkeleton } from "./Skeleton";

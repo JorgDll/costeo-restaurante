@@ -104,6 +104,16 @@ export function filterNavByRole(role: Role): NavItem[] {
   });
 }
 
+/**
+ * Primera ruta legible para el rol. Se usa como destino por defecto
+ * después del login y en la ruta índice.
+ * ADMIN → /dashboard, INVENTARIO → /ingredients, RRHH → /employees.
+ */
+export function defaultRouteForRole(role: Role): string {
+  const items = filterNavByRole(role);
+  return items[0]?.path ?? "/login";
+}
+
 /** Etiqueta legible del rol. */
 export function roleLabel(role: Role): string {
   const labels: Record<Role, string> = {
