@@ -4,7 +4,19 @@
 
 ## [Sin publicar]
 
+## [0.1.0] - 2026-12-16 · S0 completa y backend de S1
+
 ### Agregado
+- Monorepo pnpm (`apps/api`, `apps/web`, `packages/shared`) con TypeScript estricto, Biome, Vitest y Prisma 7; `/health` y variables de entorno validadas (`scaffold`).
+- Modelo de datos: 15 tablas, 14 enums y migración inicial con `CHECK` por regla, vistas de costo vigente y stock (`esquema-bd`).
+- Motor de costos puro con decimal exacto: unidades, costo por unidad base, costo vigente, merma, costo de plato, margen y consumo; catálogo de merma de referencia (`motor-costos`).
+- CI en GitHub Actions: lint, typecheck, migraciones sobre PostgreSQL 18, pruebas, cobertura, build y construcción y arranque de la imagen (`ci`, `contenedor`).
+- Autenticación JWT con argon2id y límite de intentos, usuarios, configuración y matriz de permisos BR-42 compartida (`auth-roles`, `matriz-platos`).
+- Imagen Docker única (API + web), `compose.yaml` de contingencia con Postgres 18 y Mailpit, y `TRUST_PROXY` (`contenedor`).
+- Interfaz base: tokens con contraste WCAG AA, layout responsivo, navegación y rutas por rol, login y componentes base (`diseno-base`).
+- API de ingredientes, catálogo de merma y compras con entrada de stock en transacción (`ingredientes-api`).
+- API de platos y recetas con costo derivado, margen, precio sugerido, desglose por línea y platos afectados al cambiar un costo (`platos-api`).
+- Pruebas de integración contra PostgreSQL en el CI para los repositorios de ingredientes y platos.
 - Concepción del proyecto: specs en `docs/` (OUTCOME, PRD, ARCHITECTURE, DATABASE, BUSINESS_RULES, API, DESIGN, ACCEPTANCE_CRITERIA, TESTS, TASKS, AI_LOG, CHANGELOG).
 - `AGENTS.md` (punto de entrada para agentes) y `CLAUDE.md`.
 - Configuración multiagente: `.claude/` (settings, subagentes `revisor` y `trabajador`), `.opencode/agents/`, `opencode.jsonc`.
