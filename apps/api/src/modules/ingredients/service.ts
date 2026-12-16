@@ -140,6 +140,8 @@ export async function createIngredient(
   const waste = resolveWaste({
     wasteReferenceKey: input.wasteReferenceKey,
     wastePct: input.wastePct,
+    // La referencia debe medir su merma en la unidad base del ingrediente (refs #6).
+    baseUnit: input.baseUnit,
   });
   try {
     const record = await repo.create({
@@ -180,7 +182,13 @@ export async function updateIngredient(
   }
   const reselectsWaste = input.wastePct !== undefined || input.wasteReferenceKey !== undefined;
   const waste = reselectsWaste
-    ? resolveWaste({ wastePct: input.wastePct, wasteReferenceKey: input.wasteReferenceKey })
+    ? resolveWaste({
+        wastePct: input.wastePct,
+        wasteReferenceKey: input.wasteReferenceKey,
+        // La unidad base no se edita: la referencia debe corresponder a la
+        // que el ingrediente ya tiene (refs #6).
+        baseUnit: current.baseUnit,
+      })
     : null;
 
   let updated: IngredientRecord | null;

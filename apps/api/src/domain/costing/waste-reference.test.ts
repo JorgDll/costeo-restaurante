@@ -135,4 +135,25 @@ describe("UT-COST-08 catálogo de merma", () => {
       expect.objectContaining({ code: "WASTE_REFERENCE_NOT_FOUND", rule: "BR-11" }),
     );
   });
+
+  it("BR-11 exige que la referencia coincida con la unidad base del ingrediente", () => {
+    // huevo mide su merma en u: no aplica a un ingrediente en g.
+    expect(() => resolveWaste({ wasteReferenceKey: "huevo", baseUnit: "G" })).toThrow(
+      expect.objectContaining({ code: "WASTE_REFERENCE_UNIT_MISMATCH", rule: "BR-11" }),
+    );
+    // Con % explícito la clave queda como metadato: la unidad también debe coincidir.
+    expect(() =>
+      resolveWaste({ wasteReferenceKey: "huevo", wastePct: "5", baseUnit: "ML" }),
+    ).toThrow(WasteReferenceError);
+    // sin-merma no declara unidad: vale para cualquier ingrediente.
+    expect(resolveWaste({ wasteReferenceKey: "sin-merma", baseUnit: "ML" })).toMatchObject({
+      wastePct: "0",
+      wasteOrigin: "REFERENCIA",
+    });
+    // Mismo campo, misma referencia: sin fricción.
+    expect(resolveWaste({ wasteReferenceKey: "cebolla", baseUnit: "G" })).toMatchObject({
+      wastePct: "12",
+      wasteOrigin: "REFERENCIA",
+    });
+  });
 });

@@ -165,6 +165,33 @@ describe("IT-S1-04: ingredientes y merma (AC-S1-04)", () => {
     expect(patchRes.body.error.details[0].rule).toBe("BR-04");
   });
 
+  it("BR-11 una referencia de otra unidad base responde 400 al crear y al editar", async () => {
+    const { app, auth } = await admin();
+    // huevo mide su merma en u: no aplica al ingrediente con base g (refs #6).
+    const huevoEnGramos = await crearIngrediente(app, auth, { wasteReferenceKey: "huevo" });
+    expect(huevoEnGramos.status).toBe(400);
+    expect(huevoEnGramos.body.error.details[0].rule).toBe("BR-11");
+
+    // Con % explícito la clave queda como metadato: la unidad también se valida.
+    const explicito = await crearIngrediente(app, auth, {
+      wasteReferenceKey: "huevo",
+      wastePct: "5",
+    });
+    expect(explicito.status).toBe(400);
+
+    // sin-merma no declara unidad: vale para cualquier ingrediente.
+    const arroz = await crearIngrediente(app, auth, { wasteReferenceKey: "sin-merma" }).expect(201);
+    expect(arroz.body).toMatchObject({ wasteReferenceKey: "sin-merma", wastePct: "0.00" });
+
+    // Al editar, la unidad base ya no cambia: la referencia debe corresponderle.
+    const created = await crearIngrediente(app, auth, { name: "Jugo" }).expect(201);
+    await request(app)
+      .patch(`/api/v1/ingredients/${created.body.id}`)
+      .set(auth)
+      .send({ wasteReferenceKey: "limon" }) // limon es ML; el ingrediente es G
+      .expect(400);
+  });
+
   it("responde 409 por nombre repetido al crear y al editar", async () => {
     const { app, auth } = await admin();
     await crearIngrediente(app, auth).expect(201);

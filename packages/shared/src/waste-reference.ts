@@ -262,6 +262,13 @@ export function getWasteReference(key: string): WasteReference | undefined {
 export interface WasteSelectionInput {
   readonly wasteReferenceKey?: string;
   readonly wastePct?: string;
+  /**
+   * Unidad base del ingrediente que recibirá la merma. Si se indica y la
+   * referencia declara la suya, deben coincidir: copiar el % medido para otra
+   * familia (p. ej. "huevo", en u, a un ingrediente en g) no tendría sentido
+   * (BR-11, refs #6).
+   */
+  readonly baseUnit?: WasteBaseUnit;
 }
 
 export interface WasteSelection {
@@ -270,7 +277,8 @@ export interface WasteSelection {
   wasteReferenceKey: string | null;
 }
 
-export type WasteReferenceErrorCode = "WASTE_REFERENCE_NOT_FOUND" | "WASTE_PCT_REQUIRED";
+export type WasteReferenceErrorCode =
+  "WASTE_REFERENCE_NOT_FOUND" | "WASTE_PCT_REQUIRED" | "WASTE_REFERENCE_UNIT_MISMATCH";
 
 /** Error 400 traducible por la API, con la regla de negocio que lo originó. */
 export class WasteReferenceError extends Error {
@@ -295,6 +303,20 @@ export function resolveWaste(selection: WasteSelectionInput): WasteSelection {
     throw new WasteReferenceError(
       "WASTE_REFERENCE_NOT_FOUND",
       `La referencia de merma ${referenceKey} no existe`,
+    );
+  }
+
+  // BR-11: la referencia mide su merma en una unidad base; el ingrediente
+  // debe usar esa misma unidad para que el % copiado signifique lo mismo.
+  if (
+    reference !== undefined &&
+    selection.baseUnit !== undefined &&
+    reference.baseUnit !== null &&
+    reference.baseUnit !== selection.baseUnit
+  ) {
+    throw new WasteReferenceError(
+      "WASTE_REFERENCE_UNIT_MISMATCH",
+      `La referencia ${referenceKey} aplica a ingredientes con unidad base ${reference.baseUnit}, no ${selection.baseUnit}`,
     );
   }
 
