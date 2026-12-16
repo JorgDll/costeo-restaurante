@@ -24,6 +24,8 @@ import { expectCoherentDemo } from "./helpers/seed-checks";
  */
 
 const DATABASE_URL = process.env.DATABASE_URL ?? "";
+// La semilla ahora también toma órdenes, pasa a cocina y factura ~80 ventas por la API de servicios.
+const SEED_TIMEOUT_MS = 120_000;
 
 async function probeDatabase(url: string): Promise<{ reachable: boolean; hasDemo: boolean }> {
   try {
@@ -116,88 +118,94 @@ describe.skipIf(!status.reachable || status.hasDemo)(
       }
     });
 
-    it("siembra la demo, es idempotente y coherente (BR-05, BR-09, BR-20, BR-46)", async () => {
-      const first = await seedDemoOnDatabase(() => client, env, noLog);
-      expect(first.users).toBe(3);
-      expect(first.ingredients).toBe(DEMO_INGREDIENTS.length);
-      expect(first.dishes).toBe(DEMO_DISHES.length);
-      expect(first.employees).toBe(DEMO_EMPLOYEES.length);
-      expect(first.fixedExpenses).toBe(DEMO_FIXED_EXPENSES.length);
+    it(
+      "siembra la demo, es idempotente y coherente (BR-05, BR-09, BR-20, BR-46)",
+      async () => {
+        const first = await seedDemoOnDatabase(() => client, env, noLog);
+        expect(first.users).toBe(3);
+        expect(first.ingredients).toBe(DEMO_INGREDIENTS.length);
+        expect(first.dishes).toBe(DEMO_DISHES.length);
+        expect(first.employees).toBe(DEMO_EMPLOYEES.length);
+        expect(first.fixedExpenses).toBe(DEMO_FIXED_EXPENSES.length);
 
-      const count = async () => ({
-        ingredients: await client.ingredient.count({
-          where: { name: { in: DEMO_INGREDIENTS.map((i) => i.name) } },
-        }),
-        purchases: await client.purchase.count({
-          where: { createdBy: { email: env.SEED_ADMIN_EMAIL } },
-        }),
-        movements: await client.inventoryMovement.count({
-          where: { createdBy: { email: env.SEED_ADMIN_EMAIL }, type: "ENTRADA" },
-        }),
-        salidas: await client.inventoryMovement.count({
-          where: { createdBy: { email: env.SEED_ADMIN_EMAIL }, type: "SALIDA_PREPARACION" },
-        }),
-        dishes: await client.dish.count({
-          where: { name: { in: DEMO_DISHES.map((d) => d.name) } },
-        }),
-        recipeItems: await client.recipeItem.count({
-          where: { dish: { name: { in: DEMO_DISHES.map((d) => d.name) } } },
-        }),
-        employees: await client.employee.count({
-          where: { fullName: { in: DEMO_EMPLOYEES.map((e) => e.fullName) } },
-        }),
-        workLogs: await client.workLog.count({
-          where: { employee: { fullName: { in: DEMO_EMPLOYEES.map((e) => e.fullName) } } },
-        }),
-        // Ventas de la demo (solo se siembran en una base sin órdenes): reejecutar no las duplica.
-        orders: await client.order.count({ where: { createdBy: { email: env.SEED_ADMIN_EMAIL } } }),
-        invoices: await client.invoice.count({
-          where: { createdBy: { email: env.SEED_ADMIN_EMAIL } },
-        }),
-        expenses: await client.fixedExpense.count({
-          where: { description: { in: DEMO_FIXED_EXPENSES.map((e) => e.description) } },
-        }),
-        // BR-24: reejecutar la semilla no duplica las alertas activas.
-        alerts: await client.alert.count({
-          where: {
-            status: "ACTIVA",
-            OR: [
-              { dish: { name: { in: DEMO_DISHES.map((d) => d.name) } } },
-              { ingredient: { name: { in: DEMO_INGREDIENTS.map((i) => i.name) } } },
-            ],
-          },
-        }),
-      });
-      const afterFirst = await count();
-      expect(afterFirst.purchases).toBe(first.purchases);
-      // Cada compra deja su ENTRADA (BR-20).
-      expect(afterFirst.movements).toBe(first.purchases);
-      // Si hay ventas sembradas, todas se facturaron (salvo las 2 abiertas de hoy) y cada línea salió de inventario.
-      if (afterFirst.orders > 0) {
-        expect(afterFirst.invoices).toBeGreaterThan(0);
-        expect(afterFirst.salidas).toBeGreaterThan(0);
-      }
-      // BR-22, BR-23: la demo arranca con alertas (camarón en su mínimo y platos bajo margen).
-      expect(afterFirst.alerts).toBeGreaterThan(0);
+        const count = async () => ({
+          ingredients: await client.ingredient.count({
+            where: { name: { in: DEMO_INGREDIENTS.map((i) => i.name) } },
+          }),
+          purchases: await client.purchase.count({
+            where: { createdBy: { email: env.SEED_ADMIN_EMAIL } },
+          }),
+          movements: await client.inventoryMovement.count({
+            where: { createdBy: { email: env.SEED_ADMIN_EMAIL }, type: "ENTRADA" },
+          }),
+          salidas: await client.inventoryMovement.count({
+            where: { createdBy: { email: env.SEED_ADMIN_EMAIL }, type: "SALIDA_PREPARACION" },
+          }),
+          dishes: await client.dish.count({
+            where: { name: { in: DEMO_DISHES.map((d) => d.name) } },
+          }),
+          recipeItems: await client.recipeItem.count({
+            where: { dish: { name: { in: DEMO_DISHES.map((d) => d.name) } } },
+          }),
+          employees: await client.employee.count({
+            where: { fullName: { in: DEMO_EMPLOYEES.map((e) => e.fullName) } },
+          }),
+          workLogs: await client.workLog.count({
+            where: { employee: { fullName: { in: DEMO_EMPLOYEES.map((e) => e.fullName) } } },
+          }),
+          // Ventas de la demo (solo se siembran en una base sin órdenes): reejecutar no las duplica.
+          orders: await client.order.count({
+            where: { createdBy: { email: env.SEED_ADMIN_EMAIL } },
+          }),
+          invoices: await client.invoice.count({
+            where: { createdBy: { email: env.SEED_ADMIN_EMAIL } },
+          }),
+          expenses: await client.fixedExpense.count({
+            where: { description: { in: DEMO_FIXED_EXPENSES.map((e) => e.description) } },
+          }),
+          // BR-24: reejecutar la semilla no duplica las alertas activas.
+          alerts: await client.alert.count({
+            where: {
+              status: "ACTIVA",
+              OR: [
+                { dish: { name: { in: DEMO_DISHES.map((d) => d.name) } } },
+                { ingredient: { name: { in: DEMO_INGREDIENTS.map((i) => i.name) } } },
+              ],
+            },
+          }),
+        });
+        const afterFirst = await count();
+        expect(afterFirst.purchases).toBe(first.purchases);
+        // Cada compra deja su ENTRADA (BR-20).
+        expect(afterFirst.movements).toBe(first.purchases);
+        // Si hay ventas sembradas, todas se facturaron (salvo las 2 abiertas de hoy) y cada línea salió de inventario.
+        if (afterFirst.orders > 0) {
+          expect(afterFirst.invoices).toBeGreaterThan(0);
+          expect(afterFirst.salidas).toBeGreaterThan(0);
+        }
+        // BR-22, BR-23: la demo arranca con alertas (camarón en su mínimo y platos bajo margen).
+        expect(afterFirst.alerts).toBeGreaterThan(0);
 
-      const second = await seedDemoOnDatabase(() => client, env, noLog);
-      expect(second).toEqual({
-        users: 0,
-        ingredients: 0,
-        purchases: 0,
-        dishes: 0,
-        employees: 0,
-        workLogs: 0,
-        fixedExpenses: 0,
-      });
-      expect(await count()).toEqual(afterFirst);
+        const second = await seedDemoOnDatabase(() => client, env, noLog);
+        expect(second).toEqual({
+          users: 0,
+          ingredients: 0,
+          purchases: 0,
+          dishes: 0,
+          employees: 0,
+          workLogs: 0,
+          fixedExpenses: 0,
+        });
+        expect(await count()).toEqual(afterFirst);
 
-      await expectCoherentDemo({
-        ingredients: createPrismaIngredientRepository(() => client),
-        dishes: createPrismaDishRepository(() => client),
-        settings: createPrismaSettingsRepository(() => client, env.ALERT_EMAIL_TO),
-      });
-    });
+        await expectCoherentDemo({
+          ingredients: createPrismaIngredientRepository(() => client),
+          dishes: createPrismaDishRepository(() => client),
+          settings: createPrismaSettingsRepository(() => client, env.ALERT_EMAIL_TO),
+        });
+      },
+      SEED_TIMEOUT_MS,
+    );
 
     it("el arranque del contenedor con SEED_DEMO=false solo asegura el administrador", async () => {
       const logs: string[] = [];
