@@ -17,6 +17,7 @@ import {
   serializeMoney,
   serializeQuantity,
   serializeStoredPercentage,
+  serializeStoredUnitCost,
   toDecimal,
 } from "../../domain/costing";
 import { ApiError } from "../../middleware/errors";
@@ -298,12 +299,18 @@ export async function registerPurchase(
 
   // BR-04 (familia) y BR-05 (cantidad y precio > 0) los valida el motor con su
   // regla citada; la capa HTTP los traduce a 400 (AC-S1-01, AC-S1-02).
-  const unitCostBase = calculateUnitCostBase({
-    quantity: input.quantity,
-    unit: input.unit,
-    totalPrice: input.totalPrice,
-    baseUnit: record.baseUnit,
-  });
+  const quantityBase = convertToBaseUnit(input.quantity, input.unit, record.baseUnit);
+  // BR-05: el costo se persiste redondeado a los 6 decimales de la columna
+  // numeric(14,6) para que memoria y BD guarden lo mismo; si el redondeo diera
+  // 0.000000 la compra se rechaza con la regla citada (refs #6).
+  const unitCostBase = serializeStoredUnitCost(
+    calculateUnitCostBase({
+      quantity: input.quantity,
+      unit: input.unit,
+      totalPrice: input.totalPrice,
+      baseUnit: record.baseUnit,
+    }),
+  );
   const purchasedAt = new Date(input.purchasedAt);
   if (Number.isNaN(purchasedAt.getTime())) {
     throw new ApiError(400, "VALIDATION_ERROR", "Hay datos inválidos en la solicitud.", [
@@ -317,8 +324,8 @@ export async function registerPurchase(
     quantity: input.quantity,
     unit: input.unit,
     totalPrice: input.totalPrice,
-    unitCostBase: unitCostBase.toString(),
-    quantityBase: convertToBaseUnit(input.quantity, input.unit, record.baseUnit).toString(),
+    unitCostBase,
+    quantityBase: quantityBase.toString(),
     supplier: input.supplier ?? null,
     createdById: actorId,
   });

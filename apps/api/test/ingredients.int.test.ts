@@ -419,6 +419,42 @@ describe("IT-S1-05: compras (AC-S1-01, AC-S1-02, AC-S1-03)", () => {
     expect(entradas.map((m) => m.quantityBase)).toEqual(["5000", "1000"]);
   });
 
+  it("BR-05 guarda el costo redondeado a los 6 decimales de numeric(14,6)", async () => {
+    const { app, auth, ingredients } = await admin();
+    const created = await crearIngrediente(app, auth).expect(201);
+    // $1.00 ÷ 1500 g = $0.0006666…/g: se persiste como 0.000667, no con
+    // precisión infinita, para que memoria y PostgreSQL guarden lo mismo (refs #6).
+    const res = await request(app)
+      .post(`/api/v1/ingredients/${created.body.id}/purchases`)
+      .set(auth)
+      .send({ purchasedAt: "2026-12-08", quantity: "1500", unit: "G", totalPrice: "1.00" })
+      .expect(201);
+
+    // La presentación viaja con 4 decimales (BR-02); el guardado, con 6.
+    expect(res.body.purchase.unitCostBase).toBe("0.0007");
+    expect(res.body.ingredient.currentUnitCost).toBe("0.0007");
+    expect(ingredients.allPurchases()[0]?.unitCostBase).toBe("0.000667");
+  });
+
+  it("BR-05 rechaza la compra cuyo costo redondeado a 6 decimales sería 0", async () => {
+    const { app, auth, ingredients } = await admin();
+    const created = await crearIngrediente(app, auth).expect(201);
+    // $0.01 ÷ 20 000 kg (20 000 000 g) = $0.0000000005/g → 0.000000 en la
+    // columna: el ingrediente quedaría con costo 0 y missingPrice false (BR-08).
+    const res = await request(app)
+      .post(`/api/v1/ingredients/${created.body.id}/purchases`)
+      .set(auth)
+      .send({ purchasedAt: "2026-12-08", quantity: "20000", unit: "KG", totalPrice: "0.01" })
+      .expect(400);
+    expect(res.body.error.details[0].rule).toBe("BR-05");
+
+    // Sin compra ni ENTRADA, y el ingrediente sigue sin precio.
+    expect(ingredients.allPurchases()).toHaveLength(0);
+    expect(ingredients.allMovements()).toHaveLength(0);
+    const detail = await request(app).get(`/api/v1/ingredients/${created.body.id}`).set(auth);
+    expect(detail.body.missingPrice).toBe(true);
+  });
+
   it("BR-06 el costo vigente es el de la compra más reciente por fecha; BR-07 el historial se conserva", async () => {
     const { app, auth, id } = await conCarne();
     const compra = (fecha: string, total: string) =>
