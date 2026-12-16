@@ -4,6 +4,7 @@ import express, { type Express } from "express";
 import helmet from "helmet";
 import type { Env } from "./config/env";
 import { type AppDeps, createPrismaDeps } from "./deps";
+import { getPrisma } from "./lib/prisma";
 import { requireAuth } from "./middleware/auth";
 import { errorHandler } from "./middleware/errors";
 import { createLoginRateLimiter, type LoginRateLimitOptions } from "./middleware/rate-limit";
@@ -21,6 +22,12 @@ import { createFixedExpensesRouter } from "./modules/fixed-expenses/router";
 import { healthRouter } from "./modules/health/router";
 import { createIngredientsRouter, createWasteReferencesRouter } from "./modules/ingredients/router";
 import { createInventoryRouter } from "./modules/inventory/router";
+import { createPrismaOrderRepository } from "./modules/orders/repository";
+import {
+  createInvoicesRouter,
+  createLossReportRouter,
+  createOrdersRouter,
+} from "./modules/orders/router";
 import { createSettingsRouter } from "./modules/settings/router";
 import { createUsersRouter } from "./modules/users/router";
 import { mountStaticWeb } from "./server/static-web";
@@ -132,6 +139,23 @@ export function createApp(
       requireAuth: authenticate,
     }),
   );
+
+  // Órdenes, cocina y facturación simulada (S4): módulos `orders`, `kitchen`,
+  // `invoicing` y el reporte de pérdidas de `dashboard_reports` (BR-42).
+  const orderDeps = {
+    orders: deps.orders ?? createPrismaOrderRepository(getPrisma),
+    dishes: deps.dishes,
+    ingredients: deps.ingredients,
+    settings: deps.settings,
+    inventory: deps.inventory,
+    // BR-23: la SALIDA_PREPARACION reevalúa las alertas de stock, como un movimiento manual.
+    inventoryEvents: alertsModule.inventoryEvents,
+    clock: deps.clock,
+    requireAuth: authenticate,
+  };
+  app.use("/api/v1/orders", createOrdersRouter(orderDeps));
+  app.use("/api/v1/invoices", createInvoicesRouter(orderDeps));
+  app.use("/api/v1/reports/losses", createLossReportRouter(orderDeps));
 
   // En producción la misma imagen sirve el build de la SPA (una sola imagen
   // para API y web, ADR 3). El build no existe en desarrollo: entonces la

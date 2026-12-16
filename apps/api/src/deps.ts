@@ -22,6 +22,7 @@ import {
   createPrismaInventoryRepository,
   type InventoryRepository,
 } from "./modules/inventory/repository";
+import { createPrismaOrderRepository, type OrderRepository } from "./modules/orders/repository";
 import {
   createPrismaSettingsRepository,
   type SettingsRepository,
@@ -52,6 +53,11 @@ export interface AppDeps {
   /** Notificador de correo de las alertas; por defecto SMTP con las variables de entorno (BR-25). */
   alertNotifier?: AlertNotifier;
   /**
+   * Órdenes, facturas y pérdidas (S4). Si falta, `createApp` usa Prisma: así las
+   * pruebas de BD de otros módulos no tienen que declararlo.
+   */
+  orders?: OrderRepository;
+  /**
    * Puntos de extensión opcionales del módulo de ingredientes: las tareas de
    * alertas (O2) lo engancha (los platos ya van incluidos en `createApp`) para reevaluar tras cada escritura.
    */
@@ -72,5 +78,6 @@ export function createPrismaDeps(env: Env): AppDeps {
     fixedExpenses: createPrismaFixedExpenseRepository(getPrisma),
     clock: systemClock,
     alerts: createPrismaAlertRepository(getPrisma),
+    orders: createPrismaOrderRepository(getPrisma),
   };
 }

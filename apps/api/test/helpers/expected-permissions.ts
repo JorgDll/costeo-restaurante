@@ -73,7 +73,37 @@ const endpointsAlertas: Array<Pick<ExpectedCase, "method" | "path">> = [
   { method: "get", path: "/api/v1/alerts/count" },
 ];
 
+/** Órdenes: tomar, ampliar y cancelar; facturas; pérdidas: solo ADMIN (BR-42). */
+const endpointsVentasSoloAdmin: Array<Pick<ExpectedCase, "method" | "path">> = [
+  { method: "post", path: "/api/v1/orders" },
+  { method: "post", path: "/api/v1/orders/:id/lines" },
+  { method: "post", path: "/api/v1/orders/:id/lines/:id/cancel" },
+  { method: "post", path: "/api/v1/orders/:id/invoice" },
+  { method: "get", path: "/api/v1/invoices" },
+  { method: "get", path: "/api/v1/invoices/:id" },
+  { method: "post", path: "/api/v1/invoices/:id/void" },
+  { method: "get", path: "/api/v1/reports/losses" },
+];
+
+/** Cocina: ver órdenes, pasar a "En cocina" y marcar pérdida: ADMIN e INVENTARIO (BR-42). */
+const endpointsCocina: Array<Pick<ExpectedCase, "method" | "path">> = [
+  { method: "get", path: "/api/v1/orders" },
+  { method: "get", path: "/api/v1/orders/:id" },
+  { method: "post", path: "/api/v1/orders/:id/send-to-kitchen" },
+  { method: "post", path: "/api/v1/orders/:id/lines/:id/loss" },
+];
+
 export const EXPECTED_CASES: ExpectedCase[] = [
+  ...endpointsVentasSoloAdmin.flatMap(({ method, path }): ExpectedCase[] => [
+    { role: "ADMIN", method, path, expected: "pasa" },
+    { role: "INVENTARIO", method, path, expected: 403 },
+    { role: "RRHH", method, path, expected: 403 },
+  ]),
+  ...endpointsCocina.flatMap(({ method, path }): ExpectedCase[] => [
+    { role: "ADMIN", method, path, expected: "pasa" },
+    { role: "INVENTARIO", method, path, expected: "pasa" },
+    { role: "RRHH", method, path, expected: 403 },
+  ]),
   ...endpointsSoloAdmin.flatMap(({ method, path }): ExpectedCase[] => [
     { role: "ADMIN", method, path, expected: "pasa" },
     { role: "INVENTARIO", method, path, expected: 403 },

@@ -50,6 +50,7 @@ import {
 import { fakeEnv } from "./fakeEnv";
 import { createMemoryAlertRepository, createRecordingNotifier } from "./memory-alerts";
 import { createMemoryEmployeeRepository, createMemoryFixedExpenseRepository } from "./memory-opex";
+import { createMemoryOrderRepository } from "./memory-orders";
 
 /**
  * Repositorios en memoria: las pruebas de integración de la API corren sin
@@ -329,7 +330,7 @@ export function createMemoryInventoryRepository(
       ledger.reverse();
       return { items: ledger.slice(skip, skip + take), total: ledger.length };
     },
-    async recordMovements(entries, { requireActive }) {
+    async recordMovements(entries, { requireActive, withinTransaction }) {
       const ids = [...new Set(entries.map((entry) => entry.ingredientId))].sort();
       for (const id of ids) {
         const ingredient = ingredients.all().find((row) => row.id === id);
@@ -375,6 +376,17 @@ export function createMemoryInventoryRepository(
         ingredients.allMovements().push(movement);
         return movement;
       });
+      // Misma semántica que la transacción de Prisma: si la escritura extra
+      // falla, los movimientos recién agregados se retiran (todo o nada).
+      if (withinTransaction !== undefined) {
+        try {
+          await withinTransaction({});
+        } catch (error) {
+          const all = ingredients.allMovements();
+          for (const movement of created) all.splice(all.indexOf(movement), 1);
+          throw error;
+        }
+      }
       return { movements: created.map(toRecord), changes };
     },
   };
@@ -586,6 +598,9 @@ export async function buildTestApp(
         : (ingredients.all().find((row) => row.id === id)?.name ?? id),
     );
   const alertNotifier = deps.alertNotifier ?? createRecordingNotifier();
+  const orders = createMemoryOrderRepository(
+    (dishId) => dishes.all().find((dish) => dish.id === dishId)?.name ?? dishId,
+  );
   const resolved: AppDeps = {
     users,
     settings,
@@ -597,6 +612,7 @@ export async function buildTestApp(
     clock: deps.clock ?? systemClock,
     alerts,
     alertNotifier,
+    orders,
     ...(deps.ingredientEvents === undefined ? {} : { ingredientEvents: deps.ingredientEvents }),
     ...(deps.inventoryEvents === undefined ? {} : { inventoryEvents: deps.inventoryEvents }),
   };
@@ -617,6 +633,7 @@ export async function buildTestApp(
     fixedExpenses,
     alerts,
     alertNotifier,
+    orders,
     seeded,
     tokenFor,
   };

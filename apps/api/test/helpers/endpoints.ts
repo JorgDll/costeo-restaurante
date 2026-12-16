@@ -98,12 +98,43 @@ export const PROTECTED_ENDPOINTS: ProtectedEndpoint[] = [
   // Alertas (S2): ADMIN e INVENTARIO leen (este solo las de stock); RRHH no (BR-42).
   { method: "get", path: "/api/v1/alerts", module: "alerts", action: "read" },
   { method: "get", path: "/api/v1/alerts/count", module: "alerts", action: "read" },
+  // Órdenes y cocina (S4): ver y pasar a cocina o pérdida es `kitchen`; tomar,
+  // ampliar y cancelar, `orders`; facturar, `invoicing` (BR-42).
+  { method: "get", path: "/api/v1/orders", module: "kitchen", action: "read" },
+  { method: "post", path: "/api/v1/orders", module: "orders", action: "write" },
+  { method: "get", path: "/api/v1/orders/:id", module: "kitchen", action: "read" },
+  { method: "post", path: "/api/v1/orders/:id/lines", module: "orders", action: "write" },
+  {
+    method: "post",
+    path: "/api/v1/orders/:id/send-to-kitchen",
+    module: "kitchen",
+    action: "write",
+  },
+  {
+    method: "post",
+    path: "/api/v1/orders/:id/lines/:id/cancel",
+    module: "orders",
+    action: "write",
+  },
+  {
+    method: "post",
+    path: "/api/v1/orders/:id/lines/:id/loss",
+    module: "kitchen",
+    action: "write",
+  },
+  { method: "post", path: "/api/v1/orders/:id/invoice", module: "invoicing", action: "write" },
+  // Facturación simulada (S4): solo ADMIN.
+  { method: "get", path: "/api/v1/invoices", module: "invoicing", action: "read" },
+  { method: "get", path: "/api/v1/invoices/:id", module: "invoicing", action: "read" },
+  { method: "post", path: "/api/v1/invoices/:id/void", module: "invoicing", action: "write" },
+  // Pérdidas (BR-38b): dashboard y reportes, solo ADMIN.
+  {
+    method: "get",
+    path: "/api/v1/reports/losses",
+    module: "dashboard_reports",
+    action: "read",
+  },
 ];
 
 /** Módulos de la matriz cuyos endpoints todavía no existen (los traen las tareas S1 a S4). */
-export const PENDING_MODULES: PermissionModule[] = [
-  "orders",
-  "kitchen",
-  "invoicing",
-  "dashboard_reports",
-];
+export const PENDING_MODULES: PermissionModule[] = [];
