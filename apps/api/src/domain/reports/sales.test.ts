@@ -85,6 +85,10 @@ describe("UT-REP-01: rentabilidad por plato (BR-38, BR-39)", () => {
     expect(leastProfitable.map((dish) => dish.name)).toEqual(["d", "c"]);
     expect(rankDishes(dishes, 0)).toEqual({ mostProfitable: [], leastProfitable: [] });
     expect(rankDishes(dishes, 10).mostProfitable).toHaveLength(4);
+    // Con pocos platos no se repiten en los dos extremos.
+    const few = rankDishes(dishes, 3);
+    expect(few.mostProfitable.map((dish) => dish.name)).toEqual(["a", "b", "c"]);
+    expect(few.leastProfitable.map((dish) => dish.name)).toEqual(["d"]);
   });
 });
 

@@ -108,9 +108,12 @@ export function rankDishes(
   limit: number,
 ): { mostProfitable: DishSales[]; leastProfitable: DishSales[] } {
   const size = Math.max(0, Math.floor(limit));
+  const mostProfitable = dishes.slice(0, size);
+  // Con pocos platos no se repite ninguno en los dos extremos.
+  const rest = dishes.slice(mostProfitable.length);
   return {
-    mostProfitable: dishes.slice(0, size),
-    leastProfitable: size === 0 ? [] : dishes.slice(-size).reverse(),
+    mostProfitable,
+    leastProfitable: size === 0 ? [] : rest.slice(-size).reverse(),
   };
 }
 
