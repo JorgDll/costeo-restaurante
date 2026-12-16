@@ -135,6 +135,6 @@ function describeList(invoices: InvoiceSummaryDto[]): string {
   const voided = invoices.length - issued.length;
   const base = `${issued.length} ${issued.length === 1 ? "emitida" : "emitidas"} por ${formatMoney(total)}`;
   return voided > 0
-    ? `${base} · ${voided} ${voided === 1 ? "anulada" : "anuladas"} (no cuentan como venta).`
+    ? `${base} · ${voided} ${voided === 1 ? "anulada (no cuenta" : "anuladas (no cuentan"} como venta).`
     : `${base}.`;
 }

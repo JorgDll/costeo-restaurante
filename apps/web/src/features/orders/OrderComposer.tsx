@@ -1,7 +1,7 @@
 import { MAX_PORTIONS, type OrderDto } from "@costeo/shared";
 import Decimal from "decimal.js";
 import { Minus, Plus, Search, X } from "lucide-react";
-import { type FormEvent, useMemo, useState } from "react";
+import { type FormEvent, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Button, ErrorState, Field, Notice, Skeleton } from "../../components";
 import { splitFieldErrors } from "../../lib/errors";
@@ -40,6 +40,7 @@ export function OrderComposer({ order, onSaved, onCancel }: OrderComposerProps) 
   const [tableError, setTableError] = useState<string | undefined>();
   const [problem, setProblem] = useState<OrderProblem | null>(null);
   const [saving, setSaving] = useState(false);
+  const ticketRef = useRef<HTMLElement>(null);
 
   const byId = useMemo(
     () => new Map((dishes.data?.orderable ?? []).map((d) => [d.id, d])),
@@ -169,9 +170,26 @@ export function OrderComposer({ order, onSaved, onCancel }: OrderComposerProps) 
             <Link to="/dishes">Revisar platos</Link>
           </p>
         )}
+        {entries.length > 0 && (
+          <div className="composer__bar">
+            <span>
+              {portionsTotal} {portionsTotal === 1 ? "porción" : "porciones"} ·{" "}
+              <span className="tabular">{formatMoney(estimate)}</span>
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() =>
+                ticketRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" })
+              }
+            >
+              Ver orden
+            </Button>
+          </div>
+        )}
       </div>
 
-      <section className="composer__ticket" aria-label="La orden">
+      <section className="composer__ticket" aria-label="La orden" ref={ticketRef}>
         <h2 className="panel__title">{order ? `Agregar a la orden #${order.number}` : "Orden"}</h2>
         {problem && <OrderErrorNotice problem={problem} />}
         {entries.length === 0 ? (

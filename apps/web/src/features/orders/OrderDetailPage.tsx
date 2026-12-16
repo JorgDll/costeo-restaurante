@@ -108,7 +108,8 @@ export function OrderDetailPage() {
     <div className="page">
       <PageHeader
         title={`Orden #${data.number} · ${data.tableLabel}`}
-        description={`${summarizeLines(data)}. Abierta el ${formatDateTime(data.openedAt)}.`}
+        // Sin punto final: la hora ya termina en "a. m." o "p. m.".
+        description={`${summarizeLines(data)} · abierta el ${formatDateTime(data.openedAt)}`}
         back={canTake ? { to: "/orders", label: "Órdenes" } : { to: "/kitchen", label: "Cocina" }}
         meta={<OrderStatusBadge order={data} />}
         actions={

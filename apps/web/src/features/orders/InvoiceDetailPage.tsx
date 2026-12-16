@@ -80,8 +80,11 @@ export function InvoiceDetailPage() {
 
       {voided && (
         <Notice tone="warn" title="Factura anulada: no cuenta como venta">
-          {data.voidedAt ? `Anulada el ${formatDateTime(data.voidedAt)}. ` : ""}Motivo:{" "}
-          {data.voidReason}. Sus platos quedaron como pérdida; el inventario no se devolvió.
+          <p>Motivo: {data.voidReason}</p>
+          <p>
+            {data.voidedAt ? `Anulada el ${formatDateTime(data.voidedAt)} · ` : ""}sus platos
+            quedaron como pérdida y el inventario no se devolvió.
+          </p>
         </Notice>
       )}
 

@@ -113,7 +113,7 @@ export function KitchenPage() {
                       #{order.number} · {order.tableLabel}
                     </Link>
                   </h2>
-                  <span className="kitchen-ticket__time tabular">
+                  <span className="kitchen-ticket__time">
                     Desde las {formatTime(order.openedAt)}
                   </span>
                 </header>
