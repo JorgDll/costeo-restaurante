@@ -55,3 +55,20 @@ export function serializeBaseUnitCost(value: DecimalInput): string {
 export function serializePercentage(value: DecimalInput): string {
   return finiteDecimal(value, "value", "BR-02").toFixed(1, D.ROUND_HALF_UP);
 }
+
+/**
+ * Cantidad en unidad base al serializar: 3 decimales, como la columna
+ * `numeric(12,3)` de las cantidades (DATABASE.md §1).
+ */
+export function serializeQuantity(value: DecimalInput): string {
+  return finiteDecimal(value, "value", "BR-02").toFixed(3, D.ROUND_HALF_UP);
+}
+
+/**
+ * Porcentaje guardado (`numeric(5,2)`, p. ej. la merma o las cargas): se
+ * muestra con sus 2 decimales. No es un porcentaje derivado: esos usan
+ * `serializePercentage` (BR-02).
+ */
+export function serializeStoredPercentage(value: DecimalInput): string {
+  return finiteDecimal(value, "value", "BR-02").toFixed(2, D.ROUND_HALF_UP);
+}

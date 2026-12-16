@@ -1,6 +1,12 @@
 import GlobalDecimal from "decimal.js";
 import { describe, expect, it } from "vitest";
-import { Decimal, serializeMoney, serializePercentage } from "./decimal";
+import {
+  Decimal,
+  serializeMoney,
+  serializePercentage,
+  serializeQuantity,
+  serializeStoredPercentage,
+} from "./decimal";
 
 describe("UT-COST-09 configuración decimal y serialización", () => {
   it("BR-02 aísla la precisión y el redondeo del Decimal global", () => {
@@ -20,5 +26,14 @@ describe("UT-COST-09 configuración decimal y serialización", () => {
   it("BR-02 redondea half-up dinero y porcentajes negativos solo al serializar (AC-S1-06)", () => {
     expect(serializeMoney("-0.005")).toBe("-0.01");
     expect(serializePercentage("-0.05")).toBe("-0.1");
+  });
+
+  it("BR-02 serializa cantidades con 3 decimales y porcentajes guardados con 2", () => {
+    expect(serializeQuantity("5000")).toBe("5000.000");
+    expect(serializeQuantity("5000.0005")).toBe("5000.001");
+    expect(serializeQuantity("-0.0005")).toBe("-0.001");
+    expect(serializeStoredPercentage("12")).toBe("12.00");
+    expect(serializeStoredPercentage("8.5")).toBe("8.50");
+    expect(serializeStoredPercentage("0.125")).toBe("0.13");
   });
 });

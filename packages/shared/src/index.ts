@@ -1,5 +1,6 @@
 export * from "./auth";
 export * from "./decimal-string";
+export * from "./ingredients";
 export * from "./permissions";
 export * from "./roles";
 export * from "./settings";

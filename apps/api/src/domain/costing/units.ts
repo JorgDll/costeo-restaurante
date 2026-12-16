@@ -1,28 +1,30 @@
+import {
+  BASE_UNITS,
+  type BaseUnit,
+  PURCHASE_FAMILY,
+  PURCHASE_UNITS,
+  type PurchaseUnit,
+} from "@costeo/shared";
 import { Decimal, type DecimalInput, finiteDecimal } from "./decimal";
 import { CostingError } from "./errors";
 
-export const BASE_UNITS = ["G", "ML", "U"] as const;
-export type BaseUnit = (typeof BASE_UNITS)[number];
+export type { BaseUnit, PurchaseUnit };
+// BR-03/BR-04: las unidades viven en @costeo/shared (esquemas Zod de la API y
+// formularios de la web); el dominio las reexporta para sus consumidores.
+export { BASE_UNITS, PURCHASE_UNITS };
 
-export const PURCHASE_UNITS = ["KG", "G", "L", "ML", "U"] as const;
-export type PurchaseUnit = (typeof PURCHASE_UNITS)[number];
-
-interface UnitDefinition {
-  readonly baseUnit: BaseUnit;
-  readonly factorToBase: string;
-}
-
-const UNIT_DEFINITIONS = {
-  KG: { baseUnit: "G", factorToBase: "1000" },
-  G: { baseUnit: "G", factorToBase: "1" },
-  L: { baseUnit: "ML", factorToBase: "1000" },
-  ML: { baseUnit: "ML", factorToBase: "1" },
-  U: { baseUnit: "U", factorToBase: "1" },
-} as const satisfies Record<PurchaseUnit, UnitDefinition>;
+/** BR-04: factor de conversión de cada unidad de compra a la unidad base. */
+const FACTOR_TO_BASE: Record<PurchaseUnit, string> = {
+  KG: "1000",
+  G: "1",
+  L: "1000",
+  ML: "1",
+  U: "1",
+};
 
 /** BR-04: una compra solo puede convertirse dentro de la familia de su unidad base. */
 export function assertCompatibleUnits(purchaseUnit: PurchaseUnit, baseUnit: BaseUnit): void {
-  if (UNIT_DEFINITIONS[purchaseUnit].baseUnit !== baseUnit) {
+  if (PURCHASE_FAMILY[purchaseUnit] !== baseUnit) {
     throw new CostingError(
       "BR-04",
       `La unidad de compra ${purchaseUnit} no es compatible con la unidad base ${baseUnit}`,
@@ -32,7 +34,7 @@ export function assertCompatibleUnits(purchaseUnit: PurchaseUnit, baseUnit: Base
 
 export function getConversionFactor(purchaseUnit: PurchaseUnit, baseUnit: BaseUnit): Decimal {
   assertCompatibleUnits(purchaseUnit, baseUnit);
-  return new Decimal(UNIT_DEFINITIONS[purchaseUnit].factorToBase);
+  return new Decimal(FACTOR_TO_BASE[purchaseUnit]);
 }
 
 export function convertToBaseUnit(
